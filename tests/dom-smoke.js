@@ -222,5 +222,36 @@ function makeWorld(storage, opts) { opts = opts || {};
   ok(w7.el("themeBtn").textContent === "☾"
     && w7.el("themeBtn").getAttribute("aria-pressed") === "false",
     "back to day mode syncs");
+  // V19: سؤال وسبعة اختيارات، ربط مؤشرات صريح، أوضاع، خمسة أسئلة، بلا إيموجي
+  const w8 = makeWorld({}); await w8.start();
+  const home8 = w8.main();
+  ok(home8.includes("ماذا تريد أن تعرف اليوم؟") &&
+     (home8.match(/v19-choice"/g) || []).length === 7,
+    "V19 home: one question, seven choices");
+  ok(home8.includes("أسعار الغذاء — عدس تجزئة") &&
+     !home8.includes("الاستقرار النقدي</span><div") &&
+     home8.includes("فجوة معلنة لا سعر عدس"),
+    "V19 mapping: lentils labelled food, monetary stability is disclosed gap");
+  ok(!home8.includes("التضخم العالمي") && home8.includes("التضخم الرسمي في مصر"),
+    "V19 mapping: no Turkey-as-global inflation; Egypt inflation gap disclosed");
+  ok(home8.includes("تحويلات المصريين بالخارج") &&
+     !home8.includes("السيولة الدولارية"),
+    "V19 mapping: remittances named as remittances, not dollar liquidity");
+  ok(home8.includes('data-mode="simple"') && home8.includes('data-mode="pro"') &&
+     home8.includes('data-mode="executive"'),
+    "V19 three modes present");
+  ok(home8.includes("ماذا حدث؟") && home8.includes("ما البدائل المتاحة وما مخاطرها؟"),
+    "V19 five questions on home result");
+  ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(home8.replace(/[☀☾]/g,"")),
+    "V19 home: no emoji");
+  ok(!home8.split("v19-hero")[1].includes("snapshot") &&
+     !/لقطة [A-Za-z0-9-]/.test(home8.split("v19-hero")[1]),
+    "V19 home: no technical snapshot details");
+  w8.go("lab");
+  ok(w8.main().includes("متى نحتاج إلى التمويل؟"),
+    "V19 simplified term: financing timing heading");
+  w8.go("trust");
+  ok(w8.main().includes("من أين جاءت الأرقام؟"),
+    "V19 simplified term: trust heading");
   console.log("\nDOM SMOKE TOTAL " + n + " passed");
 })().catch(e => { console.error("DOM SMOKE FAILED:", e.message); process.exit(1); });
