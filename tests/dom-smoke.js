@@ -97,7 +97,7 @@ function makeWorld(storage, opts) { opts = opts || {};
 (async () => {
   const NAV = ["home","ops","sections","explorer","compare","energy","liquidity",
     "forecast","whatif","chain","decision","alerts","calendar","time","assistant",
-    "trust","updates","reports","tools","method"];
+    "trust","updates","reports","tools","method","lab","sandbox"];
   const w = makeWorld({});
   await w.start();
   for (const v of NAV) {

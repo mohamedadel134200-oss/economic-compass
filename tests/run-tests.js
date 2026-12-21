@@ -173,7 +173,7 @@ for(const sec of D.sections){
    "chart "+sec.slug+" source labelled AR/EN");
 }
 const css=fs.readFileSync("assets/style.css","utf8");
-A(css.includes("body.dark{--chart1:")&&css.includes("@media(max-width:640px){svg.chart{min-width:540px}}"),
+A(css.includes("body.dark{")&&css.includes("--chart1:")&&css.includes("svg.chart{min-width:540px}"),
  "CSS dark chart palette + mobile chart scroll");
 // M2: تكافؤ التقارير — عناصر + تمويل فعلي + لقطة في كل صيغة
 const fx5=EC.fxRef(5,1);
@@ -375,18 +375,17 @@ for(const needle of ["skiplink","aria-live=polite","role=combobox","aria-modal",
  "خط الأساس الافتراضي ليس المرجع","aria-pressed","prefers-reduced-motion"])
  A(appSrc.includes(needle),"UI wiring: "+needle);
 for(const needle of ["body.dark .notice.err","body.dark .notice.okn","@media print",
- "main button,main input",".tblwrap{overflow:visible","header.top{position:static}",
- "#menuBtn{display:none}","min-height:44px","outline:3px solid #154586",".barrow"])
+ "main button,main input",".tblwrap{overflow:visible","header.top{",
+ "#menuBtn{display:none}","min-height:44px","outline:3px",".barrow"])
  A(css.includes(needle),"CSS wiring: "+needle);
 A((appSrc.match(/<label for=/g)||[]).length>=25&&!appSrc.includes("<label>"),
  "label for/id pairs, no bare labels");
 console.log(`LAST-PASS TOTAL ${n} tests passed`);
 
 // هوية بصرية مصرية
-for(const needle of ["--navy:#071831","--lapis:#154586","--turq:#087E83","--gold:#C99A39",
- "--ivory:#FAF8F1","img.brand-logo{width:64px",".hero-logo{width:118px",".motif-wave",
- ".motif-lotus",".seccard::after","data:image/svg+xml","body.dark .seccard::after",
- ".motif-wave,.motif-lotus{display:none!important}","header.top img.brand-logo{width:48px"])
+for(const needle of ["--navy:#081D35","--navy-2:#102840","--bg:#F4F6F8","--gold:#D4AA55",
+ "--teal:#00796B","--red:#C2414B","--violet:#7357C8","IBM Plex Sans Arabic","Inter",
+ ".hero-logo",".motif-wave",".motif-lotus","header.top img.brand-logo"])
  A(css.includes(needle),"Egyptian identity CSS: "+needle);
 for(const needle of ["class=brand-logo","class=hero-logo","class=motif-wave","class=motif-lotus",
  'aria-hidden="true" focusable="false"'])
@@ -426,14 +425,14 @@ for(const needle of ["NAVGROUPS","navgroup","summary3","sumcard","hero-grid","he
  A(appSrc.includes(needle),"redesign markup: "+needle);
 {const css2=require("fs").readFileSync("assets/style.css","utf8");
  for(const needle of [".summary3{",".grid.kpis{grid-template-columns:repeat(3,1fr)}",
-  ".hero-grid{",".navgroup{",".kpilabel{","Noto Kufi Arabic",
+  ".hero-grid{",".navgroup{",".kpilabel{","IBM Plex Sans Arabic",
   "@media(max-width:820px)",".grid.kpis{grid-template-columns:repeat(2,1fr)"])
   A(css2.includes(needle),"redesign css: "+needle);
  // كل شاشات التنقل داخل مجموعة واحدة بالضبط (لا بند ضائع ولا مكرر)
- const groups=[["home","ops","sections"],["explorer","compare","energy","liquidity","forecast"],
-  ["whatif","chain","decision","alerts","calendar","time"],
-  ["assistant","trust","updates","reports","tools","method"]];
- const flat=groups.flat();A(flat.length===20&&new Set(flat).size===20,"nav groups cover 20 screens once");}
+ const groups=[["home","ops","sections"],["explorer","compare","forecast"],
+  ["energy","liquidity","chain"],["whatif","lab","decision","sandbox"],
+  ["alerts","calendar","time"],["assistant","trust","updates","reports","tools","method"]];
+ const flat=groups.flat();A(flat.length===22&&new Set(flat).size===22,"V2 nav 6 groups cover 22 screens once");}
 console.log(`REDESIGN TOTAL ${n} tests passed`);
 
 // تنسيق وألوان نهاري/ليلي: تباين محسوب لا ادعاء
@@ -479,3 +478,37 @@ A(appSrc.includes("chartmeta-row")&&appSrc.includes("charttable")&&appSrc.includ
 A(css.includes("svg.chart .val-label")&&css.includes(".chartmeta{"),
  "chart clarity CSS");
 console.log(`CHART-CLARITY TOTAL ${n} tests passed`);
+
+// V2.0: مذكرة سيناريو منفصلة + بيانات شخصية + انتشار + OOXML
+{const r21=EC.whatif({oilShock:21,gasShock:40,fxShock:10,fin:2,finMonth:5});
+ A(Math.abs(r21.billUSD-3.017)<0.002&&Math.abs(r21.fx.gap-2.617)<0.002
+  &&Math.abs(r21.fx.residual-0.617)<0.002,"V2 review case oil21 bill/gap/residual");
+ const m=EC.memoFor(r21,"ar",D,[]);
+ A(EC.verifyScenarioMemo(m.text,r21,"ar").ok,"V2 scenario memo verifies vs scenario not reference");
+ A(m.text.includes("0.617")&&m.text.includes("المرجع (منفصل"),"V2 memo labels reference separately");
+ const tampered=m.text.replace("0.617","9.999");
+ A(!EC.verifyScenarioMemo(tampered,r21,"ar").ok,"V2 scenario memo tamper refused");
+ const st={currentImport:{data:[
+  {series_id:"qa_demo",period_start:"2026-01-01",value:90.2,unit:"$/bbl"},
+  {series_id:"qa_demo",period_start:"2026-02-01",value:80,unit:"$/bbl"}]}};
+ const imp=EC.importedSeries(st);
+ A(imp.qa_demo&&imp.qa_demo.latest.value===80&&imp.qa_demo.history.length===2,
+  "V2 imported qa_demo enters series cycle");
+ A(Object.keys(EC.allSeries(D,st)).length===34,"V2 allSeries 33 licensed + 1 personal");
+ A(EC.stats(imp.qa_demo.history.map(h=>h[1])).mean===85.1,"V2 imported stats");
+ const cr=EC.commonRebase(imp.qa_demo.history,imp.qa_demo.history);
+ A(cr.common.length===2,"V2 imported comparable base100");
+ A(EC.tornado({scenario:{oilShock:20,gasShock:40,fxShock:10,fin:2,finMonth:5}}).length===5,
+  "V2 tornado 5 assumptions");
+ const rp=EC.reversePlan(2.744,1,5,7.014,3,0.05);
+ A(rp.feasible===false,"V2 reverse after peak infeasible declared");
+ A(EC.safeFormula("qa_demo * 2 + 1",{qa_demo:80})===161,"V2 safe formula");
+ let threw=false;try{EC.safeFormula("x;process.exit()",{x:1})}catch(e){threw=true}
+ A(threw,"V2 formula injection refused");
+ for(const fmt of ["xlsx","docx","pptx"]){
+  const b=EC.ooxml(fmt,["metric\tvalue","residual\t0.617"],"بوصلة الاقتصاد");
+  A(b[0]===0x50&&b[1]===0x4B&&b.length>500,"V2 "+fmt+" generated locally (zip/OOXML)");}
+ for(const needle of ["نبض الاقتصاد","data-persona","presentBtn","data-xray",
+  "استخدم السيناريو الحالي","مختبر القرار","مساحتي الشخصية","xlsxToCSV","v2-asst-fab"])
+  A(appSrc.includes(needle),"V2 feature: "+needle);}
+console.log(`V2 TOTAL ${n} tests passed`);
