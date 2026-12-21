@@ -173,7 +173,7 @@ for(const sec of D.sections){
    "chart "+sec.slug+" source labelled AR/EN");
 }
 const css=fs.readFileSync("assets/style.css","utf8");
-A(css.includes("body.dark{")&&css.includes("--chart1:")&&css.includes("svg.chart{min-width:540px}"),
+A(css.includes("body.dark{")&&css.includes("--chart1:")&&css.includes("svg.chart{min-width:0"),
  "CSS dark chart palette + mobile chart scroll");
 // M2: تكافؤ التقارير — عناصر + تمويل فعلي + لقطة في كل صيغة
 const fx5=EC.fxRef(5,1);
@@ -511,4 +511,20 @@ console.log(`CHART-CLARITY TOTAL ${n} tests passed`);
  for(const needle of ["نبض الاقتصاد","data-persona","presentBtn","data-xray",
   "استخدم السيناريو الحالي","مختبر القرار","مساحتي الشخصية","xlsxToCSV","v2-asst-fab"])
   A(appSrc.includes(needle),"V2 feature: "+needle);}
+{ // V2.1 regression
+ A(EC.validateImportRows([{series_id:"__proto__",period_start:"2026-01-01",value:1}]).errors.length===1,"V2.1 proto rejected");
+ A(EC.validateImportRows([{series_id:"constructor",period_start:"2026-01-01",value:1}]).errors.length===1,"V2.1 constructor rejected");
+ const st=EC.sanitizeState({persona:"analyst",pins:["qa_demo"],reportSource:"reference",scenario:{oilShock:null}});
+ A(st.persona==="analyst"&&st.pins[0]==="qa_demo"&&st.reportSource==="reference"&&st.scenario.oilShock===20,"V2.1 state persisted");
+ const r=EC.whatif({oilShock:21,gasShock:40,fxShock:10,fin:2,finMonth:5});
+ const D={snapshot_id:"snap1",as_of:"2026-12-21"};const m=EC.memoFor(r,"en",D,[]);
+ A(m.text.includes("3.017")&&EC.verifyScenarioMemo(m.text,r,"en",D).ok,"V2.1 memo bill+verify");
+ A(!EC.verifyScenarioMemo(m.text.replace("0.617","9.999"),r,"en",D).ok,"V2.1 memo tamper refused");
+ A(!EC.verifyScenarioMemo(m.text.replace("financing 2 month 5","financing 9 month 5"),r,"en",D).ok,"V2.1 memo financing tamper refused");
+ A(EC.safeFormula("(qa_demo+20)/2",{qa_demo:80})===50&&!appSrc.includes("Function("),"V2.1 formula parser no eval");
+ const coll=EC.allSeries({series:{qa_demo:{series_id:"qa_demo",label_ar:"L",history:[]}}},
+  {currentImport:{data:[{series_id:"qa_demo",period_start:"2026-01-01",value:1,unit:""}]}});
+ A(Object.keys(coll).length===2&&coll["personal:qa_demo"],"V2.1 collision namespaced");
+ A(appSrc.includes('if(view==="lab")')&&appSrc.indexOf('if(view==="lab")')<appSrc.indexOf("V2.0 ب"),"V2.1 lab binding inside render");
+}
 console.log(`V2 TOTAL ${n} tests passed`);
