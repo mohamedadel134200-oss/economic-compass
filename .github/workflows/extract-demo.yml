@@ -1,0 +1,45 @@
+name: Extract demo archive
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - economic-compass-github-demo.zip
+      - .github/workflows/extract-demo.yml
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract demo files into repository root
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/demo-extract
+          mkdir -p /tmp/demo-extract
+          unzip -q -o economic-compass-github-demo.zip -d /tmp/demo-extract
+          rm -rf /tmp/demo-extract/__MACOSX
+          find /tmp/demo-extract -name .DS_Store -delete
+          find /tmp/demo-extract -type d -name .git -prune -exec rm -rf {} +
+          src=/tmp/demo-extract
+          if [ ! -f "$src/index.html" ]; then
+            idx=$(find "$src" -name index.html -printf '%d %p\n' | sort -n | head -n 1 | cut -d' ' -f2-)
+            if [ -n "$idx" ]; then
+              src=$(dirname "$idx")
+            fi
+          fi
+          echo "Extracting demo from: $src"
+          find "$src" -mindepth 1 -maxdepth 2 -print | sort
+          cp -a "$src"/. .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Extract Economy Compass demo files [skip ci]"
+            git push
+          fi
