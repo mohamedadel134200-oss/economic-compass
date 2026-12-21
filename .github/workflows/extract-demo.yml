@@ -22,6 +22,7 @@ jobs:
           mkdir -p /tmp/demo-extract
           unzip -q -o economic-compass-github-demo.zip -d /tmp/demo-extract
           rm -rf /tmp/demo-extract/__MACOSX
+          rm -rf /tmp/demo-extract/.github
           find /tmp/demo-extract -name .DS_Store -delete
           find /tmp/demo-extract -type d -name .git -prune -exec rm -rf {} +
           src=/tmp/demo-extract
