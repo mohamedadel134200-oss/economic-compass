@@ -1,0 +1,13 @@
+{
+  "oil": {"delta": 44.25, "price": 30.0, "fx": 11.25, "inter": 3.0},
+  "gas_delta": 5.67,
+  "fx": {"gap": 2.744, "residual": 0.744, "peak": 7.014, "peak_month": 3,
+         "peak_frozen_calendar": 7.177, "peak_diff": 0.163, "shocks_total": -3.6},
+  "whatif_default": {"bill_usd": 2.994, "gap": 2.594, "residual": 0.594},
+  "whatif_reference": {"bill_usd": 3.144, "gap": 2.744, "residual": 0.744},
+  "rank": {"choice": "B", "b_residual": 0.0, "b_peak_residual": 1.0, "a_peak_residual": 3.0},
+  "min_financing": 2.0,
+  "delay_loss": 2.0,
+  "common_rebase": {"a": [100.0, 110.0], "b": [100.0, 150.0]},
+  "growth_zero_gap": [["2020-03-01", 100.0]]
+}
