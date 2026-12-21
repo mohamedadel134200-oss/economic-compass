@@ -695,14 +695,14 @@ const $=s=>document.querySelector(s),esc=EC.esc;
 const sLabel=x=>lang==="ar"?x.label_ar:(x.label_en||x.label_ar);
 const secName=x=>lang==="ar"?x.name_ar:(x.name_en||x.name_ar);
 const T=(ar,en)=>lang==="ar"?ar:en;
-const NAV=[["home","الرئيسية","Home"],["ops","غرفة العمليات","Operations"],["sections","الأقسام الـ12","12 Sections"],
-["explorer","مستكشف البيانات","Data Explorer"],["compare","المقارنة العالمية","Global Comparison"],["energy","الطاقة","Energy"],["liquidity","النقد والسيولة","FX & Liquidity"],
-["forecast","مختبر التوقع","Forecast Lab"],["whatif","ماذا لو — أزمة طاقة","What-if: Energy Crisis"],
-["chain","سلسلة الأثر","Impact Chain"],["decision","دعم القرار","Decision Support"],["alerts","الإنذار المبكر","Early Warning"],
-["calendar","التقويم","Calendar"],["time","آلة الزمن","Time Machine"],["assistant","المساعد الاقتصادي","Assistant"],
-["trust","مركز الثقة","Trust Center"],["updates","مركز التحديث والاستيراد","Updates & Import"],
-["reports","استوديو التقارير والتنزيل","Reports & Downloads"],["tools","الإضافات الـ58 والأدوات","58 Additions & Tools"],
-["method","المنهجية والحدود","Methodology & Limits"]];
+const NAV=[["home","الرئيسية","Home"],["ops","الوضع دلوقتي","Situation now"],["sections","أقسام الاقتصاد","Economy topics"],
+["explorer","البيانات","Data"],["compare","قارن بالعالم","Compare"],["energy","الطاقة","Energy"],["liquidity","الدولار والسيولة","Dollar & liquidity"],
+["forecast","هل نقدر نتوقع؟","Can we forecast?"],["whatif","جرّب صدمة","Try a shock"],
+["chain","الأثر بيمشي إزاي؟","How impact spreads"],["decision","قرّر","Decide"],["alerts","تنبيهات الخطر","Risk alerts"],
+["calendar","المواعيد الجاية","Coming dates"],["time","شوف الماضي","Look back"],["assistant","اسأل المساعد","Ask the assistant"],
+["trust","الثقة والمصادر","Trust & sources"],["updates","حدّث واستورد","Update & import"],
+["reports","نزّل تقرير","Download a report"],["tools","أدوات إضافية","More tools"],
+["method","الطريقة والحدود","Method & limits"]];
 /* تقسيم التنقل لمجموعات مفهومة بدل قائمة مسطحة من 20 بندًا */
 const NAVGROUPS=[["نظرة عامة","Overview",["home","ops","sections"]],
 ["البيانات والتحليل","Data & analysis",["explorer","compare","energy","liquidity","forecast"]],
@@ -767,7 +767,7 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
  <button id=clearWs>${T("مسح مساحة العمل","Clear workspace")}</button>
  <p class=muted>${T("مدخلاتك محلية وقد تزول بمسح ذاكرة المتصفح. لا تُرفع للخارج.","Inputs stay local; clearing browser storage removes them.")}</p>
  </nav><main id=main tabindex=-1></main></div>
- ${(()=>{const bn=[["home","الرئيسية","Home"],["whatif","أزمة طاقة","Crisis"],["energy","الطاقة","Energy"],["reports","تنزيلات","Downloads"],["tools","الإضافات","Tools"]].filter(n=>!hiddenNav().includes(n[0]));
+ ${(()=>{const bn=[["home","الرئيسية","Home"],["whatif","جرّب صدمة","Shock"],["energy","الطاقة","Energy"],["reports","نزّل تقرير","Report"],["tools","أدوات","Tools"]].filter(n=>!hiddenNav().includes(n[0]));
   return bn.length?`<nav class=bottomnav aria-label="${T("تنقل سريع","Quick nav")}">${bn.map(n=>`<button data-view="${n[0]}" class="${view===n[0]?"active":""}" ${view===n[0]?'aria-current="page"':""}>${T(n[1],n[2])}</button>`).join("")}</nav>`:""})()}
  <footer><svg class=motif-lotus aria-hidden="true" focusable="false" viewBox="0 0 64 48"><path d="M32 4 C38 16 38 28 32 40 C26 28 26 16 32 4Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 14 C22 18 28 26 30 38 C20 36 13 27 12 14Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M52 14 C42 18 36 26 34 38 C44 36 51 27 52 14Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 44 Q32 36 56 44" fill="none" stroke="#C99A39" stroke-width="2"/></svg>
  ${T("بوصلة الاقتصاد — فريق بوصلة القرار | نسخة بحثية تجريبية، لا اعتماد تشغيلي/حكومي، صفر توقعات معتمدة. الأرقام الافتراضية موسومة وليست أرقامًا حكومية فعلية.",
@@ -1305,9 +1305,161 @@ function applyCardHide(){
   const rb=document.createElement("button");rb.textContent=T("إظهار الكل","Show all");
   rb.onclick=()=>{state.hiddenCards=(state.hiddenCards||[]).filter(k=>!k.startsWith(view+":"));save();render()};
   bar.appendChild(rb);$("#main").prepend(bar)}}
+/* ---- شريط التوجيه: انت فين؟ / بتعمل ايه هنا؟ / الخطوة الجاية ----
+   رحلة أساسية واحدة من 6 خطوات، وباقي الشاشات مساعدة ترجعك لمكانها فيها. */
+const JOURNEY=["home","ops","explorer","whatif","decision","reports"];
+const GLOSS={ /* كلمات صعبة بشرح بسيط: [الكلمة, الشرح, word, meaning] */
+ gap:["فجوة","الفرق بين اللي محتاجينه واللي معانا فعلًا. فجوة 2.744 مليار معناها: ناقص 2.744 مليار عشان نغطي الاحتياج. الرقم هنا افتراضي للتجربة.",
+  "Gap","The difference between what is needed and what is available. The figure here is hypothetical, for practice."],
+ residual:["متبقٍ","اللي لسه ناقص بعد ما موّلنا جزء. لو الفجوة 2.744 وموّلنا 2، يبقى المتبقي 0.744.",
+  "Residual","What is still missing after part of the gap is financed."],
+ scenario:["سيناريو","تخيّل «ماذا لو حصل كذا؟»: بنغيّر أرقام ونشوف النتيجة. السيناريو تجربة، مش وعد ولا تنبؤ أكيد.",
+  "Scenario","A 'what if' test: change the numbers and see the result. Not a promise or a certain forecast."],
+ shock:["صدمة","تغيّر مفاجئ وكبير، زي سعر النفط ما يطلع 20% مرة واحدة. بنجرّب الصدمة عشان نشوف أثرها قبل ما تحصل.",
+  "Shock","A sudden large change, such as oil rising 20% at once."],
+ snapshot:["لقطة","صورة البيانات في تاريخ معين. كل الأرقام اللي شايفها مربوطة بالتاريخ ده، ولو البيانات اتحدثت هتتغير اللقطة.",
+  "Snapshot","The data as of one date; every number shown is tied to that date."],
+ abstain:["امتناع","المنصة بتقول «مش هقدر أجاوب» لما الدليل مش كفاية، بدل ما تخترع رقم. الامتناع هنا علامة صدق، مش عطل.",
+  "Abstention","Saying 'I cannot answer' when the evidence is not enough, instead of inventing a number."]};
+/* لكل شاشة: [بتعمل ايه هنا, الخطوة الجاية, do, next, مرساة الشاشة المساعدة, كلمات للشرح] */
+const INTRO={
+ home:["دي نقطة البداية. بص على الصورة العامة والأرقام الكبيرة، ومتقلقش: مش لازم تفهم كل حاجة دلوقتي.",
+  "روح «غرفة العمليات» عشان تشوف أهم المؤشرات متجمعة في مكان واحد.",
+  "This is the starting point. Look at the big picture; you do not need to understand everything yet.",
+  "Go to Operations to see the key indicators in one place.",null,["gap","snapshot","abstain"]],
+ ops:["هنا أهم المؤشرات متجمعة قدامك. دوس على أي مؤشر عشان تشوف تفاصيله ومصدره.",
+  "بعد ما تشوف الصورة، روح «مستكشف البيانات» عشان تدوّر على رقم معين وتشوف تاريخه.",
+  "The key indicators are gathered here. Tap any indicator for its details and source.",
+  "Next, use the Data Explorer to find a specific number and its history.",null,["snapshot"]],
+ explorer:["هنا بتدوّر على أي رقم: اكتب اسمه أو اختار قسمه، وهتشوف قيمته وتاريخه ومصدره.",
+  "لما تلاقي الرقم اللي يهمك، روح «ماذا لو» عشان تجرّب: لو الأسعار اتغيرت، ايه اللي هيحصل؟",
+  "Search for any number by name or section, and see its value, history and source.",
+  "Then go to What-if to test what happens if prices change.",null,["snapshot"]],
+ whatif:["هنا بتجرّب بنفسك: حرّك المنزلقات (النفط والغاز والدولار والتمويل) وشوف الفجوة بتكبر ولا بتصغر. دي تجربة افتراضية، مش تنبؤ.",
+  "بعد التجربة، روح «دعم القرار» عشان تقارن بين الحلول وتختار الأنسب.",
+  "Try it yourself: move the sliders (oil, gas, FX, financing) and watch the gap grow or shrink. This is a hypothetical test, not a forecast.",
+  "Then go to Decision Support to compare the solutions.",null,["scenario","shock","gap","residual"]],
+ decision:["هنا بتقارن بين بدائل التمويل: كل بديل بمبلغه وتوقيته وتكلفته، والمنصة بترتبهم قدامك من غير ما تختار عنك في الخفاء.",
+  "بعد ما تختار، روح «التقارير والتنزيل» عشان تنزّل مذكرة مكتوبة بقرارك وأرقامه.",
+  "Compare financing alternatives by amount, timing and cost; the ranking is shown openly, nothing is chosen for you in secret.",
+  "Then go to Reports to download a written memo of your decision.",null,["gap","residual","abstain"]],
+ reports:["هنا بتنزّل النتيجة مكتوبة: مذكرة أو ملف تقدر تبعته أو تطبعه، والأرقام فيها بتتفحص قبل التنزيل عشان متتغيرش.",
+  "دي آخر خطوة في الرحلة الأساسية. ارجع للرئيسية وابدأ من جديد، أو افتح «الإضافات والأدوات» لو عايز تفاصيل أكتر.",
+  "Download the result as a memo or file you can send or print; the numbers are checked before download.",
+  "This is the last main step. Return home, or open Additions & Tools for more detail.",null,["gap","residual","snapshot"]],
+ sections:["هنا الموضوعات الـ12 كلها في مكان واحد، وكل موضوع جنبه رسم يوضح فكرته. اختار الموضوع اللي يهمك وافتحه.",
+  "لما تختار موضوعك، كمّل الرحلة من «مستكشف البيانات» عشان تشوف أرقامه بالتفصيل.",
+  "All 12 topics in one place, each with a chart. Pick the topic that matters to you.",
+  "Then continue the journey in the Data Explorer.","ops",["snapshot"]],
+ compare:["هنا بتحط رقمين جنب بعض وتقارن حركتهم عبر الزمن على رسم واحد، بداية واحدة للاتنين عشان المقارنة تبقى عادلة.",
+  "بعد المقارنة، كمّل لـ«ماذا لو» عشان تجرّب أثر تغيّر الأسعار.",
+  "Put two numbers side by side and compare their movement on one chart, from one shared starting point.",
+  "Then continue to What-if.","explorer",["snapshot"]],
+ energy:["هنا فاتورة الطاقة بالتفصيل: النفط والغاز بيكلفوا كام، ولو السعر اتحرك الفاتورة هتتغير قد ايه.",
+  "بعد ما تفهم الفاتورة، روح «ماذا لو» عشان تجرّب صدمة كاملة بنفسك.",
+  "The energy bill in detail: what oil and gas cost, and how the bill moves with prices.",
+  "Then try a full shock in What-if.","explorer",["gap","shock"]],
+ liquidity:["هنا صورة الدولار: محتاجين كام، ومعانا كام، والفرق بينهم هو الفجوة. الأرقام هنا افتراضية للتجربة ومكتوب عليها كده.",
+  "بعد ما تشوف الفجوة، روح «ماذا لو» عشان تجرّب ازاي التمويل بيقللها.",
+  "The dollar picture: how much is needed, how much is available, and the gap between them. Figures are hypothetical and labelled.",
+  "Then see how financing shrinks the gap in What-if.","explorer",["gap","residual"]],
+ forecast:["هنا بنختبر طرق التوقع على بيانات قديمة عشان نعرف مين كان أدق. مفيش توقع معتمد هنا، والمنصة مش هتديك رقم مستقبلي على إنه أكيد.",
+  "ارجع للرحلة الأساسية من «ماذا لو» عشان تجرّب سيناريوهات بنفسك.",
+  "Forecast methods are tested on old data to see which was more accurate. There is no approved forecast here.",
+  "Return to the main journey at What-if.","explorer",["abstain","scenario"]],
+ chain:["هنا بتشوف الصدمة بتمشي ازاي خطوة خطوة: من سعر الطاقة، للفاتورة، للفجوة، للقرار. من غير ما ندّعي أرقام سببية مش مثبتة.",
+  "بعد ما تشوف السلسلة، روح «دعم القرار» عشان تقارن الحلول.",
+  "See how a shock travels step by step: energy price, bill, gap, decision. No unproven causal numbers are claimed.",
+  "Then compare solutions in Decision Support.","whatif",["shock","gap"]],
+ lab:["هنا بتلعب برقمين بس: مبلغ التمويل وشهر وصوله، وبتشوف شهر بشهر الفجوة هتقل قد ايه.",
+  "لما توصل لرقم يعجبك، روح «دعم القرار» عشان تقارنه ببدائل تانية.",
+  "Play with two numbers only: the financing amount and its arrival month, and watch the gap month by month.",
+  "Then compare it with other alternatives in Decision Support.","whatif",["gap","residual"]],
+ sandbox:["دي مساحتك الشخصية: بياناتك اللي استوردتها ومؤشراتك المثبتة، محفوظة في متصفحك بس ومش بتطلع بره.",
+  "لما تخلص، كمّل لـ«التقارير والتنزيل» عشان تنزّل نتيجتك.",
+  "Your personal space: imported data and pinned indicators, stored only in your browser.",
+  "Then continue to Reports to download your result.","decision",["snapshot"]],
+ alerts:["هنا بتحط حد لأي مؤشر، ولو الرقم عدّى الحد المنصة تنبهك هنا. التنبيه محلي في متصفحك.",
+  "بعد ما تضبط تنبيهاتك، كمّل لـ«التقارير والتنزيل».",
+  "Set a limit for any indicator; if the number passes it, you are alerted here. Alerts stay in your browser.",
+  "Then continue to Reports.","decision",["snapshot"]],
+ calendar:["هنا مواعيد مهمة جاية: اجتماعات وبيانات منتظرة. تقدر تضيف موعدك وتنزّل التقويم.",
+  "بعد ما تراجع المواعيد، كمّل لـ«التقارير والتنزيل».",
+  "Upcoming important dates: meetings and expected data. Add your own and download the calendar.",
+  "Then continue to Reports.","decision",["snapshot"]],
+ time:["هنا بترجع بالزمن: بتختار تاريخ قديم وبتشوف الأرقام زي ما كانت معروفة في اليوم ده بالظبط، من غير معلومات جت بعد كده.",
+  "ارجع للرحلة من «ماذا لو» عشان تجرّب على أرقام النهاردة.",
+  "Go back in time: pick an old date and see the numbers exactly as they were known that day.",
+  "Return to the journey at What-if.","explorer",["snapshot"]],
+ assistant:["هنا بتسأل بالعربي سؤال بسيط، والمساعد بيجاوب من بيانات المنصة بس. لو معندوش دليل، هيقولك إنه مش قادر يجاوب بدل ما يخترع.",
+  "بعد ما تاخد إجابتك، كمّل الرحلة من «مستكشف البيانات» عشان تشوف الرقم بنفسك.",
+  "Ask a simple question; the assistant answers only from platform data, and says so when it cannot.",
+  "Then continue to the Data Explorer to see the number yourself.","ops",["abstain"]],
+ trust:["هنا بتتأكد بنفسك: البيانات جاية منين، وحديثة ولا قديمة، وايه اللي ناقص ومعلن. دي صفحة الصدق بتاعة المنصة.",
+  "بعد ما تطمن، كمّل لـ«التقارير والتنزيل» عشان تنزّل نتيجتك.",
+  "Check for yourself: where the data comes from, how fresh it is, and what is missing and disclosed.",
+  "Then continue to Reports.","decision",["snapshot","abstain"]],
+ updates:["هنا بتجيب بياناتك انت: ارفع ملف، والمنصة تراجعه قدامك قبل ما يطبق، وتقدر ترجع للنسخة اللي قبلها لو غلطت.",
+  "بعد ما بياناتك تدخل، كمّل لـ«ماذا لو» عشان تجرّب عليها.",
+  "Bring your own data: upload a file, review it before applying, and roll back if you make a mistake.",
+  "Then test it in What-if.","explorer",["snapshot"]],
+ tools:["هنا كل الإضافات والأدوات الـ58 متجمعة، وكل واحدة مكتوب جنبها حالتها بصراحة: شغالة بمثال، أو بتمتنع، أو شرح بس.",
+  "بعد ما تتصفح الأدوات، كمّل لـ«التقارير والتنزيل» عشان تنزّل نتيجتك.",
+  "All 58 additions and tools in one place, each with its honest status: working example, abstaining, or explanation only.",
+  "Then continue to Reports.","decision",["abstain"]],
+ method:["هنا شرح بسيط لطريقة شغل المنصة وحدودها: ايه اللي تقدر تعمله، وايه اللي متقدرش، وليه مفيش توقعات معتمدة.",
+  "بعد ما تفهم الطريقة، ابدأ الرحلة من «غرفة العمليات».",
+  "A simple explanation of how the platform works and its limits, and why there are no approved forecasts.",
+  "Then start the journey at Operations.","home",["abstain","snapshot","scenario"]]};
+function introStrip(){const info=INTRO[view]||INTRO.home;
+ const flow=JOURNEY.filter(v=>v==="home"||!hiddenNav().includes(v));
+ const name=v=>{const n=NAV.find(x=>x[0]===v);return n?T(n[1],n[2]):v};
+ const idx=flow.indexOf(view),isMain=idx>=0;
+ let anchor=info[4];if(!flow.includes(anchor))anchor="home";
+ const aIdx=flow.indexOf(anchor),curStep=isMain?idx:aIdx;
+ const prev=isMain?(idx>0?flow[idx-1]:null):anchor;
+ const next=isMain?(idx<flow.length-1?flow[idx+1]:null)
+  :(aIdx<flow.length-1?flow[aIdx+1]:null);
+ const where=isMain
+  ?T(`انت في «${name(view)}». دي الخطوة ${idx+1} من ${flow.length} في الرحلة الأساسية.`,
+     `You are in "${name(view)}". This is step ${idx+1} of ${flow.length} in the main journey.`)
+  :T(`انت في «${name(view)}». دي شاشة مساعدة، مش خطوة أساسية، ومكانها بعد «${name(anchor)}» في الرحلة.`,
+     `You are in "${name(view)}". This is a helper screen, not a main step; it sits after "${name(anchor)}" in the journey.`);
+ const dots=flow.map((v,i)=>`<button data-go="${v}" ${i===curStep?'aria-current="step"':""}
+   aria-label="${T("الخطوة","Step")} ${i+1}: ${esc(name(v))}" title="${esc(name(v))}"
+   style="width:2.75rem;height:2.75rem;padding:0;border-radius:50%;font-weight:700;${i===curStep
+    ?"background:var(--gold);color:var(--navy);border:2px solid var(--gold)"
+    :i<curStep?"background:var(--teal);color:#fff;border:2px solid var(--teal)"
+    :"background:transparent;color:var(--muted);border:2px solid var(--border-strong)"}">${i+1}</button>`)
+  .join(`<span aria-hidden="true" style="align-self:center">${T("←","→")}</span>`);
+ const gloss=(info[5]||[]).filter(k=>GLOSS[k]).map(k=>
+  `<button class=tag data-gloss="${k}" aria-expanded="false"
+   title="${esc(T(GLOSS[k][1],GLOSS[k][3]))}">${esc(T(GLOSS[k][0],GLOSS[k][2]))} ؟</button>`).join(" ");
+ const prevBtn=prev?`<button data-go="${prev}">${T("→","←")} ${isMain
+   ?T("الخطوة اللي فاتت","Previous step")+": "+esc(name(prev))
+   :T("ارجع لـ","Back to")+"«"+esc(name(prev))+"»"}</button>`
+  :`<span class=muted>${T("دي أول خطوة، مفيش خطوة قبلها.","This is the first step; there is no step before it.")}</span>`;
+ const nextBtn=next?`<button class=gold data-go="${next}">${isMain
+   ?T("الخطوة الجاية","Next step")+": "+esc(name(next))
+   :T("كمّل الرحلة","Continue the journey")+": "+esc(name(next))} ${T("←","→")}</button>`
+  :`<button class=gold data-go="home">${T("خلصت الرحلة، ارجع للرئيسية","Journey done, back home")}</button>`;
+ const cell=(label,text)=>`<div class=sumcard><span class=sumlabel>${label}</span><p>${esc(text)}</p></div>`;
+ return `<section class="notice noprint" aria-label="${T("انت فين؟","Where are you?")}" style="margin-top:0">
+  <div style="display:flex;gap:.35rem;flex-wrap:wrap;align-items:center"
+   role="group" aria-label="${T("خطوات الرحلة الأساسية","Main journey steps")}">${dots}
+   <span style="margin-inline-start:.5rem;font-weight:700">${isMain
+    ?T(`الخطوة ${idx+1} من ${flow.length}`,`Step ${idx+1} of ${flow.length}`)
+    :T("شاشة مساعدة","Helper screen")}</span></div>
+  <div class=summary3 style="margin:.7rem 0">${cell(T("انت فين؟","Where are you?"),where)}
+  ${cell(T("بتعمل ايه هنا؟","What do you do here?"),T(info[0],info[2]))}
+  ${cell(T("الخطوة الجاية","Next step"),T(info[1],info[3]))}</div>
+  ${gloss?`<p style="margin:0">${T("كلمة صعبة؟ دوس عليها:","Hard word? Tap it:")} ${gloss}</p>
+  <p id=glossDef aria-live="polite" style="margin:.5rem 0 0" hidden></p>`:""}
+  <p style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:.8rem 0 0">${prevBtn}${nextBtn}</p>
+ </section>`}
 function render(){document.body.classList.toggle("has-bottomnav",!!document.querySelector(".bottomnav"));
  const cur=NAV.find(n=>n[0]===view)||NAV[0];
- $("#main").innerHTML=`<nav class=crumb noprint aria-label="${T("مسار التنقل","Breadcrumb")}"><span>${T("بوصلة الاقتصاد","Economic Compass")}</span><span aria-hidden="true">${T("‹","›")}</span><b aria-current="page">${T(cur[1],cur[2])}</b><span class=crumbmeta>${T("لقطة","Snapshot")} ${esc(D.snapshot_id)} | ${esc(D.as_of)}</span><button id=copyLink class=ghost>${T("نسخ رابط الشاشة","Copy screen link")}</button></nav>`+(VIEWS[view]||VIEWS.home)();
+ $("#main").innerHTML=`<nav class=crumb noprint aria-label="${T("مسار التنقل","Breadcrumb")}"><span>${T("بوصلة الاقتصاد","Economic Compass")}</span><span aria-hidden="true">${T("‹","›")}</span><b aria-current="page">${T(cur[1],cur[2])}</b><span class=crumbmeta>${T("لقطة","Snapshot")} ${esc(D.snapshot_id)} | ${esc(D.as_of)}</span><button id=copyLink class=ghost>${T("نسخ رابط الشاشة","Copy screen link")}</button></nav>`+introStrip()+(VIEWS[view]||VIEWS.home)();
  const cl=$("#copyLink");if(cl)cl.onclick=async()=>{const url=location.href.split("#")[0]+"#"+view;
   try{await navigator.clipboard.writeText(url);cl.textContent=T("نُسخ الرابط ✓","Link copied ✓")}
   catch(e){prompt(T("انسخ الرابط:","Copy link:"),url)}};
@@ -1321,6 +1473,13 @@ function render(){document.body.classList.toggle("has-bottomnav",!!document.quer
   if(b.dataset.go!=="home"&&hiddenNav().includes(b.dataset.go)){
    const jc=b.closest(".journeycard");if(jc)jc.style.display="none";else b.style.display="none";return}
   b.onclick=()=>go(b.dataset.go)});
+ document.querySelectorAll("[data-gloss]").forEach(b=>b.onclick=()=>{
+  const g=GLOSS[b.dataset.gloss],host=$("#glossDef");if(!g||!host)return;
+  const wasOpen=b.getAttribute("aria-expanded")==="true";
+  document.querySelectorAll("[data-gloss]").forEach(x=>x.setAttribute("aria-expanded","false"));
+  if(wasOpen){host.hidden=true;host.textContent="";return}
+  b.setAttribute("aria-expanded","true");host.hidden=false;
+  host.innerHTML=`<b>${esc(T(g[0],g[2]))}:</b> ${esc(T(g[1],g[3]))}`});
  if(view==="ops")bindSeriesButtons($("#main"),sid=>{$("#opsDetail").innerHTML=seriesDetail(sid);bindSeriesDownload(sid);applyCardHide()});
  if(view==="sections")document.querySelectorAll("[data-section]").forEach(b=>b.onclick=()=>{
   const list=Object.values(D.series).filter(s=>s.section===b.dataset.section);
@@ -1507,13 +1666,35 @@ function makeReport(fmt){const{fx,text}=memoText();const name=`economy-compass-m
  if(!v.ok){$("#repOut").innerHTML=`<div class="notice err">${T("رُفض التنزيل: ","Download refused: ")}${esc(v.reason)}</div>`;return}
  download(name+"."+fmt,content,EC.REPORT_MIME[fmt]||"text/plain;charset=utf-8");
  $("#repOut").innerHTML=`<div class="notice okn">${T("نُزّل بعد اجتياز بوابة التطابق: ","Downloaded after parity gate: ")}${esc(name)}.${esc(fmt)}</div>`;}
-const TOUR=[["home","ابدأ من هنا: حدود النسخة وصفر توقعات معتمدة","Start here: version limits, zero approved forecasts"],
-["sections","الأقسام الـ12: رسم توضيحي بجانب كل قسم","12 sections: a chart beside each"],
-["whatif","جرّب أزمة طاقة: حرّك الصدمات والتمويل","Try an energy crisis: move shocks and financing"],
-["decision","قارن بديلين بلا حسم أبجدي","Compare alternatives without alphabetical tie-breaking"],
-["reports","نزّل مذكرة قرار ببوابة تطابق","Download a decision memo through the parity gate"],
-["updates","استورد ملفًا وطبّقه محليًا ثم تراجع","Import a file, apply locally, then roll back"],
-["tools","تصفح الإضافات الـ58 وحالاتها الصادقة","Browse the 58 additions and their honest statuses"]];
+/* الجولة: [الشاشة, العنوان, الشرح البسيط, title, plain explanation] */
+const TOUR=[["home","أهلًا بيك، دي جولة قصيرة",
+ "هنمشي مع بعض خطوة خطوة: نشوف الصورة العامة، ندوّر على الأرقام، نجرّب صدمة، نقارن الحلول، وبعدين ننزّل النتيجة. دوس «التالي» كل ما تخلص، وتقدر توقف الجولة في أي وقت. وافتكر: دي نسخة بحثية، والأرقام الافتراضية مكتوب عليها، ومفيش توقعات معتمدة.",
+ "Welcome, this is a short tour",
+ "We will walk step by step: see the big picture, find the numbers, test a shock, compare solutions, then download the result. Tap Next when ready; you can stop anytime. This is a research version with labelled hypothetical figures and zero approved forecasts."],
+["ops","غرفة العمليات: الصورة العامة",
+ "انت دلوقتي في غرفة العمليات، ودي أول خطوة بعد الرئيسية: أهم المؤشرات متجمعة في مكان واحد. بص على الأرقام الكبيرة، ودوس على أي مؤشر لو عايز تفاصيله ومصدره. لما تخلص، دوس «التالي».",
+ "Operations: the big picture",
+ "You are now in Operations, the first step after Home: the key indicators in one place. Look at the big numbers and tap any indicator for details. Then tap Next."],
+["explorer","مستكشف البيانات: دوّر على أي رقم",
+ "دي شاشة مستكشف البيانات: هنا بتدوّر على أي رقم باسمه وتشوف قيمته وتاريخه ومصدره. جرّب تكتب «نفط» في البحث. وبعدين دوس «التالي».",
+ "Data Explorer: find any number",
+ "Here you search for any number by name and see its value, history and source. Try searching for oil. Then tap Next."],
+["whatif","ماذا لو: جرّب الصدمة بنفسك",
+ "دي أهم شاشة للتجربة. حرّك منزلق النفط وشوف «الفجوة» بتكبر ولا بتصغر، والفجوة يعني الفرق بين اللي محتاجينه واللي معانا. متخافش: دي أرقام افتراضية للتجربة ومفيش حاجة هتبوظ. وبعدين دوس «التالي».",
+ "What-if: test the shock yourself",
+ "Move the oil slider and watch the gap grow or shrink. The gap is the difference between what is needed and what is available. These are hypothetical figures; nothing can break. Then tap Next."],
+["decision","دعم القرار: قارن الحلول",
+ "هنا بنقارن بين بدائل التمويل: كل بديل بمبلغه وتوقيته وتكلفته، والمنصة بترتبهم قدامك بصراحة. انت اللي بتختار في الآخر، مش المنصة. دوس «التالي».",
+ "Decision Support: compare solutions",
+ "Compare financing alternatives by amount, timing and cost, ranked openly in front of you. You make the final choice, not the platform. Tap Next."],
+["reports","التقارير: نزّل النتيجة مكتوبة",
+ "هنا بتنزّل النتيجة في مذكرة أو ملف تقدر تبعته أو تطبعه، والمنصة بتتأكد من الأرقام قبل التنزيل. دي آخر خطوة في الرحلة الأساسية. دوس «التالي».",
+ "Reports: download the result",
+ "Download the result as a memo or file you can send or print; numbers are checked first. This is the last main step. Tap Next."],
+["tools","الإضافات والأدوات: وآخر محطة",
+ "هنا كل الإضافات والأدوات الـ58، وكل أداة مكتوب جنبها حالتها بصراحة: شغالة بمثال، أو بتمتنع لما الدليل مش كفاية، أو شرح بس. وفيه كمان شاشة «الأقسام الـ12» من القائمة لو عايز تتصفح الموضوعات. دوس «إنهاء» وابدأ بنفسك من الرئيسية، وكل شاشة هتلاقي فوقها شرح بيقولك انت فين والخطوة الجاية ايه.",
+ "Additions & Tools: the last stop",
+ "All 58 additions and tools, each with its honest status. There is also a 12 Sections screen in the menu. Tap Finish and start on your own from Home; every screen now tells you where you are and what comes next."]];
 let tourI=-1,tourReturnFocus=null;
 function startTour(){tourReturnFocus=document.activeElement;
  tourI=TOUR.findIndex(t=>!hiddenNav().includes(t[0]));if(tourI<0)return;showTour()}
@@ -1524,8 +1705,15 @@ function showTour(){document.querySelector(".tour")?.remove();if(tourI<0||tourI>
  go(TOUR[tourI][0]);const d=document.createElement("div");d.className="tour";
  d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");
  d.setAttribute("aria-label",T("جولة موجهة","Guided tour"));
- d.innerHTML=`<b>${tourI+1}/${TOUR.length}</b> ${esc(T(TOUR[tourI][1],TOUR[tourI][2]))}
+ const step=TOUR[tourI];
+ const dots=TOUR.map((t,i)=>`<span style="font-size:1.1rem;color:${i===tourI
+   ?"var(--gold)":i<tourI?"var(--teal)":"var(--muted)"}">${i===tourI?"●":"○"}</span>`).join(" ");
+ d.innerHTML=`<p style="margin:0"><b>${T("خطوة","Step")} ${tourI+1} ${T("من","of")} ${TOUR.length}</b></p>
+ <p aria-hidden="true" style="margin:.1rem 0">${dots}</p>
+ <h3 style="margin:.2rem 0">${esc(T(step[1],step[3]))}</h3>
+ <p style="margin:.2rem 0">${esc(T(step[2],step[4]))}</p>
  <p><button id=tNext class=gold>${tourI===TOUR.length-1?T("إنهاء","Finish"):T("التالي","Next")}</button>
+ <button id=tPrev ${tourI===0?"disabled":""}>${T("رجوع","Back")}</button>
  <button id=tSkip>${T("تخطي الجولة","Skip tour")}</button> <button id=tFull>${T("ملء الشاشة","Fullscreen")}</button></p>`;
  document.body.appendChild(d);const ap=$("#app");if(ap)ap.inert=true;
  $("#tNext").focus();
@@ -1536,6 +1724,8 @@ function showTour(){document.querySelector(".tour")?.remove();if(tourI<0||tourI>
    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}};
  $("#tNext").onclick=()=>{do{tourI++}while(tourI<TOUR.length&&hiddenNav().includes(TOUR[tourI][0]));
   if(tourI>=TOUR.length){endTour()}else showTour()};
+ $("#tPrev").onclick=()=>{do{tourI--}while(tourI>0&&hiddenNav().includes(TOUR[tourI][0]));
+  if(tourI<0)tourI=0;showTour()};
  $("#tSkip").onclick=endTour;
  $("#tFull").onclick=()=>document.documentElement.requestFullscreen?.();}
 async function init(){try{const r=await fetch("data/data.json",{cache:"no-cache"});
@@ -1680,14 +1870,14 @@ const PERSONAS=[["decision","صانع قرار","Decision maker","ops"],["analys
  ["journalist","صحفي اقتصادي","Journalist","sections"],["student","طالب","Student","lab"],
  ["jury","لجنة تقييم — جولة 3 دقائق","Jury — 3-min tour","home"]];
 /* تنقل: 6 مجموعات + شاشتان جديدتان */
-NAV.push(["lab","مختبر القرار","Decision Lab"],["sandbox","مساحتي الشخصية","My Sandbox"]);
+NAV.push(["lab","جرّب توقيت التمويل","Financing timing"],["sandbox","مساحتي","My space"]);
 NAVGROUPS.length=0;NAVGROUPS.push(
- ["النبض والنظرة","Pulse & overview",["home","ops","sections"]],
- ["البيانات والتحليل","Data & analysis",["explorer","compare","forecast"]],
- ["الطاقة والسيولة","Energy & liquidity",["energy","liquidity","chain"]],
- ["السيناريو والقرار","Scenario & decision",["whatif","lab","decision","sandbox"]],
- ["المخاطر والزمن","Risk & time",["alerts","calendar","time"]],
- ["الثقة والمخرجات","Trust & outputs",["assistant","trust","updates","reports","tools","method"]]);
+ ["افهم الوضع","Understand",["home","ops","sections"]],
+ ["شوف البيانات","See the data",["explorer","compare","forecast"]],
+ ["الطاقة والدولار","Energy & dollar",["energy","liquidity","chain"]],
+ ["جرّب وقرّر","Try & decide",["whatif","lab","decision","sandbox"]],
+ ["المخاطر والمواعيد","Risks & dates",["alerts","calendar","time"]],
+ ["اسأل ونزّل","Ask & download",["assistant","trust","updates","reports","tools","method"]]);
 const spark=(pts,w=120,h=36)=>{const v=pts.slice(-24).map(p=>p[1]).filter(isFinite);
  if(v.length<2)return"";const mn=Math.min(...v),mx=Math.max(...v),rg=(mx-mn)||1;
  const d=v.map((x,i)=>(i?"L":"M")+(4+i*(w-8)/(v.length-1)).toFixed(1)+" "+(h-4-(x-mn)/rg*(h-8)).toFixed(1)).join(" ");
@@ -1730,21 +1920,40 @@ VIEWS.home=()=>{const r=curR();const all=Object.values(ALL());
  const ev=(state.calendar===null?CAL_DEFAULT:state.calendar).slice(0,4);
  const persona=PERSONAS.find(p=>p[0]===state.persona)||PERSONAS[0];
  return`<section class="hero v2-hero"><div class="hero-grid"><div class="hero-text">
- <p class="eyebrow">${T("بوصلة الاقتصاد — مختبر الذكاء الاقتصادي وصناعة القرار","Economic Compass — Economic Intelligence & Decision Lab")}</p>
- <h2>${T("افهم الحاضر، اختبر المستقبل، وقارن قراراتك قبل تنفيذها","Understand the present, test the future, compare decisions before acting")}</h2>
+ <p class="eyebrow">${T("بوصلة الاقتصاد — افهم، جرّب، قرّر","Economic Compass — understand, try, decide")}</p>
+ <h2>${T("عاوز تعرف إيه النهاردة؟","What do you want to know today?")}</h2>
  <p class="herowarn" role="note">${T("نسخة بحثية تجريبية | افتراضي موسوم | صفر توقعات معتمدة | لا اعتماد حكومي","Experimental research | labelled hypotheticals | zero approved forecasts | no government approval")}</p>
- <p class="hero-actions"><button class="gold btn-lg" data-go="whatif">⚡ ${T("جرّب إدارة أزمة","Try crisis management")}</button>
- <button class="btn-lg" data-go="lab">${T("مختبر توقيت التمويل","Financing timing lab")}</button>
- <button class="ghost-light btn-lg" id="presentBtn">${T("وضع العرض","Presentation mode")}</button></p>
+ <p class="hero-actions"><button class="ghost-light btn-lg" id="presentBtn">${T("وضع العرض","Presentation mode")}</button></p>
+ <details class="persona-details"><summary>${T("اختر دورك (اختياري) — حاليًا: ","Choose your role (optional) — now: ")}${T(persona[1],persona[2])}</summary>
  <div class="v2-persona" role="group" aria-label="${T("اختر شخصية الاستخدام","Choose persona")}">
  ${PERSONAS.map(p=>`<button data-persona="${p[0]}" class="${state.persona===p[0]?"gold":""}" aria-pressed="${state.persona===p[0]}">${T(p[1],p[2])}</button>`).join("")}
  </div><p class="muted">${T("تجربتك مضبوطة كـ","Your experience is set as")} <b>${T(persona[1],persona[2])}</b> —
- <button data-go="${persona[3]}">${T("ابدأ من الشاشة الأنسب","Start at the best screen")}</button></p></div>
+ <button data-go="${persona[3]}">${T("ابدأ من الشاشة الأنسب","Start at the best screen")}</button></p></details></div>
  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
  <div class="hero-meta"><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span>
  <span>${T("فجوة سيناريوك","Your scenario gap")} <b>${EC.fmt(r.fx.gap)} ${T("مليار $","$bn")}</b></span>
  <span>${T("متبقٍ بسيناريوك","Your residual")} <b>${EC.fmt(r.fx.residual)}</b></span>
  <span>${T("ذروة","Peak")} <b>${EC.fmt(r.fx.peak)}</b></span></div></div></div><svg class="motif-wave" aria-hidden="true" focusable="false" viewBox="0 0 600 24" preserveAspectRatio="none"><path d="M0 10 Q37.5 1 75 10 T150 10 T225 10 T300 10 T375 10 T450 10 T525 10 T600 10" fill="none" stroke="currentColor" stroke-width="2"/></svg></section>
+ <section class="plain-box card"><h3>${T("المنصة دي بتعمل ايه؟","What does this platform do?")}</h3>
+ <p>${T("ببساطة: بنجمع أرقام الاقتصاد من مصادرها ونوريك معناها، ونخليك تجرّب «لو حصل كذا؟» قبل ما تقرر، وبعدين تنزّل النتيجة في تقرير تقدر تراجعه. الأرقام الافتراضية موسومة، ومفيش توقعات معتمدة ولا اعتماد حكومي.","Simply: we gather economic numbers from their sources and show what they mean, let you test “what if?” before deciding, then download the result as a reviewable report. Hypotheticals are labelled; no approved forecasts, no government approval.")}</p></section>
+ <section class="path-cards" aria-label="${T("ابدأ من هنا","Start here")}">
+ <article class="card path-card"><span class="path-num" aria-hidden="true">${T("١","1")}</span><h3>${T("افهم الوضع","Understand the situation")}</h3>
+ <ul class="path-meta"><li><b>${T("هتعمل إيه:","You do:")}</b> ${T("تشوف أهم الأرقام ومصدرها وتاريخها.","See the key numbers, their source and date.")}</li>
+ <li><b>${T("هتاخد إيه:","You get:")}</b> ${T("صورة سريعة: إيه اللي اتغيّر وإيه اللي محتاج متابعة.","A quick picture: what changed and what to watch.")}</li>
+ <li><b>${T("الوقت تقريبًا:","Time:")}</b> ${T("دقيقتين","about 2 minutes")}</li></ul>
+ <p class="path-cta"><button class="gold btn-lg" data-go="ops">${T("افهم الوضع","Understand")}</button></p></article>
+ <article class="card path-card"><span class="path-num" aria-hidden="true">${T("٢","2")}</span><h3>${T("جرّب صدمة","Try a shock")}</h3>
+ <ul class="path-meta"><li><b>${T("هتعمل إيه:","You do:")}</b> ${T("تحرّك أسعار النفط والغاز والدولار بنفسك.","Move oil, gas and dollar prices yourself.")}</li>
+ <li><b>${T("هتاخد إيه:","You get:")}</b> ${T("الفجوة والمتبقّي والذروة بمعادلة معلنة، وأرقام افتراضية موسومة.","Gap, residual and peak from a declared equation; labelled hypotheticals.")}</li>
+ <li><b>${T("الوقت تقريبًا:","Time:")}</b> ${T("٣ دقايق","about 3 minutes")}</li></ul>
+ <p class="path-cta"><button class="gold btn-lg" data-go="whatif">${T("جرّب صدمة","Try a shock")}</button></p></article>
+ <article class="card path-card"><span class="path-num" aria-hidden="true">${T("٣","3")}</span><h3>${T("قرّر ونزّل","Decide & download")}</h3>
+ <ul class="path-meta"><li><b>${T("هتعمل إيه:","You do:")}</b> ${T("تقارن البدائل وتختار، وبعدين تنزّل مذكرة أو تقرير.","Compare alternatives, choose, then download a memo or report.")}</li>
+ <li><b>${T("هتاخد إيه:","You get:")}</b> ${T("قرار مفسّر تقدر تراجعه وتعيد إنتاجه من الملف المنزّل.","An explained decision you can review and reproduce from the file.")}</li>
+ <li><b>${T("الوقت تقريبًا:","Time:")}</b> ${T("٥ دقايق","about 5 minutes")}</li></ul>
+ <p class="path-cta"><button class="gold btn-lg" data-go="decision">${T("قرّر","Decide")}</button>
+ <button class="btn-lg" data-go="reports">${T("نزّل تقرير","Download a report")}</button></p></article></section>
+ <ol class="journey-strip" aria-label="${T("رحلتك في المنصة","Your journey")}"><li>${T("بيانات","Data")}</li><li class="journey-arrow" aria-hidden="true">${T("←","→")}</li><li>${T("صدمة","Shock")}</li><li class="journey-arrow" aria-hidden="true">${T("←","→")}</li><li>${T("قرار","Decision")}</li><li class="journey-arrow" aria-hidden="true">${T("←","→")}</li><li>${T("تقرير","Report")}</li></ol>
  ${scenBanner()}
  <div class="sechead"><h3>💓 ${T("نبض الاقتصاد — مؤشرات مترابطة بلا مؤشر مركب مختلق","Economic Pulse — linked indicators, no invented composite")}</h3>
  <p>${T("كل بطاقة بسلسلة مرخصة/شخصية حقيقية ومصدرها؛ أي مؤشر مركب يحتاج أوزانًا ومنهجية معلنة قبل اعتماده.","Each card is a real licensed/personal series with source; any composite needs declared weights first.")}</p></div>

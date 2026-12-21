@@ -769,3 +769,27 @@ body.v2-presenting main{font-size:1.25rem;max-width:1200px;margin:auto}
 .v2-persona{display:flex;flex-wrap:wrap;gap:.4rem;margin:.8rem 0}main .v2-persona{display:grid}
 
 .hero .muted{color:#D7E3F0}.v2-asst-drawer{max-height:70vh;overflow:auto;z-index:80}.v2-asst-fab{z-index:79}@media print{.v2-asst-drawer,.v2-asst-fab,.v2-presentbar{display:none!important}}
+
+/* Home paths: question-first entry (plain box, 3 numbered cards, journey) */
+.plain-box{margin:1.2rem 0 0;border-inline-start:5px solid var(--teal)}
+.plain-box h3{font-size:1.2rem}
+.plain-box p{margin:0;line-height:1.9;max-width:75ch}
+.path-cards{display:grid;grid-template-columns:1fr;gap:1rem;margin:1.2rem 0 0}
+.path-card{display:flex;flex-direction:column;padding-top:1.6rem}
+.path-card h3{font-size:1.25rem}
+.path-num{position:absolute;top:-15px;inset-inline-start:1.2rem;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--gold);color:var(--navy);font-weight:700;font-size:1.1rem;box-shadow:var(--shadow)}
+.path-card:nth-child(2) .path-num{background:var(--teal);color:#fff}
+.path-card:nth-child(3) .path-num{background:var(--violet);color:#fff}
+.path-meta{margin:.2rem 0 1rem;padding-inline-start:1.15rem;line-height:1.85}
+.path-meta li{margin-bottom:.35rem}
+.path-cta{margin:auto 0 0;display:flex;gap:.6rem;flex-wrap:wrap}
+.journey-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.55rem;list-style:none;margin:1.2rem 0 0;padding:.85rem 1rem;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);font-weight:700}
+.journey-strip li:not(.journey-arrow){padding:.25rem .9rem;border-radius:999px;background:var(--surface2);border:1px solid var(--border)}
+.journey-arrow{color:var(--gold-text);font-size:1.15rem;line-height:1}
+.persona-details{margin-top:1rem}
+.persona-details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--ivory)}
+.persona-details .v2-persona{margin-top:.4rem}
+.persona-details .v2-persona button:not(.gold){background:transparent;color:var(--ivory);border-color:rgba(244,246,248,.55)}
+.persona-details .v2-persona button:not(.gold):hover{background:rgba(244,246,248,.14);color:var(--ivory)}
+@media(min-width:821px){.path-cards{grid-template-columns:repeat(3,1fr);gap:1.25rem}}
+@media print{.path-cards{grid-template-columns:repeat(3,1fr)}.path-num{box-shadow:none}}
