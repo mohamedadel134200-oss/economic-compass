@@ -1590,10 +1590,12 @@ EC.drawChartSpec=(ctx,W,H,spec,progress,dark)=>{
   for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<gap)ends[i].y=ends[i-1].y+gap;
   for(let i=ends.length-1;i>=0;i--){const cap=H-pad.b-6-(ends.length-1-i)*gap;
    if(ends[i].y>cap)ends[i].y=cap}
-  ends.forEach(e=>{dot(e.x,Math.min(H-pad.b-4,Math.max(pad.t+12,e.y)),
-    EC.CHART_HEX[e.si%8]);
-   text(tick(e.v),W-pad.r-8,Math.min(H-pad.b-4,Math.max(pad.t+12,e.y-7)),
-    "right",FS.val,800)});
+  ends.forEach(e=>{const trueY=Y(e.v);
+   const labY=Math.min(H-pad.b-4,Math.max(pad.t+12,e.y));
+   dot(e.x,trueY,EC.CHART_HEX[e.si%8]);
+   if(Math.abs(labY-trueY)>4){ctx.strokeStyle=EC.CHART_HEX[e.si%8];ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(e.x,trueY);ctx.lineTo(W-pad.r-44,labY-4);ctx.stroke()}
+   text(tick(e.v),W-pad.r-8,labY-7,"right",FS.val,800)});
   return}
  if(ch.kind==="stacked"){const n=ch.series[0]?.pts.length||0;
   const totals=Array.from({length:n},(_,i)=>ch.series.reduce((a,s)=>a+(s.pts[i]?.[1]||0),0));
@@ -1650,7 +1652,7 @@ EC.drawChartSpec=(ctx,W,H,spec,progress,dark)=>{
       x+bw/2,H-pad.b-8-(mob?(vi%2)*14:0),"center",FS.tick,600)}
     else text(EC.fmt(v.value,v.value<20?2:0),x+(bw-5)/2,Y(v.value)-6-(mob?(vi%2)*14:0),"center",mob?11:FS.val,800);
     /* stagger category labels on two rows: neighbours never collide */
-    text(fit(L(v.label_ar||v.label,v.label_en||v.label),bw*2+18,FS.cat,700),
+    text(fit(L(v.label_ar||v.label,v.label_en||v.label),Math.max(24,bw*2-4),FS.cat,700),
      x+(bw-5)/2,H-pad.b+16+(vi%2)*(FS.cat+5),"center",FS.cat,700)});
    text(fit(L(g.label_ar,g.label_en),gw-6,FS.title,800),
     pad.l+gi*gw+gw/2,H-10,"center",FS.title,800)});
@@ -1663,19 +1665,19 @@ EC.drawChartSpec=(ctx,W,H,spec,progress,dark)=>{
   const Y=v=>H-pad.b-(v/mx)*ph,bw=pw/steps.length;
   frame(0,mx,"","",L("خطوات السيناريو الافتراضي","Hypothetical scenario steps"));
   clipPlot();
-  steps.forEach((s,i)=>{const x=pad.l+i*bw+20,w=bw-40;
+  steps.forEach((s,i)=>{const w=Math.max(8,bw-40),x=pad.l+i*bw+(bw-w)/2;
    const col=s.kind==="delta"?"#0a7a5c":s.kind==="total"?EC.CHART_HEX[2]:EC.CHART_HEX[0];
    ctx.fillStyle=col;
    ctx.fillRect(x,Y(Math.max(s.from,s.to)),w,
     Math.max(3,Math.abs(Y(s.from)-Y(s.to))));
    if(i<steps.length-1){ctx.strokeStyle=axis;ctx.lineWidth=2;
     ctx.beginPath();ctx.moveTo(x+w,Y(s.to));
-    ctx.lineTo(pad.l+(i+1)*bw+20,Y(s.to));ctx.stroke()}});
+    ctx.lineTo(pad.l+(i+1)*bw+(bw-Math.max(8,bw-40))/2,Y(s.to));ctx.stroke()}});
   ctx.restore();
-  steps.forEach((s,i)=>{const x=pad.l+i*bw+20,w=bw-40;
+  steps.forEach((s,i)=>{const w=Math.max(8,bw-40),x=pad.l+i*bw+(bw-w)/2;
    text(EC.fmt(s.kind==="delta"?s.value:s.to),x+w/2,
     Y(Math.max(s.from,s.to))-8,"center",FS.val,800);
-   text(fit(L(s.label_ar,s.label_en),bw+30,FS.cat,700),x+w/2,
+   text(fit(L(s.label_ar,s.label_en),Math.max(24,bw-4),FS.cat,700),x+w/2,
     H-pad.b+17+(i%2)*(FS.cat+5),"center",FS.cat,700)});
   return}
 };
@@ -1751,6 +1753,8 @@ function lineChart(pts,w=760,h=270){if(!pts||pts.length<2)return`<p class=muted>
  return EC.singleCanvas(pts,T("رسم خطي","Line chart"))}
 function drawCharts(root){if(typeof document==="undefined")return;
  const scope=root&&root.querySelectorAll?root:document;
+ if(scope===document){const live=new Set([...document.querySelectorAll("canvas.ec-chart")].map(cv=>cv.dataset.cid));
+  Object.keys(EC._chartSpecs).forEach(id=>{if(!live.has(id))delete EC._chartSpecs[id]})}
  scope.querySelectorAll("canvas.ec-chart").forEach(cv=>{
   const spec=EC._chartSpecs[cv.dataset.cid];if(!spec||cv._ecDrawn===spec)return;
   cv._ecDrawn=spec;
@@ -1799,7 +1803,7 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
  <a class=skiplink href="#main" id=skipLink>${T("تخطَّ إلى المحتوى","Skip to content")}</a>
  <div id=storeWarn class="notice err" role=alert hidden></div>
  <header class=top><button class=ghost id=menuBtn aria-label="${T("القائمة","Menu")}" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
- <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=80" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=81" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=brand><h1>${T("بوصلة الاقتصاد","Economic Compass")}</h1>
  <p>${T("افهم الحاضر، اختبر المستقبل، وقارن قراراتك قبل تنفيذها","Reading indicators, anticipating the future")}</p>
  <div class=team>${T("فريق بوصلة القرار","Decision Compass Team")}</div></div>
@@ -1974,7 +1978,7 @@ VIEWS.home=()=>{const fx=EC.fxRef(2,5);
  <p class=hero-actions><button class="gold btn-lg" data-go=whatif>${T("جرّب أزمة طاقة","Try an energy crisis")}</button>
  <button class=btn-lg data-go=ops>${T("افتح المنصة","Open platform")}</button>
  <button class="ghost-light btn-lg" data-go=method>${T("المنهجية والحدود","Methodology & limits")}</button></p></div>
- <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=80" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=81" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=hero-meta><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span><span>${T("تاريخ المعرفة","As of")} <b>${esc(D.as_of)}</b></span>
  <span>${T("فجوة افتراضية","Hypothetical gap")} <b>${EC.fmt(fx.gap)} ${T("مليار دولار","bn USD")}</b></span>
  <span>${T("متبقٍ افتراضي بعد تمويل 2 مليار","Hypothetical residual after 2bn")} <b>${EC.fmt(fx.residual)} ${T("مليار","bn")}</b></span></div></div></div>
@@ -2764,7 +2768,7 @@ function render(){document.body.classList.toggle("has-bottomnav",!!document.quer
   $("#mlRun").onclick=runML;$("#mlSeries").onchange=runML;runML();}
  if(view==="tools"){["toolQ","toolCls"].forEach(id=>$("#"+id).oninput=renderTools);renderTools()}
  document.querySelectorAll("th").forEach(th=>th.setAttribute("scope","col"));
- document.querySelectorAll(".tblwrap,.chartfig").forEach(el=>{el.tabIndex=0;el.setAttribute("role","region")});
+ document.querySelectorAll(".tblwrap,.chartfig").forEach(el=>{el.tabIndex=0;el.setAttribute("role","region");if(!el.getAttribute("aria-label"))el.setAttribute("aria-label",el.classList.contains("chartfig")?T("رسم بياني","Chart"):T("جدول قابل للتمرير","Scrollable table"))});
  applyCardHide();
 }
 function bindUpdates(){const versions=()=>{state.versions=state.versions||[];
@@ -2809,7 +2813,7 @@ function bindUpdates(){const versions=()=>{state.versions=state.versions||[];
   const ap=$("#impApply");if(ap)ap.onclick=()=>{state.versions=[...(state.versions||[]),
    {rows:rows.length,data:rows,at:new Date().toISOString()}].slice(-3);state.currentImport=state.versions[state.versions.length-1];const saved=save();
    $("#impOut").innerHTML+=saved?`<div class="notice okn">${T("طُبّق محليًا. إعادة استيراد نفس الملف لا تكرر التنبيهات.","Applied locally.")}</div>`:`<div class="notice err">${T("تعذر الحفظ المحلي (مساحة ممتلئة) — لم يُحفظ الاستيراد.","Local save failed (storage full) — import not saved.")}</div>`;versions()};};}
-function makeReport(fmt){const{fx,text}=memoText();const name=`economy-compass-memo-${D.as_of}-${D.snapshot_id}-${lang}`;
+function makeReport(fmt){const{fx,text}=memoText();const name=("economy-compass-memo-"+D.as_of+"-"+D.snapshot_id+"-"+lang).replace(/[^A-Za-z0-9._-]/g,"_");
  if(fmt==="png"){const c=document.createElement("canvas");c.width=1000;c.height=420;const x=c.getContext("2d");
   x.fillStyle="#071831";x.fillRect(0,0,1000,420);x.fillStyle="#C99A39";x.font="bold 44px sans-serif";
   x.fillText(lang==="en"?"Economic Compass":"بوصلة الاقتصاد",50,90);x.fillStyle="#FAF8F1";x.font="30px sans-serif";
@@ -3857,7 +3861,7 @@ VIEWS.home=()=>{const r=curR();const all=Object.values(ALL());
  </div><p class="persona-benefit"><b>${T("ماذا تستفيد؟","What do you gain?")}</b> ${T(persona[4],persona[5])}</p>
  <p class="muted">${T("تجربتك مضبوطة كـ","Your experience is set as")} <b>${T(persona[1],persona[2])}</b> —
  <button data-go="${persona[3]}">${T("ابدأ من الشاشة الأنسب","Start at the best screen")}</button></p></details></div>
- <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=80" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
+ <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=81" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
  <div class="hero-meta"><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span>
  <span>${T("فجوة سيناريوك","Your scenario gap")} <b>${EC.fmt(r.fx.gap)} ${T("مليار $","$bn")}</b></span>
  <span>${T("متبقٍ بسيناريوك","Your residual")} <b>${EC.fmt(r.fx.residual)}</b></span>
@@ -4007,10 +4011,10 @@ VIEWS.reports=()=>{const r=curR(),ref=EC.fxRef(2,5);
  <h3>${T("عناصر أضفتها للتقرير","Your report items")}</h3><ul>${(state.reportItems||[]).map((x,i)=>
   `<li>${esc(x)} <button data-delitem="${i}">${T("حذف","Delete")}</button></li>`).join("")||'<li class="muted">—</li>'}</ul>
  <p class="muted">${T("XLSX/DOCX/PPTX وParquet/SDMX/JSON تُولّد محليًا الآن (مختبرات V45–V48 بحدود معلنة). Power BI حزمة استيراد وتعليمات فقط — لا موصّل حي مدّعى.","XLSX/DOCX/PPTX and Parquet/SDMX/JSON are generated locally now (labs V45-V48, declared limits). Power BI is an import pack with instructions only — no live connector claimed.")}</p></div>`};
-makeReport=function(fmt){const{fx,text}=memoText();
+makeReport=function(fmt,outSel){const{fx,text}=memoText();const outEl=()=>$(outSel||"#repOut")||$("#repOut")||$("#exec79Out");
  const r=state.reportSource==="reference"
   ?EC.whatif({oilShock:26.667,gasShock:40,fxShock:10,fin:2,finMonth:5}):curR();
- const name=`economy-compass-memo-${D.as_of}-${D.snapshot_id}-${lang}`;
+ const name=("economy-compass-memo-"+D.as_of+"-"+D.snapshot_id+"-"+lang).replace(/[^A-Za-z0-9._-]/g,"_");
  if(["xlsx","docx","pptx"].includes(fmt)){
   const lines=fmt==="xlsx"
    ?EC.memoXlsxLines(fx,{snapshot:D.snapshot_id,as_of:D.as_of,lang,items:state.reportItems||[]})
@@ -4020,14 +4024,14 @@ makeReport=function(fmt){const{fx,text}=memoText();
   const blob=new Blob([bytes],{type:"application/octet-stream"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);
   a.download=name+"."+fmt;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-  $("#repOut").innerHTML=`<div class="notice okn">${T("نُزّل بعد بوابة تطابق السيناريو: ","Downloaded after scenario parity gate: ")}${esc(name)}.${fmt}</div>`;return}
+  outEl().innerHTML=`<div class="notice okn">${T("نُزّل بعد بوابة تطابق السيناريو: ","Downloaded after scenario parity gate: ")}${esc(name)}.${fmt}</div>`;return}
  if(fmt==="png"){const c=document.createElement("canvas");c.width=1100;c.height=640;const x=c.getContext("2d");
   x.fillStyle="#081D35";x.fillRect(0,0,1100,640);x.fillStyle="#D4AA55";x.font="bold 44px sans-serif";
   x.fillText(lang==="en"?"Economic Compass":"بوصلة الاقتصاد",50,80);x.fillStyle="#FAF8F1";x.font="26px sans-serif";
   EC.memoPngLines(fx,{snapshot:D.snapshot_id,as_of:D.as_of})
    .forEach((l,i)=>x.fillText(l,50,150+i*52));
   const v=EC.verifyScenarioMemo(text,r,lang,D);if(!v.ok){alert(v.reason);return}
-  c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name+".png";a.click()});return}
+  c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name+".png";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)});return}
  const content=EC.buildReport(fmt,fx,{snapshot:D.snapshot_id,as_of:D.as_of,memo:text,lang,
   items:state.reportItems||[]});
  const v=EC.verifyScenarioMemo(content.includes("Scenario residual")||content.includes("بسيناريوك")?content.replace(/\\([\\`*_{}[\]()#+!|<>])/g,"$1"):text,r,lang);
@@ -4037,9 +4041,9 @@ makeReport=function(fmt){const{fx,text}=memoText();
     [_vf.peakAfter,["peak_after","Peak after"]],[_vf.peakImprovement,["peak_improvement","Improvement"]],
     [_vf.finalGap,["final_gap","Final gap"]]]
     .map(([x,lb])=>EC.verifyMemo(content,x,lb)).find(x=>!x.ok)||{ok:true}:v;
- if(!v2.ok){$("#repOut").innerHTML=`<div class="notice err">${T("رُفض التنزيل: ","Download refused: ")}${esc(v2.reason)}</div>`;return}
+ if(!v2.ok){outEl().innerHTML=`<div class="notice err">${T("رُفض التنزيل: ","Download refused: ")}${esc(v2.reason)}</div>`;return}
  download(name+"."+fmt,content,EC.REPORT_MIME[fmt]||"text/plain;charset=utf-8");
- $("#repOut").innerHTML=`<div class="notice okn">${T("نُزّل بعد بوابة تطابق السيناريو: ","Downloaded after scenario parity gate: ")}${esc(name)}.${esc(fmt)}</div>`;};
+ outEl().innerHTML=`<div class="notice okn">${T("نُزّل بعد بوابة تطابق السيناريو: ","Downloaded after scenario parity gate: ")}${esc(name)}.${esc(fmt)}</div>`;};
 const _origDecision=VIEWS.decision;
 VIEWS.decision=()=>{const r=curR();
  return scenBanner()+_origDecision()
@@ -4491,7 +4495,7 @@ VIEWS.home=()=>{const r=curR();
   <p class="herowarn" role="note">${T("نسخة بحثية تجريبية: الأرقام الافتراضية موسومة، ولا توقعات معتمدة ولا اعتماد حكومي.",
   "Experimental research: hypothetical figures are labelled; no approved forecasts, no government approval.")}</p>
   </div>
-  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=80" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
+  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=81" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
   </div><svg class="motif-wave" aria-hidden="true" focusable="false" viewBox="0 0 600 24" preserveAspectRatio="none"><path d="M0 10 Q37.5 1 75 10 T150 10 T225 10 T300 10 T375 10 T450 10 T525 10 T600 10" fill="none" stroke="currentColor" stroke-width="2"/></svg></section>
   ${(()=>{const card=c=>`<button class="card v19-choice" data-go="${c[0]}">${v19Icon(c[0])}
    <b>${T(c[1],c[2])}</b><span>${T(c[3],c[4])}</span></button>`;
@@ -6113,14 +6117,14 @@ if(typeof window!=="undefined"&&window.addEventListener)
 /* V71.7: build stamp must match index.html ec-build. A mixed stale
    shell (fresh index + old app.js or vice versa, the live diagonal
    chart failure) purges platform caches + SW once and reloads. */
-EC.BUILD="80";
+EC.BUILD="81";
 if(typeof document!=="undefined"&&typeof location!=="undefined"){
  const meta=document.querySelector('meta[name="ec-build"]');
  const pageBuild=meta&&meta.getAttribute("content");
  let purged=false;
- try{purged=sessionStorage.getItem("ec-purged-80")==="1"}catch(e){}
+ try{purged=sessionStorage.getItem("ec-purged-81")==="1"}catch(e){}
  if(pageBuild&&pageBuild!==EC.BUILD&&!purged){
-  try{sessionStorage.setItem("ec-purged-80","1")}catch(e){}
+  try{sessionStorage.setItem("ec-purged-81","1")}catch(e){}
   const done=()=>location.reload();
   const jobs=[];
   if(typeof caches!=="undefined")jobs.push(caches.keys().then(ks=>Promise.all(
@@ -7674,7 +7678,7 @@ EC.archiveCompare=(a,b)=>{
 EC.openApiStatic=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
  const doc={openapi:"3.1.0",
   info:{title:"Economic Compass — static data & local engines",
-   version:"V80",
+   version:"V81",
    description:"Static GitHub Pages demo. The only HTTP resource is "
     +"data/data.json. All V20-V71 engines run locally in the browser or "
     +"the downloadable Python package; there is NO live API server, "
@@ -7694,7 +7698,7 @@ EC.openApiStatic=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
        additions:{type:"array"},sources:{type:"array"}},
       required:["snapshot_id","as_of","series"]}}}}}}},
    "/data/licensed-history-embedded.csv":{get:{
-    summary:"Full licensed history CSV (12,139 rows)",
+    summary:"Full licensed history CSV (row count in data.json counters)",
     operationId:"getLicensedHistory",
     responses:{"200":{description:"CSV with attribution columns",
      content:{"text/csv":{schema:{type:"string"}}}}}}}},
@@ -8142,14 +8146,15 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
  files["deploy/Dockerfile"]=[
   "# بوصلة الاقتصاد — صورة ثابتة فقط، بلا أسرار وبلا قاعدة بيانات",
   "# Economic Compass static image only: no secrets, no database.",
-  "FROM nginx:alpine",
+  "FROM nginx:1.27-alpine",
   "COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf",
   "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE /usr/share/nginx/html/",
   "COPY assets/app.js assets/style.css assets/logo.jpg assets/icon-192.png assets/icon-512.png assets/icon-maskable-512.png assets/apple-touch-icon.png /usr/share/nginx/html/assets/",
   "COPY data/data.json data/licensed-history-embedded.csv /usr/share/nginx/html/data/",
   "COPY data/public-updates/ /usr/share/nginx/html/data/public-updates/",
   "COPY python/economic_compass.py python/test_economic_compass.py python/README-AR.md /usr/share/nginx/html/python/",
-  "EXPOSE 80",""].join("\n");
+  "EXPOSE 80",
+  ""].join("\n");
  files["deploy/docker-compose.yml"]=[
   "# تشغيل داخلي ثابت — المشغّل مسؤول عن TLS والمصادقة أمامه",
   "services:","  economic-compass:","    build:",
@@ -8174,23 +8179,32 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "    add_header X-Content-Type-Options nosniff always;",
   "    add_header Referrer-Policy no-referrer always;",
   "    add_header X-Frame-Options DENY always;",
-  "    add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'\" always;",
+  "    add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
   "    location = /healthz { access_log off; return 200 \"ok\\n\"; }",
   "    location / {",
   "        limit_except GET HEAD { deny all; }",
   "        add_header X-Content-Type-Options nosniff always;",
   "        add_header Referrer-Policy no-referrer always;",
   "        add_header X-Frame-Options DENY always;",
-  "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'\" always;",
+  "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
   "        add_header Cache-Control \"no-cache\" always;",
-  "        try_files $uri $uri/ /404.html;",
+  "        try_files $uri $uri/ =404;",
+  "    }",
+  "    error_page 404 /404.html;",
+  "    location = /404.html {",
+  "        internal;",
+  "        add_header X-Content-Type-Options nosniff always;",
+  "        add_header Referrer-Policy no-referrer always;",
+  "        add_header X-Frame-Options DENY always;",
+  "        add_header Content-Security-Policy \"default-src 'self'; script-src 'unsafe-inline'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'\" always;",
+  "        add_header Cache-Control \"no-cache\" always;",
   "    }",
   "    location = /sw.js {",
   "        limit_except GET HEAD { deny all; }",
   "        add_header X-Content-Type-Options nosniff always;",
   "        add_header Referrer-Policy no-referrer always;",
   "        add_header X-Frame-Options DENY always;",
-  "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'\" always;",
+  "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
   "        add_header Cache-Control \"no-store\" always;",
   "        try_files $uri =404;",
   "    }",
@@ -8199,7 +8213,7 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "        add_header X-Content-Type-Options nosniff always;",
   "        add_header Referrer-Policy no-referrer always;",
   "        add_header X-Frame-Options DENY always;",
-  "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'\" always;",
+  "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
   "        add_header Cache-Control \"no-cache\" always;",
   "        try_files $uri =404;",
   "    }",
@@ -8208,7 +8222,7 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "        add_header X-Content-Type-Options nosniff always;",
   "        add_header Referrer-Policy no-referrer always;",
   "        add_header X-Frame-Options DENY always;",
-  "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'\" always;",
+  "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
   "        add_header Cache-Control \"no-cache\" always;",
   "        try_files $uri =404;",
   "    }",
@@ -8217,7 +8231,7 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "        add_header X-Content-Type-Options nosniff always;",
   "        add_header Referrer-Policy no-referrer always;",
   "        add_header X-Frame-Options DENY always;",
-  "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'\" always;",
+  "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
   "        add_header Cache-Control \"public, max-age=31536000, immutable\" always;",
   "        try_files $uri =404;",
   "    }",
@@ -8227,12 +8241,16 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "# منفذ المضيف فقط — لا أسرار في هذه الحزمة الثابتة",
   "EC_PORT="+port,""].join("\n");
  files["deploy/verify.sh"]=[
-  "#!/bin/sh","# تحقق محلي بعد النشر الداخلي — يتطلب curl عند المشغّل",
-  "set -eu","HOST=\"${1:-"+host+"}\"","PORT=\"${2:-"+port+"}\"",
+  "#!/bin/sh",
+  "# تحقق محلي بعد النشر الداخلي — يتطلب curl عند المشغّل",
+  "set -eu",
+  "HOST=\"${1:-localhost}\"",
+  "PORT=\"${2:-8080}\"",
   "curl -fsS \"http://$HOST:$PORT/healthz\"",
   "curl -fsSI \"http://$HOST:$PORT/\" | grep -i \"x-content-type-options\"",
-  "curl -fsS \"http://$HOST:$PORT/data/data.json\" | grep -q '\"approved_forecasts\":0'",
-  "echo \"verify ok: static site up, zero approved forecasts\"",""].join("\n");
+  "curl -fsS \"http://$HOST:$PORT/data/data.json\" | grep -Eq '\"approved_forecasts\"[[:space:]]*:[[:space:]]*0'",
+  "echo \"verify ok: static site up, zero approved forecasts\"",
+  ""].join("\n");
  files["deploy/README-AR.md"]=[
   "# نشر داخلي (On-Premise) — بوصلة الاقتصاد","",
   "حزمة ملفات ثابتة فقط: لا خادم تطبيق، لا قاعدة بيانات، لا أسرار،",
@@ -8722,8 +8740,10 @@ EC.updateCycle75=(current,candidate,opts={})=>{
     before:o.value,after:r.value,delta:r.value-o.value,unit:r.unit});}});
  cur.rows.forEach(r=>{if(!candMap.has(key(r)))removed.push(r)});
  const approved=opts.humanApproved===true;
- const publishable=cand.ok&&approved;
- const status=!cand.ok?"quarantined_not_published":!approved?"staged_awaiting_human_approval":"published_local_candidate";
+ const emptyRefused=cand.rows.length===0;
+ const massDeletion=cur.rows.length>0&&removed.length>cur.rows.length/2&&opts.confirmMassDeletion!==true;
+ const publishable=cand.ok&&approved&&!emptyRefused&&!massDeletion;
+ const status=emptyRefused?"empty_candidate_refused_previous_kept":massDeletion?"mass_deletion_refused_needs_explicit_confirmation":!cand.ok?"quarantined_not_published":!approved?"staged_awaiting_human_approval":"published_local_candidate";
  const log={at:_str80(opts.at,40)||null,actor:_str80(opts.actor,120)||"unverified_local_user",
   source_id:_str80(opts.sourceId,120)||"manual_candidate",status,
   current_rows:cur.rows.length,candidate_rows:cand.rows.length,
@@ -8737,7 +8757,8 @@ EC.updateCycle75=(current,candidate,opts={})=>{
     revisions:revisions.length}},
   publishedRows:publishable?cand.rows:cur.rows,
   rollbackRows:cur.rows,rollbackAvailable:true,
-  alert:publishable?null:{level:!cand.ok?"error":"warning",status,
+  currentValidRows:cur.rows.length,currentQuarantined:cur.quarantine.length,
+  alert:publishable?null:{level:(!cand.ok||emptyRefused||massDeletion)?"error":"warning",status,
    message_ar:!cand.ok?"فشل التحقق: عُزل المرشح وبقيت النسخة السليمة.":"المرشح جاهز وينتظر اعتمادًا بشريًا صريحًا قبل النشر.",
    message_en:!cand.ok?"Validation failed: candidate quarantined, previous version kept.":"Candidate staged; explicit human approval required before publish."},
   log,
@@ -8759,6 +8780,10 @@ EC.dataLedger76=D=>{
  const egyptMonetary=(D.sections||[]).find(s=>s.slug==="egypt-monetary")||{};
  return{ok:true,approvedForecasts:0,
   scannedRows:rows,usableRows:usable,unexplainedDifference:diff,
+  usableOkRows:_fin80(c.usable_ok_rows,0,1e9)?c.usable_ok_rows:null,
+  quarantinedFragmentRows:_fin80(c.quarantined_fragment_rows,0,1e9)?c.quarantined_fragment_rows:null,
+  gdeltAttentionRows:_fin80(c.gdelt_attention_rows,0,1e9)?c.gdelt_attention_rows:null,
+  gdeltZeroRows:_fin80(c.zero_inflated_attention_rows,0,1e9)?c.zero_inflated_attention_rows:null,
   differenceStatus:diff==null?"unknown_counts_missing":
    "breakdown_not_in_snapshot_not_attributed_without_register",
   registerTemplate:["series_id","period_start","source","licence","exclusion_reason",
@@ -8838,6 +8863,7 @@ EC.plainTerm78=term=>{
   :{term:String(term||""),plain_ar:String(term||""),meaning_ar:"مصطلح غير مسجل في القاموس المبسط.",known:false};};
 /* ---- V79: حزمة تقرير تنفيذي واحدة لكل الصيغ ---- */
 EC.executiveReport79=(fx,meta={})=>{
+ if(!fx||typeof fx!=="object")return{ok:false,abstained:true,approvedForecasts:0,reason:"missing_scenario_result",rows:[],sheets:[],slides:[]};
  const f=EC.financingSummary(fx),m=meta&&typeof meta==="object"?meta:{};
  const rows=[
   ["gap_before_financing",f.gap,"USD_bn"],["financing",f.fin,"USD_bn"],
@@ -8879,9 +8905,9 @@ EC.decisionRoom80=(input={})=>{
  const fxShock=_fin80(i.fxShock,-30,200)?i.fxShock:null;
  const fin=_fin80(i.financing,0,100)?i.financing:null;
  const month=Number.isInteger(i.finMonth)&&i.finMonth>=1&&i.finMonth<=12?i.finMonth:null;
- const delay=Number.isInteger(i.delayMonths)&&i.delayMonths>=0&&i.delayMonths<=12?i.delayMonths:0;
+ const delay=i.delayMonths===undefined?0:(Number.isInteger(i.delayMonths)&&i.delayMonths>=0&&i.delayMonths<=12?i.delayMonths:null);
  const missing=[["oilShock",oil],["gasShock",gas],["fxShock",fxShock],
-  ["financing",fin],["finMonth",month]].filter(x=>x[1]==null).map(x=>x[0]);
+  ["financing",fin],["finMonth",month],["delayMonths",delay]].filter(x=>x[1]==null).map(x=>x[0]);
  if(missing.length)return{ok:false,abstained:true,approvedForecasts:0,
   reason:"missing_or_invalid_assumptions",missing,
   message_ar:"لا حساب قبل تأكيد الافتراضات الناقصة: "+missing.join("، "),
@@ -8959,8 +8985,8 @@ V80_NAV.forEach(n=>{if(!NAV.some(x=>x[0]===n[0]))NAV.push(n)});
 NAVGROUPS.push(["إغلاق فجوات المراجعة V75–V80","Review-gap closure V75–V80",V80_NAV.map(n=>n[0])]);
 Object.assign(INTRO,{
  update75:["هنا دورة التحديث كاملة: جلب مرشح، عزل غير الصالح، عرض الفرق، اعتماد بشري، نشر محلي أو تراجع. التفعيل المجدول الخارجي يحتاج صلاحية مالك المستودع ولا يُدّعى.","بعد التحديث راجع البيانات والتراخيص.","Full update cycle: candidate, quarantine, diff, human approval, local publish or rollback. External scheduling needs repository-owner permission and is not claimed.","Then review data and licences.","updates",["snapshot","abstain"]],
- data76:["هنا حساب البيانات بصدق: 12,403 ممسوحة، 12,139 قابلة للاستخدام، وفرق 264 تفصيله غير موجود فلا يُنسب بلا سجل. السلاسل المصرية النقدية محجوبة الترخيص وقيمها غير معروضة.","بعدها راجع الأقسام والإضافات.","Honest data ledger: 12,403 scanned, 12,139 usable, 264 difference without breakdown. Egyptian monetary series are licence-blocked and values are not shown.","Then review sections and additions.","trust",["snapshot","abstain"]],
- ledger77:["هنا الحالة الحقيقية: 9 أقسام جزئية وقسمان بحثيان وقسم افتراضي، والإضافات 12 مثالًا محسوبًا و7 امتناعات و39 شرحًا فقط.","بعدها افتح الأبواب السبعة.","True status: 9 partial sections, 2 research, 1 hypothetical; additions are 12 computed, 7 abstentions, 39 explanation only.","Then open the seven doors.","tools",["abstain"]],
+ data76:["هنا حساب البيانات بصدق من عدّادات اللقطة نفسها: الممسوح والقابل والفرق بلا تفصيل فلا يُنسب بلا سجل، و3 شظايا محجوبة معلنة. السلاسل المصرية النقدية محجوبة الترخيص وقيمها غير معروضة.","بعدها راجع الأقسام والإضافات.","Honest data ledger from the snapshot counters themselves: scanned, usable and unexplained difference, with 3 quarantined fragments declared. Egyptian monetary series are licence-blocked and values are not shown.","Then review sections and additions.","trust",["snapshot","abstain"]],
+ ledger77:["هنا الحالة الحقيقية من سجلات المنصة نفسها: أقسام جزئية وبحثية وافتراضية بلا قسم مكتمل، وإضافات محسوبة وامتناعات وشرح — بالأرقام الحية أسفله.","بعدها افتح الأبواب السبعة.","True status from the platform ledgers: partial/research/hypothetical sections, no complete section; computed additions, abstentions and explanation — live counts below.","Then open the seven doors.","tools",["abstain"]],
  doors78:["كل الشاشات مجمعة في سبعة أبواب مفهومة، والمصطلحات التقنية مترجمة بلغة بسيطة. المختبرات المتقدمة داخل بابها حسب وظيفتها.","اختر بابًا وابدأ منه.","All screens grouped into seven understandable doors, with technical terms in plain language.","Pick a door and start.","home",["snapshot"]],
  exec79:["تقرير تنفيذي واحد بملخص وافتراضات وحسابات وبدائل وحساسية ومصادر وجودة، بصيغ متعددة وبوابة تطابق.","نزّل الصيغة المناسبة أو اطبع PDF.","One executive report with summary, assumptions, calculations, alternatives, sensitivity, sources and quality, in multiple formats with a parity gate.","Download a format or print PDF.","reports",["gap","residual","snapshot"]],
  decisionroom80:["اكتب سؤالك واكّد الافتراضات، فتظهر الفجوة والذروة قبل/بعد القرار والبدائل وتكلفة التأخير وعدم التدخل. ما لا تسمح به البيانات يظهر كفجوة.","بعد النتيجة نزّل التقرير التنفيذي.","Ask and confirm assumptions to see gap, peak before/after, alternatives, delay and inaction costs. Unsupported effects appear as gaps.","Then download the executive report.","decision",["scenario","shock","gap","residual"]],
@@ -8969,7 +8995,7 @@ const head80=(ver,ar,en,dAr,dEn)=>`<h2>${T(ar,en)} <span class="tag res">${ver} 
 const tbl80=(head,rows)=>`<div class="tblwrap"><table><tr>${head.map(h=>`<th scope="col">${h}</th>`).join("")}</tr>${rows.join("")}</table></div>`;
 const kpi80=items=>`<div class="grid">${items.map(x=>`<div class="card"><div class="kpi">${x[0]}</div><div class="muted">${x[1]}</div></div>`).join("")}</div>`;
 VIEWS.update75=()=>{
- const sample=JSON.stringify([{series_id:"demo_egypt_indicator",period_start:"2025-01-01",value:4.39,unit:"percent_per_year",source:"World Bank WDI API",licence:"CC BY 4.0 (World Bank open data)",available_date:"2026-12-22"}],null,2);
+ const sample=JSON.stringify([{series_id:"demo_hypothetical_indicator",period_start:"2025-01-01",value:4.39,unit:"percent_per_year",source:"HYPOTHETICAL DEMO ONLY - not a real source value",licence:"demo only, do not publish as data",available_date:"2026-12-22"}],null,2);
  return head80("V75","تحديث موثق — عزل وفرق واعتماد وتراجع","Documented update — quarantine, diff, approval, rollback",
  "الدورة كاملة وقابلة للاختبار: مرشح يُتحقق منه، غير الصالح يُعزل، الفرق والمراجعات التاريخية تُعرض، ولا نشر بلا اعتماد بشري صريح، والتراجع للنسخة السليمة متاح. سير GitHub Actions مُعدّ لمصدر بنك دولي مرخص CC BY 4.0 لكن تفعيله المجدول يحتاج صلاحية مالك المستودع — لا تحديث حي مدّعى الآن، وCSP تمنع جلب API خارجي من المتصفح.",
  "Complete testable cycle: validate candidate, quarantine invalid rows, show diff and historical revisions, publish only after explicit human approval, rollback available. The GitHub Actions workflow for a CC BY 4.0 World Bank source is prepared but scheduled activation needs repository-owner permission — no live update is claimed, and CSP blocks external browser fetch.")
@@ -8983,7 +9009,7 @@ VIEWS.update75=()=>{
  +`<h3>${T("جرّب دورة تحديث محلية","Try a local update cycle")}</h3>
  <label for="upd75Text">${T("مرشح JSON (صفوف بمصدر وترخيص وتاريخ إتاحة)","Candidate JSON (rows with source, licence, availability)")}</label>
  <textarea id="upd75Text" rows="9" style="width:100%">${esc(sample)}</textarea>
- <p><label for="upd75Approve"><input type="checkbox" id="upd75Approve"> ${T("اعتماد بشري صريح للنشر المحلي بعد مراجعة الفرق","Explicit human approval to publish locally after reviewing the diff")}</label></p>
+ <p><label for="upd75Approve"><input type="checkbox" id="upd75Approve" disabled> ${T("اعتماد بشري صريح للنشر المحلي بعد مراجعة الفرق","Explicit human approval to publish locally after reviewing the diff")}</label></p>
  <p><button id="upd75Run" class="gold">${T("تحقق واعرض الفرق","Validate and show diff")}</button>
  <button id="upd75Rollback">${T("تراجع للنسخة السليمة","Rollback to previous valid")}</button>
  <button id="upd75Log">${T("تنزيل سجل التحديث JSON","Download update log JSON")}</button></p>
@@ -8993,8 +9019,9 @@ VIEWS.data76=()=>{
  return head80("V76","البيانات المصرية والتراخيص وسجل 264","Egyptian data, licences and the 264 register",
  "لا قيم مخترعة: فرق 264 معلن بلا نسبة لسلاسل بلا سجل، والسلاسل النقدية المصرية الأساسية محجوبة حتى يُسجل ترخيصها، وقالب سجل الاستبعاد جاهز لكل مشاهدة.",
  "No invented values: the 264 difference is declared without attribution, core Egyptian monetary series stay blocked until licences are recorded, and an exclusion-register template is ready.")
- +kpi80([[d.scannedRows.toLocaleString(),T("صف ممسوح","scanned rows")],
-  [d.usableRows.toLocaleString(),T("قابل للاستخدام","usable rows")],
+ +kpi80([[(d.scannedRows==null?"—":d.scannedRows.toLocaleString()),T("صف ممسوح","scanned rows")],
+  [(d.usableRows==null?"—":d.usableRows.toLocaleString()),T("في اللقطة (منها 3 محجوبة)","in snapshot (incl. 3 quarantined)")],
+  [(d.usableOkRows==null?"—":d.usableOkRows.toLocaleString()),T("سليم quality=ok","ok rows")],
   [d.unexplainedDifference,T("فرق بلا تفصيل في اللقطة","difference, no breakdown")],
   [d.licensedSeries,T("سلسلة مرخصة","licensed series")],
   [d.egyptianMonetarySeries,T("سلسلة نقدية مصرية مرخصة","licensed Egyptian monetary")],
@@ -9036,15 +9063,15 @@ VIEWS.doors78=()=>head80("V78","سبعة أبواب — ابدأ من سؤالك
 VIEWS.exec79=()=>{
  const r=EC.scenarioResult(state),rep=EC.executiveReport79(r.fx,{snapshot:D.snapshot_id,as_of:D.as_of});
  return head80("V79","تقرير تنفيذي احترافي — كل الصيغ من مصدر واحد","Professional executive report — all formats, one source",
- "ملخص تنفيذي وافتراضات وحسابات وسيناريوهات وبدائل وحساسية ومصادر وتراخيص وجودة وتحديث. Excel بصفوف metric/value/unit، وPowerPoint بست شرائح تنفيذية، وPNG بطاقة أثر قرار، وكلها ببوابة تطابق ووسم افتراضي.",
- "Executive summary, assumptions, calculations, scenarios, alternatives, sensitivity, sources, licences, quality and update state. Excel metric/value/unit, six-slide PowerPoint, decision-impact PNG, all parity-gated and hypothetical-labelled.")
+ "ملخص تنفيذي وافتراضات وحسابات وسيناريوهات وبدائل وحساسية ومصادر وتراخيص وجودة وتحديث. القوائم أسفله هيكل مستهدف معلن (7 أوراق/6 شرائح)؛ الملف المولّد فعليًا الآن مذكرة ببوابة تطابق: Excel ورقة Memo واحدة بصفوف metric/value/unit وPowerPoint شريحتان — لا ندّعي غير ما يُولّد.",
+ "Executive summary, assumptions, calculations, scenarios, alternatives, sensitivity, sources, licences, quality and update state. Lists below are the declared target structure (7 sheets/6 slides); the file actually generated now is a parity-gated memo: one Excel Memo sheet (metric/value/unit) and a two-slide PowerPoint — we claim only what is generated.")
  +kpi80([[EC.fmt(rep.financing.gap),T("فجوة قبل التمويل مليار $","gap before financing $bn")],
   [EC.fmt(rep.financing.residual),T("متبقٍ","residual")],
   [EC.fmt(rep.financing.peakBefore),T("ذروة قبل القرار","peak before")],
   [EC.fmt(rep.financing.peakAfter),T("ذروة بعد القرار","peak after")],
   [EC.fmt(rep.financing.peakImprovement),T("تحسن الذروة","peak improvement")]])
- +`<h3>${T("أوراق Excel","Excel sheets")}</h3><p>${rep.sheets.map(x=>`<span class="tag">${esc(x)}</span>`).join(" ")}</p>
- <h3>${T("شرائح PowerPoint","PowerPoint slides")}</h3><p>${rep.slides.map((x,i)=>`<span class="tag">${i+1}. ${esc(x)}</span>`).join(" ")}</p>
+ +`<h3>${T("هيكل Excel المستهدف (المولّد الآن: ورقة Memo واحدة)","Target Excel structure (generated now: one Memo sheet)")}</h3><p>${rep.sheets.map(x=>`<span class="tag">${esc(x)}</span>`).join(" ")}</p>
+ <h3>${T("هيكل PowerPoint المستهدف (المولّد الآن: شريحتان)","Target PowerPoint structure (generated now: two slides)")}</h3><p>${rep.slides.map((x,i)=>`<span class="tag">${i+1}. ${esc(x)}</span>`).join(" ")}</p>
  <p>${["html","md","csv","json","svg","png","txt","xlsx","docx","pptx"].map(f=>
   `<button data-exec79="${f}">${f.toUpperCase()}</button>`).join(" ")}
  <button id="exec79Print" class="gold">${T("طباعة / PDF","Print / PDF")}</button></p>
@@ -9065,7 +9092,7 @@ VIEWS.decisionroom80=()=>head80("V80","غرفة القرار الاقتصادي 
  <button id="dr80Exec">${T("نزّل التقرير التنفيذي","Download executive report")}</button></p>
  <div id="dr80Out" aria-live="polite"></div></div>`;
 VIEWS.accept80=()=>{
- const a=EC.acceptance80(D,{updateCycle:true,reportsParity:true,mobileCharts:true});
+ const a=EC.acceptance80(D,{});
  return head80("V80","قبول مستقل وتجربة لجنة تحكيم — بلا تجميل","Independent acceptance and jury trial — no polish",
  "الحكم الحالي VERIFIED WITH LIMITATIONS: البحثي يعمل بحدود معلنة، وليس منصة حكومية تشغيلية. لا مستخدمين حقيقيين ولا جهاز فعلي ولا Office مكتبي ولا تحديث مجدول مفعّل يُدّعى هنا.",
  "Current verdict: VERIFIED WITH LIMITATIONS. The research system works within declared limits; it is not an operational government platform. No real users, real device, desktop Office, or active scheduled update is claimed here.")
@@ -9089,7 +9116,7 @@ let _lastUpdate75=null;
 render=function(){_render80();
  if(view==="sections")document.querySelectorAll("[data-secjump]").forEach(b=>{
   b.onclick=()=>{const cards=document.querySelectorAll("#main .card");
-   const el=cards[+b.dataset.secjump+1];if(el)el.scrollIntoView({behavior:"smooth"})}});
+   const el=cards[+b.dataset.secjump+1];if(el)el.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}});
  if(view==="home"&&!document.querySelector(".doors78-strip")){
   const host=document.createElement("section");host.className="card doors78-strip";
   host.innerHTML=`<h3>${T("سبعة أبواب — ابدأ من سؤالك","Seven doors — start from your question")}</h3>
@@ -9104,10 +9131,11 @@ render=function(){_render80();
    const current=Object.values(D.series).filter(s=>s.latest).map(s=>({
     series_id:s.series_id,period_start:s.latest.period_start,value:s.latest.value,
     unit:s.unit,source:s.source,licence:s.licence,available_date:s.latest.available_date}));
+   const _approved=$("#upd75Approve").checked;
    _lastUpdate75=EC.updateCycle75(current,cand,{
-    humanApproved:$("#upd75Approve").checked,at:new Date().toISOString(),
+    humanApproved:_approved,at:new Date().toISOString(),
     sourceId:"manual_candidate"});
-   const r=_lastUpdate75;
+   const r=_lastUpdate75;if(!_approved)$("#upd75Approve").disabled=false;
    $("#upd75Out").innerHTML=`<div class="notice ${r.publishable?"okn":"err"}">
     <b>${esc(r.status)}</b> — ${T("مضاف","added")} ${r.diff.counts.added} · ${T("متغير","changed")} ${r.diff.counts.changed} · ${T("محذوف","removed")} ${r.diff.counts.removed} · ${T("مراجعات تاريخية","historical revisions")} ${r.diff.counts.revisions} · ${T("معزول","quarantined")} ${r.quarantine.length}
     ${r.alert?`<br>${esc(T(r.alert.message_ar,r.alert.message_en))}`:""}
@@ -9130,7 +9158,7 @@ render=function(){_render80();
    sections:EC.sectionsLedger77(D),additions:EC.additionsLedger77(D)},null,2),
    "application/json;charset=utf-8")}
  if(view==="exec79"){
-  document.querySelectorAll("[data-exec79]").forEach(b=>b.onclick=()=>makeReport(b.dataset.exec79));
+  document.querySelectorAll("[data-exec79]").forEach(b=>b.onclick=()=>makeReport(b.dataset.exec79,"#exec79Out"));
   const p=$("#exec79Print");if(p)p.onclick=()=>window.print();}
  if(view==="decisionroom80"){
   const run=()=>{
@@ -9138,7 +9166,7 @@ render=function(){_render80();
     return v===""?null:EC.parseImportNumber(v)};
    const r=EC.decisionRoom80({question:$("#dr80Q").value,
     oilShock:num("dr80Oil"),gasShock:num("dr80Gas"),fxShock:num("dr80Fx"),
-    financing:num("dr80Fin"),finMonth:num("dr80Month"),delayMonths:num("dr80Delay")||0});
+    financing:num("dr80Fin"),finMonth:num("dr80Month"),delayMonths:num("dr80Delay")});
    if(!r.ok){$("#dr80Out").innerHTML=`<div class="notice err">${esc(T(r.message_ar,r.message_en))}</div>`;return}
    const f=r.result;
    $("#dr80Out").innerHTML=`<div class="notice okn"><b>${T("النتيجة الافتراضية","Hypothetical result")}:</b>
@@ -9150,12 +9178,18 @@ render=function(){_render80();
      r.alternatives.map(a=>`<tr><td>${esc(a.label_ar)}</td><td>${EC.fmt(a.peakAfter)}</td><td>${EC.fmt(a.finalGap)}</td></tr>`))}
     <p class="muted">${esc(r.uncertainty_ar)} ${T("فجوات","Gaps")}: ${r.gaps.map(esc).join(" · ")}</p>
     <p><button id="dr80Memo">${T("تنزيل مذكرة غرفة القرار","Download decision-room memo")}</button></p>`;
-   $("#dr80Memo").onclick=()=>download("decision-room-memo.txt",
-    memoText().text+"\n"+EC.financingLines(r.fx,lang,"scenario").join("\n"));};
+   $("#dr80Memo").onclick=()=>{const lines=[T("مذكرة غرفة القرار — افتراضية موسومة","Decision-room memo — labelled hypothetical"),
+    T("السؤال: ","Question: ")+r.question,
+    T("الافتراضات: نفط ","Assumptions: oil ")+r.assumptions.oilShock+"% · "+T("غاز ","gas ")+r.assumptions.gasShock+"% · "+T("صرف ","FX ")+r.assumptions.fxShock+"% · "+T("تمويل ","financing ")+r.assumptions.financing+T(" مليار $ شهر "," $bn month ")+r.assumptions.finMonth+T(" تأخير "," delay ")+r.assumptions.delayMonths,
+    ...EC.financingLines(r.fx,lang,"scenario"),
+    T("صفر توقعات معتمدة — لا اعتماد حكومي/تشغيلي.","Zero approved forecasts — no government/operational approval.")];
+    const txt=lines.join("\n");
+    const v=EC.verifyScenarioMemo(txt,r.fx,lang,D);
+    if(!v.ok){alert(v.reason);return}
+    download("decision-room-memo.txt",txt)};};
   $("#dr80Run").onclick=run;const ex=$("#dr80Exec");if(ex)ex.onclick=()=>go("exec79");run();}
  if(view==="accept80"){const g=$("#accept80Gaps");if(g)g.onclick=()=>go("gaps71");const b=$("#accept80Dl");if(b)b.onclick=()=>
-  download("acceptance-v80.json",JSON.stringify(EC.acceptance80(D,{
-   updateCycle:true,reportsParity:true,mobileCharts:true}),null,2),
+  download("acceptance-v81.json",JSON.stringify(EC.acceptance80(D,{}),null,2),
    "application/json;charset=utf-8")}};
 
 }

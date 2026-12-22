@@ -3153,7 +3153,7 @@ def openapi_static(ctx=None):
     ctx = ctx or {}
     doc = {"openapi": "3.1.0",
            "info": {"title": "Economic Compass — static data & local engines",
-                    "version": "V80",
+                    "version": "V81",
                     "description": "Static demo. Only HTTP resources are "
                     "data files; V20-V71 engines run locally. NO live API "
                     "server, no authentication, no write endpoint. "
@@ -3172,7 +3172,7 @@ def openapi_static(ctx=None):
                            "type": "object",
                            "required": ["snapshot_id", "as_of", "series"]}}}}}}},
                "/data/licensed-history-embedded.csv": {"get": {
-                   "summary": "Full licensed history CSV (12,139 rows)",
+                   "summary": "Full licensed history CSV (row count in data.json counters)",
                    "operationId": "getLicensedHistory",
                    "responses": {"200": {
                        "description": "CSV with attribution columns",
@@ -3763,14 +3763,15 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
     files["deploy/Dockerfile"] = "\n".join([
         "# بوصلة الاقتصاد — صورة ثابتة فقط، بلا أسرار وبلا قاعدة بيانات",
         "# Economic Compass static image only: no secrets, no database.",
-        "FROM nginx:alpine",
+        "FROM nginx:1.27-alpine",
         "COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf",
         "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE /usr/share/nginx/html/",
         "COPY assets/app.js assets/style.css assets/logo.jpg assets/icon-192.png assets/icon-512.png assets/icon-maskable-512.png assets/apple-touch-icon.png /usr/share/nginx/html/assets/",
         "COPY data/data.json data/licensed-history-embedded.csv /usr/share/nginx/html/data/",
         "COPY data/public-updates/ /usr/share/nginx/html/data/public-updates/",
         "COPY python/economic_compass.py python/test_economic_compass.py python/README-AR.md /usr/share/nginx/html/python/",
-        "EXPOSE 80", ""])
+        "EXPOSE 80",
+        ""])
     files["deploy/docker-compose.yml"] = "\n".join([
         "# تشغيل داخلي ثابت — المشغّل مسؤول عن TLS والمصادقة أمامه",
         "services:", "  economic-compass:", "    build:",
@@ -3784,78 +3785,90 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         '      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]',
         "      interval: 30s", "      timeout: 3s", "      retries: 3", ""])
     files["deploy/nginx.conf"] = "\n".join([
-        'server {',
-        '    listen 80;',
-        '    server_name _;',
-        '    root /usr/share/nginx/html;',
-        '    index index.html;',
-        '    server_tokens off;',
-        '    client_max_body_size 1m;',
-        '    gzip on;',
-        '    gzip_types text/css application/javascript application/json text/csv;',
-        '    add_header X-Content-Type-Options nosniff always;',
-        '    add_header Referrer-Policy no-referrer always;',
-        '    add_header X-Frame-Options DENY always;',
-        '    add_header Content-Security-Policy "default-src \'self\'; img-src \'self\' data:; style-src \'self\' \'unsafe-inline\' https://fonts.googleapis.com; font-src \'self\' https://fonts.gstatic.com; script-src \'self\'; connect-src \'self\'; base-uri \'none\'; object-src \'none\'; form-action \'self\'" always;',
-        '    location = /healthz { access_log off; return 200 "ok\\n"; }',
-        '    location / {',
-        '        limit_except GET HEAD { deny all; }',
-        '        add_header X-Content-Type-Options nosniff always;',
-        '        add_header Referrer-Policy no-referrer always;',
-        '        add_header X-Frame-Options DENY always;',
-        '        add_header Content-Security-Policy "default-src \'self\'; img-src \'self\' data:; style-src \'self\' \'unsafe-inline\' https://fonts.googleapis.com; font-src \'self\' https://fonts.gstatic.com; script-src \'self\'; connect-src \'self\'; base-uri \'none\'; object-src \'none\'; form-action \'self\'" always;',
-        '        add_header Cache-Control "no-cache" always;',
-        '        try_files $uri $uri/ /404.html;',
-        '    }',
-        '    location = /sw.js {',
-        '        limit_except GET HEAD { deny all; }',
-        '        add_header X-Content-Type-Options nosniff always;',
-        '        add_header Referrer-Policy no-referrer always;',
-        '        add_header X-Frame-Options DENY always;',
-        '        add_header Content-Security-Policy "default-src \'self\'; img-src \'self\' data:; style-src \'self\' \'unsafe-inline\' https://fonts.googleapis.com; font-src \'self\' https://fonts.gstatic.com; script-src \'self\'; connect-src \'self\'; base-uri \'none\'; object-src \'none\'; form-action \'self\'" always;',
-        '        add_header Cache-Control "no-store" always;',
-        '        try_files $uri =404;',
-        '    }',
-        '    location ~ ^/(index\\.html|404\\.html|manifest\\.webmanifest)$ {',
-        '        limit_except GET HEAD { deny all; }',
-        '        add_header X-Content-Type-Options nosniff always;',
-        '        add_header Referrer-Policy no-referrer always;',
-        '        add_header X-Frame-Options DENY always;',
-        '        add_header Content-Security-Policy "default-src \'self\'; img-src \'self\' data:; style-src \'self\' \'unsafe-inline\' https://fonts.googleapis.com; font-src \'self\' https://fonts.gstatic.com; script-src \'self\'; connect-src \'self\'; base-uri \'none\'; object-src \'none\'; form-action \'self\'" always;',
-        '        add_header Cache-Control "no-cache" always;',
-        '        try_files $uri =404;',
-        '    }',
-        '    location /data/ {',
-        '        limit_except GET HEAD { deny all; }',
-        '        add_header X-Content-Type-Options nosniff always;',
-        '        add_header Referrer-Policy no-referrer always;',
-        '        add_header X-Frame-Options DENY always;',
-        '        add_header Content-Security-Policy "default-src \'self\'; img-src \'self\' data:; style-src \'self\' \'unsafe-inline\' https://fonts.googleapis.com; font-src \'self\' https://fonts.gstatic.com; script-src \'self\'; connect-src \'self\'; base-uri \'none\'; object-src \'none\'; form-action \'self\'" always;',
-        '        add_header Cache-Control "no-cache" always;',
-        '        try_files $uri =404;',
-        '    }',
-        '    location /assets/ {',
-        '        limit_except GET HEAD { deny all; }',
-        '        add_header X-Content-Type-Options nosniff always;',
-        '        add_header Referrer-Policy no-referrer always;',
-        '        add_header X-Frame-Options DENY always;',
-        '        add_header Content-Security-Policy "default-src \'self\'; img-src \'self\' data:; style-src \'self\' \'unsafe-inline\' https://fonts.googleapis.com; font-src \'self\' https://fonts.gstatic.com; script-src \'self\'; connect-src \'self\'; base-uri \'none\'; object-src \'none\'; form-action \'self\'" always;',
-        '        add_header Cache-Control "public, max-age=31536000, immutable" always;',
-        '        try_files $uri =404;',
-        '    }',
-        '}',
-        ''])
+        "server {",
+        "    listen 80;",
+        "    server_name _;",
+        "    root /usr/share/nginx/html;",
+        "    index index.html;",
+        "    server_tokens off;",
+        "    client_max_body_size 1m;",
+        "    gzip on;",
+        "    gzip_types text/css application/javascript application/json text/csv;",
+        "    add_header X-Content-Type-Options nosniff always;",
+        "    add_header Referrer-Policy no-referrer always;",
+        "    add_header X-Frame-Options DENY always;",
+        "    add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
+        "    location = /healthz { access_log off; return 200 \"ok\\n\"; }",
+        "    location / {",
+        "        limit_except GET HEAD { deny all; }",
+        "        add_header X-Content-Type-Options nosniff always;",
+        "        add_header Referrer-Policy no-referrer always;",
+        "        add_header X-Frame-Options DENY always;",
+        "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
+        "        add_header Cache-Control \"no-cache\" always;",
+        "        try_files $uri $uri/ =404;",
+        "    }",
+        "    error_page 404 /404.html;",
+        "    location = /404.html {",
+        "        internal;",
+        "        add_header X-Content-Type-Options nosniff always;",
+        "        add_header Referrer-Policy no-referrer always;",
+        "        add_header X-Frame-Options DENY always;",
+        "        add_header Content-Security-Policy \"default-src 'self'; script-src 'unsafe-inline'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'\" always;",
+        "        add_header Cache-Control \"no-cache\" always;",
+        "    }",
+        "    location = /sw.js {",
+        "        limit_except GET HEAD { deny all; }",
+        "        add_header X-Content-Type-Options nosniff always;",
+        "        add_header Referrer-Policy no-referrer always;",
+        "        add_header X-Frame-Options DENY always;",
+        "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
+        "        add_header Cache-Control \"no-store\" always;",
+        "        try_files $uri =404;",
+        "    }",
+        "    location ~ ^/(index\\.html|404\\.html|manifest\\.webmanifest)$ {",
+        "        limit_except GET HEAD { deny all; }",
+        "        add_header X-Content-Type-Options nosniff always;",
+        "        add_header Referrer-Policy no-referrer always;",
+        "        add_header X-Frame-Options DENY always;",
+        "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
+        "        add_header Cache-Control \"no-cache\" always;",
+        "        try_files $uri =404;",
+        "    }",
+        "    location /data/ {",
+        "        limit_except GET HEAD { deny all; }",
+        "        add_header X-Content-Type-Options nosniff always;",
+        "        add_header Referrer-Policy no-referrer always;",
+        "        add_header X-Frame-Options DENY always;",
+        "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
+        "        add_header Cache-Control \"no-cache\" always;",
+        "        try_files $uri =404;",
+        "    }",
+        "    location /assets/ {",
+        "        limit_except GET HEAD { deny all; }",
+        "        add_header X-Content-Type-Options nosniff always;",
+        "        add_header Referrer-Policy no-referrer always;",
+        "        add_header X-Frame-Options DENY always;",
+        "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
+        "        add_header Cache-Control \"public, max-age=31536000, immutable\" always;",
+        "        try_files $uri =404;",
+        "    }",
+        "}",
+        ""])
     files["deploy/.env.example"] = "\n".join([
         "# منفذ المضيف فقط — لا أسرار في هذه الحزمة الثابتة",
         "EC_PORT=" + str(port), ""])
     files["deploy/verify.sh"] = "\n".join([
-        "#!/bin/sh", "# تحقق محلي بعد النشر الداخلي — يتطلب curl عند المشغّل",
-        "set -eu", 'HOST="${1:-' + host + '}"',
-        'PORT="${2:-' + str(port) + '}"',
-        'curl -fsS "http://$HOST:$PORT/healthz"',
-        'curl -fsSI "http://$HOST:$PORT/" | grep -i "x-content-type-options"',
-        "curl -fsS \"http://$HOST:$PORT/data/data.json\" | grep -q '\"approved_forecasts\":0'",
-        'echo "verify ok: static site up, zero approved forecasts"', ""])
+        "#!/bin/sh",
+        "# تحقق محلي بعد النشر الداخلي — يتطلب curl عند المشغّل",
+        "set -eu",
+        "HOST=\"${1:-localhost}\"",
+        "PORT=\"${2:-8080}\"",
+        "curl -fsS \"http://$HOST:$PORT/healthz\"",
+        "curl -fsSI \"http://$HOST:$PORT/\" | grep -i \"x-content-type-options\"",
+        "curl -fsS \"http://$HOST:$PORT/data/data.json\" | grep -Eq '\"approved_forecasts\"[[:space:]]*:[[:space:]]*0'",
+        "echo \"verify ok: static site up, zero approved forecasts\"",
+        ""])
     files["deploy/README-AR.md"] = "\n".join([
         "# نشر داخلي (On-Premise) — بوصلة الاقتصاد", "",
         "حزمة ملفات ثابتة فقط: لا خادم تطبيق، لا قاعدة بيانات، لا أسرار،",
@@ -4576,8 +4589,12 @@ def update_cycle_75(current, candidate, human_approved=False, at="", actor="", s
                                   "before": o["value"], "after": r["value"],
                                   "delta": r["value"] - o["value"], "unit": r["unit"]})
     removed = [r for r in cur["rows"] if key(r) not in cand_map]
-    publishable = cand["ok"] and human_approved is True
-    status = ("quarantined_not_published" if not cand["ok"] else
+    empty_refused = len(cand["rows"]) == 0
+    mass_deletion = bool(cur["rows"]) and len(removed) > len(cur["rows"]) / 2
+    publishable = cand["ok"] and human_approved is True and not empty_refused and not mass_deletion
+    status = ("empty_candidate_refused_previous_kept" if empty_refused else
+              "mass_deletion_refused_needs_explicit_confirmation" if mass_deletion else
+              "quarantined_not_published" if not cand["ok"] else
               "staged_awaiting_human_approval" if not human_approved else
               "published_local_candidate")
     return {"ok": publishable, "status": status, "publishable": publishable,
@@ -4588,7 +4605,8 @@ def update_cycle_75(current, candidate, human_approved=False, at="", actor="", s
                                 "removed": len(removed), "revisions": len(revisions)}},
             "published_rows": cand["rows"] if publishable else cur["rows"],
             "rollback_rows": cur["rows"], "rollback_available": True,
-            "alert": None if publishable else {"level": "error" if not cand["ok"] else "warning",
+            "current_valid_rows": len(cur["rows"]),
+            "alert": None if publishable else {"level": "error" if (not cand["ok"] or empty_refused or mass_deletion) else "warning",
                                                "status": status},
             "log": {"at": at or None, "actor": actor or "unverified_local_user",
                     "source_id": source_id, "status": status,
@@ -4616,22 +4634,36 @@ def data_ledger_76(data):
             "egyptian_monetary_series": egy.get("monetary_series_ok", 0),
             "register_template": ["series_id", "period_start", "source", "licence",
                                   "exclusion_reason", "excluded_at", "available_date", "reviewer"],
+            "usable_ok_rows": c.get("usable_ok_rows"),
+            "quarantined_fragment_rows": c.get("quarantined_fragment_rows"),
+            "gdelt_attention_rows": c.get("gdelt_attention_rows"),
+            "gdelt_zero_rows": c.get("zero_inflated_attention_rows"),
             "blocked_candidates": [
                 {"id": x, "status": "blocked_licence_unrecorded", "values_shown": False}
                 for x in ("cbe_policy_rate", "egypt_official_inflation",
-                          "egypt_monthly_reserves", "egypt_t_bills")]}
+                          "egypt_monthly_reserves", "egypt_t_bills")] + [
+                {"id": "daily_usd_local_gold", "status": "blocked_p0_definition_and_licence", "values_shown": False},
+                {"id": "brent_level", "status": "blocked_source_not_in_snapshot", "values_shown": False}]}
 def additions_ledger_77(data):
     adds = data.get("additions") if isinstance(data, dict) else []
     computed, gated = {1,4,5,8,20,24,31,36,49,50,51,58}, {10,16,26,33,42,43,44}
+    elsewhere = {2,3,6,7,9,11,12,13,14,15,17,18,21,22,23,25,27,28,29,30,32,37,38,39,40,45,46,47,53,54,55,56}
     rows = [{"id": a.get("id"),
              "kind": "computed_example" if a.get("id") in computed else
                      "programmed_abstention" if a.get("id") in gated else
-                     "explanation_status_only"} for a in adds or []]
+                     "explanation_status_only",
+             "computed_elsewhere_in_labs": a.get("id") in elsewhere} for a in adds or []]
     counts = {"total": len(rows),
               "computed": sum(r["kind"] == "computed_example" for r in rows),
               "abstention": sum(r["kind"] == "programmed_abstention" for r in rows),
-              "explanation": sum(r["kind"] == "explanation_status_only" for r in rows)}
-    return {"ok": len(rows) == 58, "counts": counts, "rows": rows, "approved_forecasts": 0}
+              "explanation": sum(r["kind"] == "explanation_status_only" for r in rows),
+              "computed_elsewhere_in_labs": sum(r["computed_elsewhere_in_labs"] for r in rows)}
+    claim = (f"{counts['computed']} computed examples in tools + {counts['abstention']} "
+             f"programmed abstentions + {counts['explanation']} explanation/status in tools, "
+             f"of which {counts['computed_elsewhere_in_labs']} already compute in V20-V74 "
+             "labs/screens but are not wired/counted in tools — not 58 independent working tools")
+    return {"ok": len(rows) == 58, "counts": counts, "rows": rows, "claim": claim,
+            "approved_forecasts": 0}
 def sections_ledger_77(data):
     secs = data.get("sections") if isinstance(data, dict) else []
     counts = {}
@@ -4639,23 +4671,37 @@ def sections_ledger_77(data):
         counts[s.get("state")] = counts.get(s.get("state"), 0) + 1
     return {"ok": len(secs or []) == 12, "total": len(secs or []), "counts": counts,
             "complete": counts.get("complete", 0), "approved_forecasts": 0}
-PLAIN_TERMS_78 = {"partial": "جزئي", "research-only": "بحثي فقط",
-                  "hypothetical-only": "افتراضي فقط", "P0": "تعريف أساسي محجوب",
-                  "Snapshot": "لقطة بيانات", "MAE": "متوسط الخطأ المطلق",
-                  "finMonth": "شهر وصول التمويل", "oilShock": "صدمة النفط"}
+PLAIN_TERMS_78 = {"partial": ("جزئي", "البيانات أو الوظيفة غير مكتملة، والفجوة معلنة."),
+                  "research-only": ("بحثي فقط", "للتجربة والتحقق، وليس قرارًا معتمدًا."),
+                  "hypothetical-only": ("افتراضي فقط", "أرقام تجربة موسومة، ليست أرقامًا فعلية."),
+                  "P0": ("تعريف أساسي محجوب", "لا يمكن الحساب بصدق قبل اعتماد التعريف والمالك."),
+                  "clean": ("نسخة منظفة", "بيانات مرت بفحص، مع بقاء حدودها معلنة."),
+                  "Snapshot": ("لقطة بيانات", "صورة البيانات في تاريخ محدد."),
+                  "MAE": ("متوسط الخطأ المطلق", "كلما قلّ كان أفضل؛ ليس نسبة دقة."),
+                  "Ridge λ": ("قوة تنظيم Ridge", "رقم يمنع النموذج من المبالغة في ملاءمة الماضي."),
+                  "finMonth": ("شهر وصول التمويل", "الشهر الذي يدخل فيه التمويل فعليًا."),
+                  "oilShock": ("صدمة النفط", "نسبة تغير سعر النفط في السيناريو.")}
 def plain_term_78(term):
-    return {"term": str(term or ""), "plain_ar": PLAIN_TERMS_78.get(str(term or ""), str(term or "")),
-            "known": str(term or "") in PLAIN_TERMS_78}
+    x = PLAIN_TERMS_78.get(str(term or ""))
+    return {"term": str(term or ""), "plain_ar": x[0] if x else str(term or ""),
+            "meaning_ar": x[1] if x else "مصطلح غير مسجل في القاموس المبسط.",
+            "known": x is not None}
 def executive_report_79(fx, snapshot="", as_of=""):
+    if not isinstance(fx, dict):
+        return {"ok": False, "abstained": True, "approved_forecasts": 0,
+                "reason": "missing_scenario_result", "rows": [], "sheets": [], "slides": []}
     f = financing_summary(fx)
     rows = [["gap_before_financing", f["gap"], "USD_bn"], ["financing", f["fin"], "USD_bn"],
             ["financing_month", f["fin_month"], "month"], ["residual_gap", f["residual"], "USD_bn"],
             ["final_gap", f["final_gap"], "USD_bn"], ["peak_before_decision", f["peak_before"], "USD_bn"],
+            ["peak_month_before", f["peak_month_before"], "month"],
             ["peak_after_decision", f["peak_after"], "USD_bn"],
+            ["peak_month_after", f["peak_month_after"], "month"],
             ["peak_improvement", f["peak_improvement"], "USD_bn"],
             ["intervention_cost", f["intervention_cost"], "USD_bn_or_unknown"],
             ["cost_of_inaction_gap", f["cost_of_inaction_gap"], "USD_bn"],
-            ["cost_of_inaction_peak", f["cost_of_inaction_peak"], "USD_bn"]]
+            ["cost_of_inaction_peak", f["cost_of_inaction_peak"], "USD_bn"],
+            ["foregone_peak_reduction", f["foregone_peak_reduction"], "USD_bn"]]
     for d in f["delays"]:
         rows += [[f"delay_{d['months']}m_peak_after", d["peak_after"], "USD_bn"],
                  [f"delay_{d['months']}m_effect", d["effect"], "USD_bn"],
@@ -4669,16 +4715,18 @@ def executive_report_79(fx, snapshot="", as_of=""):
                        "البدائل والمخاطر", "الاستنتاج والخطوة التالية"]}
 def decision_room_80(oil_shock=None, gas_shock=None, fx_shock=None, financing=None,
                      fin_month=None, delay_months=0, cost_rate=None, question=""):
-    vals = {"oilShock": oil_shock, "gasShock": gas_shock, "fxShock": fx_shock,
-            "financing": financing, "finMonth": fin_month}
-    missing = [k for k, v in vals.items() if not _fin80(v, -1000, 1000)]
+    bounds = {"oilShock": (oil_shock, -50, 200), "gasShock": (gas_shock, -50, 300),
+              "fxShock": (fx_shock, -30, 200), "financing": (financing, 0, 100)}
+    missing = [k for k, (v, lo, hi) in bounds.items() if not _fin80(v, lo, hi)]
+    if delay_months is None or isinstance(delay_months, bool) or not isinstance(delay_months, int) or not 0 <= delay_months <= 12:
+        missing.append("delayMonths")
     if isinstance(fin_month, bool) or not isinstance(fin_month, int) or not 1 <= fin_month <= 12:
         if "finMonth" not in missing:
             missing.append("finMonth")
     if missing:
         return {"ok": False, "abstained": True, "approved_forecasts": 0,
                 "reason": "missing_or_invalid_assumptions", "missing": missing}
-    delay = delay_months if isinstance(delay_months, int) and 0 <= delay_months <= 12 else 0
+    delay = delay_months
     eff = fin_month + delay
     w = whatif(oil_shock, gas_shock, fx_shock, financing if eff <= 6 else 0,
                min(6, eff), cost_rate if _fin80(cost_rate, 0, 10) else None)

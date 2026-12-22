@@ -768,9 +768,9 @@ def test_v75_v80_review_closure():
     assert pub["publishable"] and pub["diff"]["revisions"][0]["delta"] == 1
     assert rollback_update_75(pub["published_rows"], pub["rollback_rows"])["rows"][0]["value"] == 1
     bad = update_cycle_75(cur, [dict(cur[0], value=None)], human_approved=True)
-    assert bad["status"] == "quarantined_not_published"
+    assert bad["status"] == "empty_candidate_refused_previous_kept" and bad["quarantine"]
     assert data_ledger_76(D)["unexplained_difference"] == 264
-    assert additions_ledger_77(D)["counts"] == {"total":58,"computed":12,"abstention":7,"explanation":39}
+    assert additions_ledger_77(D)["counts"] == {"total":58,"computed":12,"abstention":7,"explanation":39,"computed_elsewhere_in_labs":32}
     assert sections_ledger_77(D)["counts"]["partial"] == 9
     assert plain_term_78("MAE")["known"]
     rep = executive_report_79(fx_ref(2, 2, -0.15))
@@ -783,6 +783,25 @@ def test_v75_v80_review_closure():
     acc = acceptance_80(D, {"update_cycle": True})
     assert acc["verdict"] == "VERIFIED WITH LIMITATIONS"
     assert "real_users_tested" in acc["open"]
+
+def test_v81_audit_fixes():
+    import json as _json
+    D = _json.load(open("data/data.json"))
+    cur = [{"series_id":"x","period_start":"2025-01-01","value":1,"unit":"u",
+            "source":"s","licence":"CC BY 4.0","available_date":"2025-02-01"}]
+    assert update_cycle_75(cur, [], human_approved=True)["status"] == "empty_candidate_refused_previous_kept"
+    dl = data_ledger_76(D)
+    assert dl["usable_ok_rows"] == 12136 and dl["quarantined_fragment_rows"] == 3
+    assert dl["gdelt_attention_rows"] == 6086 and dl["gdelt_zero_rows"] == 5932
+    assert len(dl["blocked_candidates"]) == 6
+    assert plain_term_78("clean")["known"] and plain_term_78("Ridge λ")["meaning_ar"]
+    rep = executive_report_79(fx_ref(2, 2, -0.15))
+    keys = [r[0] for r in rep["rows"]]
+    assert "peak_month_after" in keys and "foregone_peak_reduction" in keys
+    assert executive_report_79(None)["ok"] is False
+    assert decision_room_80(-60, 40, 10, 2, 2)["abstained"]
+    assert decision_room_80(20, 40, 10, 2, 2, delay_months="x")["abstained"]
+    assert decision_room_80(20, 40, 10, 200, 2)["abstained"]
 
 if __name__=="__main__":
     for name,fn in sorted(list(globals().items())):
