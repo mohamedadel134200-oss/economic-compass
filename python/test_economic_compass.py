@@ -616,6 +616,23 @@ def test_v65_v70_labs():
     assert not operations_room(approved_forecasts=2)["ok"]
     assert len(V65_V70) == 6
 
+def test_v71_proven_gaps():
+    from economic_compass import whatif, nowcast, gap_ledger_v71
+    golden=[(20,40,10,2,5,2.994,2.594,0.594,6.939),(0,0,0,0,1,2.46,2.06,2.06,6.672),
+      (-99,-99,-99,-3,99,0.0246,-0.3754,0,5.4543),(100,120,60,5,6,4.962,4.562,0,7.923),
+      (-50,-50,-30,0,3,1.23,0.83,0.83,6.057)]
+    for g in golden:
+        r=whatif(*g[:5])
+        got=(r["bill_usd"],r["fx"]["gap"],r["fx"]["residual"],r["fx"]["peak"])
+        assert all(abs(a-b)<1e-6 for a,b in zip(got,g[5:])), (g,got)
+    pts=[[f"2024-{m:02d}-01",100+m,f"2024-{m:02d}-15"] for m in range(1,13)]+\
+        [[f"2025-{m:02d}-01",112+m,f"2025-{m:02d}-15"] for m in range(1,7)]
+    revised=pts+[["2024-06-01",9999,"2025-06-01"]]
+    a,b=nowcast(pts),nowcast(revised)
+    assert a["backtest_mae"]==b["backtest_mae"]==0.0  # later revision must not leak into origins
+    gl=gap_ledger_v71()
+    assert len(gl)==10 and sum(x["status"]=="closed" for x in gl)==3
+
 if __name__=="__main__":
     for name,fn in sorted(list(globals().items())):
         if name.startswith("test_"): fn(); print("✓",name)

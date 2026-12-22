@@ -1229,7 +1229,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  A(appSrc64.includes("V64_NAV")&&appSrc64.includes("مختبرات V60–V64")
   &&EC.V60_V64.length===5
   &&!sw64.includes('addEventListener("push"')
-  &&sw64.includes("economic-compass-v70"),
+  &&sw64.includes("economic-compass-v71"),
   "V60-V64 UI wired: nav group, 5 engines, SW without push");
  console.log(`V60-V64 TOTAL ${n} tests passed`);
 }
@@ -1384,10 +1384,10 @@ console.log(`V2 TOTAL ${n} tests passed`);
  const appSrc70=require("fs").readFileSync("assets/app.js","utf8");
  const sw70=require("fs").readFileSync("sw.js","utf8");
  A(appSrc70.includes("V70_NAV")&&appSrc70.includes("مختبرات V65–V70")
-  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v70")
+  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v71")
   &&EC.openApiStatic({snapshot:D.snapshot_id,as_of:D.as_of})
     .openapi.info.version==="V70",
-  "V65-V70 UI wired: nav group, 6 engines, SW cache v70, OpenAPI V70");
+  "V65-V70 UI wired: nav group, 6 engines, SW cache v71, OpenAPI V70");
  A([EC.compositeIndex,EC.costOfInaction,EC.policyConflict,
     EC.decisionEvaluation,EC.economicMemory].every(f=>f(null).abstained)
   &&EC.operationsRoom(null).counts.fail>=5
@@ -1434,3 +1434,21 @@ console.log(`V2 TOTAL ${n} tests passed`);
  ok(imp.qa_demo.history[0][2]===null&&imp.qa_demo.latest.available_date===null,"redo imported available_date unknown fail-closed");
  ok(src.includes("SDMX-style JSON, no official registry"),"redo benchmark SDMX honest");
  console.log(`V70.1-REDO TOTAL ${n} tests passed`);}
+// V71 proven-gap regressions
+{const src=fs.readFileSync("assets/app.js","utf8");
+ const m=EC.mergeSheetRows([
+  {name:"Oil Data",rows:[["period_start","value","unit"],["2026-01-01","80","usd"],[46054,"81","usd"]]},
+  {name:"gas",rows:[["series_id","period_start","value"],["g1","2026-01-01","10"]]}]);
+ ok(m.totalRows===3&&m.sheets.length===2&&m.csv.includes('"oil_data"')&&m.csv.includes('"g1"')&&m.csv.includes("2026-02-01"),
+  "V71 XLSX all sheets merged, sheet name as series_id, excel serial date");
+ const golden=[[20,40,10,2,5,2.994,2.594,0.594,6.939],[0,0,0,0,1,2.46,2.06,2.06,6.672],
+  [-99,-99,-99,-3,99,0.0246,-0.3754,0,5.4543],[100,120,60,5,6,4.962,4.562,0,7.923],
+  [-50,-50,-30,0,3,1.23,0.83,0.83,6.057]];
+ ok(golden.every(g=>{const r=EC.whatif({oilShock:g[0],gasShock:g[1],fxShock:g[2],fin:g[3],finMonth:g[4]});
+  return [r.billUSD,r.fx.gap,r.fx.residual,r.fx.peak].every((v,i)=>Math.abs(v-g[5+i])<1e-6)}),
+  "V71 whatif golden grid (shared with Python)");
+ const gl=EC.gapLedger71();
+ ok(gl.length===10&&gl.filter(x=>x.status==="closed").length===3&&
+  gl.every(x=>x.ar&&x.en&&x.next_ar&&x.next_en),"V71 gap ledger 10 items, 3 closed, bilingual next steps");
+ ok(src.includes("xl/workbook.xml")&&src.includes("xlsx sheet cap 50"),"V71 XLSX workbook order + sheet cap");
+ console.log(`V71 TOTAL ${n} tests passed`);}

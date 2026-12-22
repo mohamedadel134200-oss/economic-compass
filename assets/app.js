@@ -259,14 +259,56 @@ EC.round3=v=>Math.round(Number(v)*1000)/1000;
    بالدولار − 3.144، فعند الصدمات المرجعية (نفط +26.667%، غاز +40%) الفجوة 2.744.
    صدمة الصرف تغيّر العبء بالجنيه لا الاحتياج بالدولار لنفس الكمية×السعر الدولاري. */
 EC.REF_ENERGY_BILL_USD=3.144;
-EC.whatif=s=>{s=s&&typeof s==="object"?s:{};const oilShock=+s.oilShock||0,gasShock=+s.gasShock||0,fxShock=+s.fxShock||0;
- const fin=+s.fin||0,finMonth=Math.min(6,Math.max(1,Math.round(+s.finMonth||1)));
+EC.whatif=s=>{s=s&&typeof s==="object"?s:{};
+ const oilShock=+s.oilShock||0,gasShock=+s.gasShock||0,fxShock=+s.fxShock||0;
+ if(oilShock<=-100||gasShock<=-100||fxShock<=-100)
+  throw new RangeError("whatif: shocks must be > -100%");
+ const fin=Math.max(0,+s.fin||0),finMonth=Math.min(6,Math.max(1,Math.round(+s.finMonth||1)));
  const oil=EC.decompose(30,75,50,30,75*(1+oilShock/100),50*(1+fxShock/100));
  const gas=EC.decompose(21,10,50,21,10*(1+gasShock/100),50*(1+fxShock/100));
  const billUSD=(30*75*(1+oilShock/100)+21*10*(1+gasShock/100))/1000;
  const extraUSD=billUSD-EC.REF_ENERGY_BILL_USD;
  const fx=EC.fxRef(fin,finMonth,extraUSD);
  return{s:{oilShock,gasShock,fxShock,fin,finMonth},oil,gas,billUSD,extraUSD,fx};};
+/* V71: دمج كل أوراق XLSX (كان الاستيراد يقرأ أول ورقة فقط) — منطق نقي قابل للاختبار.
+   كل ورقة: ترويسة + صفوف. تُدمج بمطابقة أسماء الأعمدة؛ ورقة بلا series_id
+   تأخذ اسم الورقة معرّفًا معلنًا، ولا تُسقط أي ورقة بصمت. */
+EC.mergeSheetRows=sheets=>{
+ const list=(Array.isArray(sheets)?sheets:[]).filter(s=>s&&Array.isArray(s.rows)&&s.rows.length>=2);
+ if(!list.length)throw new Error("empty xlsx");
+ const slug=n=>String(n||"sheet").trim().toLowerCase().replace(/[^a-z0-9_\u0600-\u06FF]+/g,"_").replace(/^_+|_+$/g,"")||"sheet";
+ let head=null;const out=[],used=[];
+ for(const sh of list){
+  const h=sh.rows[0].map(x=>String(x).trim());
+  if(!head){head=h.includes("series_id")?h:["series_id",...h];}
+  const body=sh.rows.slice(1).filter(r=>r.some(c=>String(c).trim()!==""));
+  for(const r of body){
+   const rec={};h.forEach((c,i)=>{if(c)rec[c]=r[i]??""});
+   if(!rec.series_id)rec.series_id=slug(sh.name);
+   const pi=head.indexOf("period_start");
+   const row=head.map(c=>rec[c]??"");
+   if(pi>=0&&/^\d+(\.\d+)?$/.test(String(row[pi]).trim())&&Number(row[pi])>20000){
+    const d=new Date(Date.UTC(1899,11,30)+Number(row[pi])*86400000);
+    row[pi]=d.toISOString().slice(0,10);}
+   out.push(row);}
+  used.push({name:String(sh.name||""),rows:body.length});}
+ if(!out.length)throw new Error("empty xlsx");
+ return{csv:head.map(x=>EC.csvCell(x)).join(",")+"\n"+
+  out.map(r=>r.map(x=>EC.csvCell(x)).join(",")).join("\n"),
+  sheets:used,totalRows:out.length};};
+/* V71: سجل الفجوات المثبتة — ما أُغلق برمجيًا وما يبقى محجوبًا بمصدر/ترخيص/جهاز.
+   لا رقم مختلق: كل بند بحالته والخطوة التالية ومالكها. */
+EC.gapLedger71=()=>[
+ {id:"G71-01",ar:"استيراد XLSX كان يقرأ أول ورقة فقط",en:"XLSX import read only the first sheet",status:"closed",next_ar:"أُغلق في V71: كل الأوراق تُدمج بمطابقة الأعمدة واسم الورقة معرّفًا عند غياب series_id",next_en:"Closed in V71: all sheets merged by column name; sheet name becomes series_id when absent"},
+ {id:"G71-02",ar:"تسرب مراجعات في اختبار Nowcast الخلفي (Python)",en:"Revision leakage in Python Nowcast backtest",status:"closed",next_ar:"أُغلق في V71: كل أصل تاريخي يُعاد بناؤه بالنسخ المتاحة وقتها فقط",next_en:"Closed in V71: each origin rebuilt from vintages available then"},
+ {id:"G71-03",ar:"تكافؤ whatif بين JS وPython عند الحدود",en:"whatif JS/Python parity at boundaries",status:"closed",next_ar:"أُغلق في V71: تثبيت موحد للمدخلات + شبكة ذهبية واحدة في الاختبارين",next_en:"Closed in V71: unified input clamping + one golden grid in both test suites"},
+ {id:"G71-04",ar:"تفصيل فرق 264 مشاهدة مفقودة غير قابل لإعادة الإنتاج من المستودع",en:"264 missing-observation detail not reproducible from repo",status:"blocked_source",next_ar:"يحتاج ملف المصدر الأصلي قبل اللقطة؛ لا تفصيل مختلق",next_en:"Needs pre-snapshot source file; no invented breakdown"},
+ {id:"G71-05",ar:"بيانات Brent الوصفية (n/الأفق) ناقصة",en:"Brent descriptive metadata (n/horizon) incomplete",status:"blocked_source",next_ar:"يحتاج سجل التجربة الأصلي؛ الرقم موسوم وصفيًا فقط",next_en:"Needs original experiment record; figure labelled descriptive only"},
+ {id:"G71-06",ar:"لا سلسلة نقدية مصرية مرخصة (تغطية 0)",en:"No licensed Egyptian monetary series (coverage 0)",status:"blocked_licence",next_ar:"يحتاج مصدرًا مرخصًا (بنك مركزي/رسمي)؛ الفجوة معلنة لا مملوءة",next_en:"Needs a licensed official source; gap declared, not filled"},
+ {id:"G71-07",ar:"6 سلاسل محجوبة الترخيص بلا قيم",en:"6 licence-blocked series without values",status:"blocked_licence",next_ar:"تُنشر فقط بعد ترخيص موثق لكل سلسلة",next_en:"Publish only after documented per-series licence"},
+ {id:"G71-08",ar:"منتج التحديث المجدول غير مفعّل في المستودع المنشور",en:"Scheduled-update producer not enabled in published repo",status:"blocked_permission",next_ar:"يحتاج تفعيل workflow بصلاحية مالك المستودع؛ لا تحديث حي مدّعى",next_en:"Needs repo-owner workflow enablement; no live update claimed"},
+ {id:"G71-09",ar:"لا تحقق على جهاز/متصفح فعلي ولا قارئ شاشة ولا Office/Power BI فعلي",en:"No real device/browser, screen reader, or Office/Power BI check",status:"blocked_device",next_ar:"يحتاج تجربة بشرية على أجهزة حقيقية؛ DOM stub لا يكفي",next_en:"Needs human testing on real devices; DOM stub is not enough"},
+ {id:"G71-10",ar:"صفر توقعات معتمدة — التفوق على آخر قيمة غير مثبت",en:"Zero approved forecasts — superiority over last-value unproven",status:"frozen_research",next_ar:"يبقى مجمدًا حتى مصدر معلومات مختلف وفرضية مسجلة مسبقًا",next_en:"Stays frozen pending a different information source and preregistered hypothesis"}];
 EC.icsEscape=s=>String(s??"").replace(/\\/g,"\\\\").replace(/\r\n|\r|\n/g,"\\n").replace(/;/g,"\\;").replace(/,/g,"\\,");
 EC.mdEscape=s=>String(s??"").replace(/([\\`*_{}[\]()#+!|<>])/g,"\\$1").replace(/\r?\n/g," ");
 EC.validDate=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||""));if(!m)return false;
@@ -764,12 +806,12 @@ const NAV=[["home","الرئيسية","Home"],["ops","الوضع دلوقتي","
 ["calendar","المواعيد الجاية","Coming dates"],["time","شوف الماضي","Look back"],["assistant","اسأل المساعد","Ask the assistant"],
 ["trust","الثقة والمصادر","Trust & sources"],["updates","حدّث واستورد","Update & import"],
 ["reports","نزّل تقرير","Download a report"],["tools","أدوات إضافية","More tools"],
-["method","الطريقة والحدود","Method & limits"]];
+["method","الطريقة والحدود","Method & limits"],["gaps71","سجل الفجوات","Gap ledger"]];
 /* تقسيم التنقل لمجموعات مفهومة بدل قائمة مسطحة من 20 بندًا */
 const NAVGROUPS=[["نظرة عامة","Overview",["home","ops","sections"]],
 ["البيانات والتحليل","Data & analysis",["explorer","compare","energy","liquidity","forecast"]],
 ["السيناريو والقرار","Scenario & decision",["whatif","chain","decision","alerts","calendar","time"]],
-["الثقة والمخرجات","Trust & outputs",["assistant","trust","updates","reports","tools","method"]]];
+["الثقة والمخرجات","Trust & outputs",["assistant","trust","updates","reports","tools","method","gaps71"]]];
 function download(name,content,type="text/plain"){const b=new Blob([content],{type});const a=document.createElement("a");
  a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 function lineChart(pts,w=760,h=270){if(pts.length<2)return`<p class=muted>${T("بيانات غير كافية للرسم","Insufficient data to chart")}</p>`;
@@ -1325,6 +1367,21 @@ function runTool(id){const a=D.additions.find(x=>x.id===id);lastToolId=id;let ou
  <p>${esc(T(a.rationale_ar,a.rationale_en||a.rationale_ar))}${lang==="en"&&!a.rationale_en?' <span class=tag>Arabic source</span>':""}</p><p class=muted>${T("الحالة","Status")}: ${esc(T(a.status_ar,a.status_en||a.status_ar))}${lang==="en"&&!a.status_en?' <span class=tag>Arabic source</span>':""} | ${esc(a.layer)} | ${esc(a.classification)}</p>${out}</div>`;
  const reduced=typeof matchMedia!=="undefined"&&matchMedia("(prefers-reduced-motion: reduce)").matches;
  $("#toolDetail").scrollIntoView({behavior:reduced?"auto":"smooth"});}
+VIEWS.gaps71=()=>{const g=EC.gapLedger71();
+ const st={closed:[T("أُغلق","Closed"),"okn"],blocked_source:[T("محجوب بمصدر","Blocked: source"),"warnn"],
+  blocked_licence:[T("محجوب بترخيص","Blocked: licence"),"warnn"],
+  blocked_permission:[T("محجوب بصلاحية","Blocked: permission"),"warnn"],
+  blocked_device:[T("محجوب بجهاز فعلي","Blocked: real device"),"warnn"],
+  frozen_research:[T("مجمد بحثيًا","Frozen research"),""]};
+ const closed=g.filter(x=>x.status==="closed").length;
+ return `<h2>${T("سجل الفجوات المثبتة — V71","Proven gap ledger — V71")}</h2>
+ <div class=card><p>${T("تطوير V71 مبني على فجوات مثبتة من تدقيق V70.1 وإعادة 01–37 وV70.5، لا على وعود. أُغلق برمجيًا","V71 development is based on proven gaps from the V70.1 audit, the 01–37 redo and V70.5 — not promises. Closed in code")}: <b>${closed}/${g.length}</b>. ${T("الباقي محجوب بمصدر أو ترخيص أو صلاحية أو جهاز فعلي، ومعلن هنا بدل إخفائه. صفر توقعات معتمدة، الافتراضي موسوم، لا اعتماد حكومي/تشغيلي.","The rest is blocked by source, licence, permission or a real device, and is declared here instead of hidden. Zero approved forecasts, hypothetical labelled, no government/operational approval.")}</p>
+ <div class=tblwrap><table><caption class=sr-only>${T("سجل الفجوات","Gap ledger")}</caption>
+ <tr><th scope=col>ID</th><th scope=col>${T("الفجوة","Gap")}</th><th scope=col>${T("الحالة","Status")}</th><th scope=col>${T("الخطوة التالية","Next step")}</th></tr>
+ ${g.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(T(x.ar,x.en))}</td>
+ <td><span class="notice ${st[x.status][1]}">${st[x.status][0]}</span></td>
+ <td>${esc(T(x.next_ar,x.next_en))}</td></tr>`).join("")}
+ </table></div></div>`;};
 VIEWS.method=()=>`<h2>${T("المنهجية والحدود وفهرس الوظائف","Methodology, Limits & Index")}</h2><div class=card>
  <h3>${T("الطبقات السبع","Seven layers")}</h3><ol>
  ${[[T("المعادلات والقيود والموازين","Equations, constraints, balances")],
@@ -3139,7 +3196,7 @@ async function unzipTexts(buf){const dv=new DataView(buf),out={};
   const name=dec.decode(new Uint8Array(buf,off+46,nlen));
   if(usize>20*1024*1024||(total+=usize)>40*1024*1024)
    throw new Error("xlsx decompressed size cap exceeded");
-  if(/^(xl\/worksheets\/sheet\d+\.xml|xl\/sharedStrings\.xml)$/.test(name)){
+  if(/^(xl\/worksheets\/sheet\d+\.xml|xl\/sharedStrings\.xml|xl\/workbook\.xml|xl\/_rels\/workbook\.xml\.rels)$/.test(name)){
    const lnlen=dv.getUint16(lho+26,true),lelen=dv.getUint16(lho+28,true);
    const data=new Uint8Array(buf,lho+30+lnlen+lelen,csize);
    if(method===0)out[name]=dec.decode(data);
@@ -3158,32 +3215,41 @@ async function xlsxToCSV(buf){const files=await unzipTexts(buf);
  for(const m of ss.matchAll(/<si>([\s\S]*?)<\/si>/g)){
   if(shared.length>100000)throw new Error("too many shared strings");
   shared.push(_xmlEnt([...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x=>x[1]).join("")));}
- const sheetName=Object.keys(files).find(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k));
- if(!sheetName)throw new Error("no sheet");
- const xml=files[sheetName],rows=[];
- for(const rm of xml.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)){const cells={};
-  if(rows.length>20000)throw new Error("xlsx row cap 20000");
-  for(const cm of rm[1].matchAll(/<c r="([A-Z]+)\d+"([^>]*)>([\s\S]*?)<\/c>/g)){
-   const col=cm[1],attrs=cm[2],inner=cm[3];
-   if(col.length>3)throw new Error("xlsx column cap exceeded");
-   let v=(/<v>([\s\S]*?)<\/v>/.exec(inner)||[])[1]||"";
-   if(/t="s"/.test(attrs))v=shared[Number(v)]??"";
-   else if(/t="inlineStr"/.test(attrs))
-    v=[...inner.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x=>x[1]).join("");
-   cells[col]=_xmlEnt(String(v));}
-  const idx=c=>{let n=0;for(const ch of c)n=n*26+(ch.charCodeAt(0)-64);return n-1};
-  const cols=Object.keys(cells);if(cols.length){const w=Math.max(...cols.map(idx))+1;
-   if(w>64)throw new Error("xlsx column cap 64");
-   const row=Array(w).fill("");cols.forEach(c=>row[idx(c)]=cells[c]);rows.push(row);}}
- if(rows.length<2)throw new Error("empty xlsx");
- const head=rows[0].map(x=>String(x).trim());
- const pi=head.indexOf("period_start");
- const body=rows.slice(1).map(r=>{const c=[...r];while(c.length<head.length)c.push("");
-  if(pi>=0&&/^\d+(\.\d+)?$/.test(String(c[pi]).trim())&&Number(c[pi])>20000){
-   const d=new Date(Date.UTC(1899,11,30)+Number(c[pi])*86400000);
-   c[pi]=d.toISOString().slice(0,10);}
-  return c.map(x=>EC.csvCell(x)).join(",")});
- return head.map(x=>EC.csvCell(x)).join(",")+"\n"+body.join("\n");}
+ /* V71: ترتيب وأسماء الأوراق من workbook.xml + rels، وكل الأوراق تُستورد */
+ const rels={};for(const m of (files["xl/_rels/workbook.xml.rels"]||"")
+   .matchAll(/<Relationship[^>]*Id="([^"]+)"[^>]*Target="([^"]+)"/g))
+  rels[m[1]]=m[2].replace(/^\//,"").replace(/^xl\//,"");
+ let sheetList=[];
+ for(const m of (files["xl/workbook.xml"]||"")
+   .matchAll(/<sheet[^>]*name="([^"]*)"[^>]*r:id="([^"]+)"/g)){
+  const target=rels[m[2]];if(target)sheetList.push({name:_xmlEnt(m[1]),
+   file:"xl/"+target.replace(/^worksheets\//,"worksheets/")});}
+ if(!sheetList.length)sheetList=Object.keys(files)
+  .filter(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort()
+  .map((k,i)=>({name:"sheet"+(i+1),file:k}));
+ if(sheetList.length>50)throw new Error("xlsx sheet cap 50");
+ const parseSheet=xml=>{const rows=[];
+  for(const rm of xml.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)){const cells={};
+   if(rows.length>20000)throw new Error("xlsx row cap 20000");
+   for(const cm of rm[1].matchAll(/<c r="([A-Z]+)\d+"([^>]*)>([\s\S]*?)<\/c>/g)){
+    const col=cm[1],attrs=cm[2],inner=cm[3];
+    if(col.length>3)throw new Error("xlsx column cap exceeded");
+    let v=(/<v>([\s\S]*?)<\/v>/.exec(inner)||[])[1]||"";
+    if(/t="s"/.test(attrs))v=shared[Number(v)]??"";
+    else if(/t="inlineStr"/.test(attrs))
+     v=[...inner.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x=>x[1]).join("");
+    cells[col]=_xmlEnt(String(v));}
+   const idx=c=>{let n=0;for(const ch of c)n=n*26+(ch.charCodeAt(0)-64);return n-1};
+   const cols=Object.keys(cells);if(cols.length){const w=Math.max(...cols.map(idx))+1;
+    if(w>64)throw new Error("xlsx column cap 64");
+    const row=Array(w).fill("");cols.forEach(c=>row[idx(c)]=cells[c]);rows.push(row);}}
+  return rows;};
+ const sheets=sheetList.filter(s=>files[s.file])
+  .map(s=>({name:s.name,rows:parseSheet(files[s.file])}));
+ if(!sheets.length)throw new Error("no sheet");
+ const merged=EC.mergeSheetRows(sheets);
+ if(typeof window!=="undefined")window.__lastXlsxSheets=merged.sheets;
+ return merged.csv;}
 const _origUpdates=VIEWS.updates;
 VIEWS.updates=()=>_origUpdates().replace('accept=".csv,.json,.txt"','accept=".csv,.json,.txt,.xlsx"')
  +`<div class="card"><h3>${T("آخر تحديث فعلي لكل مؤشر (إتاحة)","Last actual update per indicator")}</h3>

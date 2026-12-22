@@ -543,5 +543,9 @@ function makeWorld(storage, opts) { opts = opts || {};
   ok(w20.pool().includes("النتيجة فورًا:"), "V70.4 whatif: instant result headline rendered");
   ok(SRC.includes("الوضع المبسّط: 8 شاشات أساسية فقط") && SRC.includes('"home","ops","sections","whatif","decision","reports","trust","method"'),
     "V70.4 simple mode: 8 core screens note in sidebar");
+  const w21 = makeWorld({}); await w21.start(); w21.go("gaps71");
+  ok(w21.main().includes("سجل الفجوات المثبتة") && w21.main().includes("G71-10") &&
+     w21.main().includes("3/10") && !w21.main().includes("NaN"),
+    "V71 gap ledger screen renders 3/10 closed, no NaN");
   console.log("\nDOM SMOKE TOTAL " + n + " passed");
 })().catch(e => { console.error("DOM SMOKE FAILED:", e.message); process.exit(1); });

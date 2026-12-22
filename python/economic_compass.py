@@ -53,6 +53,11 @@ def whatif(oil_shock=20.0, gas_shock=40.0, fx_shock=10.0, fin=2.0, fin_month=5):
     for _v in (oil_shock, gas_shock, fx_shock, fin, fin_month):
         if isinstance(_v, bool) or not isinstance(_v, (int, float)) or not math.isfinite(_v):
             raise TypeError("whatif inputs must be finite numbers")
+    # V71 parity with JS EC.whatif: unified clamping at boundaries
+    if oil_shock <= -100 or gas_shock <= -100 or fx_shock <= -100:
+        raise ValueError("whatif: shocks must be > -100%")
+    fin = max(0.0, float(fin))
+    fin_month = min(6, max(1, round(fin_month)))
     oil = decompose(30,75,50,30,75*(1+oil_shock/100),50*(1+fx_shock/100))
     gas = decompose(21,10,50,21,10*(1+gas_shock/100),50*(1+fx_shock/100))
     bill_usd = (30*75*(1+oil_shock/100) + 21*10*(1+gas_shock/100)) / 1000
@@ -367,8 +372,19 @@ def nowcast(points, as_of=None):
     changes = [b-a for a, b in zip(vals, vals[1:])]
     drift = _median(changes[-12:])
     estimate = vals[-1] + drift
-    errs = [abs(vals[i-1] + _median(changes[max(0, i-13):i-1][-12:]) - vals[i])
-            for i in range(13, len(vals))]
+    # V71: vintage-correct backtest — at each origin, rebuild the series
+    # from revisions available by that origin's availability date only;
+    # using final revised values would leak later revisions into history.
+    errs = []
+    for i in range(13, len(pts)):
+        origin_avail = pts[i-1][2]
+        known = _clean_points(points, require_avail=True, as_of=origin_avail)
+        known = [p for p in known if p[0] <= pts[i-1][0]]
+        if len(known) < 13:
+            continue
+        kv = [p[1] for p in known]
+        kch = [b-a for a, b in zip(kv, kv[1:])]
+        errs.append(abs(kv[-1] + _median(kch[-12:]) - vals[i]))
     half = _quantile(errs, 0.8) if errs else None
     gaps = [(datetime.date.fromisoformat(b[0])
              - datetime.date.fromisoformat(a[0])).days
@@ -3477,3 +3493,19 @@ if __name__ == "__main__":
     main()
 
 
+
+
+def gap_ledger_v71():
+    """V71 proven-gap ledger (mirror of JS EC.gapLedger71 statuses)."""
+    return [
+        dict(id="G71-01", status="closed"),
+        dict(id="G71-02", status="closed"),
+        dict(id="G71-03", status="closed"),
+        dict(id="G71-04", status="blocked_source"),
+        dict(id="G71-05", status="blocked_source"),
+        dict(id="G71-06", status="blocked_licence"),
+        dict(id="G71-07", status="blocked_licence"),
+        dict(id="G71-08", status="blocked_permission"),
+        dict(id="G71-09", status="blocked_device"),
+        dict(id="G71-10", status="frozen_research"),
+    ]
