@@ -668,7 +668,10 @@ EC.chartSVG=(ch,lang)=>{const L=(a,e)=>lang==="ar"?a:e,esc=EC.esc;
  const AXIS='style="stroke:#5A6B80;stroke-width:2;stroke-dasharray:none;opacity:1"';
  const TXT='style="fill:currentColor;font-size:15px"';
  const TT='style="fill:currentColor;font-size:17px;font-weight:800"';
- const W=680,H=348,pad={l:76,r:20,t:34,b:56};
+ const W=680,pad={l:76,r:20,t:34,b:ch.kind==="grouped"?84:56};
+ const H=ch.kind==="bars"?ch.items.length*36+120
+  :ch.kind==="multiples"?ch.series.length*120+90
+  :ch.kind==="grouped"?400:348;
  const dec=v=>Math.abs(v)>=100?0:Math.abs(v)>=10?1:2;
  const tick=v=>EC.fmt(v,dec(v));
  const short=d=>String(d||"").slice(0,7);
@@ -687,7 +690,7 @@ EC.chartSVG=(ch,lang)=>{const L=(a,e)=>lang==="ar"?a:e,esc=EC.esc;
   (x0?`<text class=tick ${TXT} x=${pad.l} y=${H-32}>${esc(short(x0))}</text>`+
    (xmid?`<text class=tick ${TXT} x=${(pad.l+W-pad.r)/2} y=${H-32} text-anchor=middle>${esc(xmid)}</text>`:"")+
    `<text class=tick ${TXT} x=${W-pad.r} y=${H-32} text-anchor=end>${esc(short(x1))}</text>`:"")+
-  `<text class=axis-title ${TT} x=${(pad.l+W-pad.r)/2} y=${H-8} text-anchor=middle>${esc(xtitle||L("التاريخ","Date"))}</text>`+
+  (xtitle===null?"":`<text class=axis-title ${TT} x=${(pad.l+W-pad.r)/2} y=${H-8} text-anchor=middle>${esc(xtitle||L("التاريخ","Date"))}</text>`)+
   inner+"</svg>"};
  const T0=d=>{const t=Date.parse(d+"T00:00:00Z");return isFinite(t)?t:0};
  const dateX=series=>{const ts=series.flatMap(x=>x.pts.map(p=>T0(p[0])));
@@ -759,9 +762,9 @@ EC.chartSVG=(ch,lang)=>{const L=(a,e)=>lang==="ar"?a:e,esc=EC.esc;
      `<text class=cat-label ${TXT} x=${x+bw/2} y=${H-pad.b+16} text-anchor=middle>${esc(L(v.label_ar||v.label,v.label_en||v.label))}</text>`;
     return `<rect class=chart-col x=${x} y=${Y(v.value)} width=${bw-5} height=${H-pad.b-Y(v.value)} rx=3 fill="${EC.chartVar(v.color)}" style="fill:${EC.chartVar(v.color)};${FADE}"/>`+
      `<text class=val-label ${TT} x=${x+(bw-5)/2} y=${Y(v.value)-6} text-anchor=middle>${EC.fmt(v.value,v.value<20?2:0)}</text>`+
-     `<text class=cat-label x=${x+(bw-5)/2} y=${H-pad.b+16} text-anchor=middle>${esc(L(v.label_ar||v.label,v.label_en||v.label))}</text>`;}).join("")+
-    `<text class=group-label ${TT} x=${pad.l+gi*gw+gw/2} y=${H-18} text-anchor=middle>${esc(L(g.label_ar,g.label_en))}</text>`;}).join("");
-  return frame(inner,0,mx,"","","");}
+     `<text class=cat-label x=${x+(bw-5)/2} y=${H-pad.b+18+(vi%2)*20} text-anchor=middle>${esc(L(v.label_ar||v.label,v.label_en||v.label))}</text>`;}).join("")+
+    `<text class=group-label ${TT} x=${pad.l+gi*gw+gw/2} y=${H-12} text-anchor=middle>${esc(L(g.label_ar,g.label_en))}</text>`;}).join("");
+  return frame(inner,0,mx,"","",null);}
  if(ch.kind==="waterfall"){let cum=0;const steps=ch.items.map(it=>{
    if(it.kind==="start"){cum=it.value;return{...it,from:0,to:it.value}}
    if(it.kind==="total")return{...it,from:0,to:it.value};
@@ -809,33 +812,48 @@ EC.sparkCanvas=pts=>{const v=(pts||[]).slice(-24).map(p=>p[1]).filter(isFinite);
 EC.drawChartSpec=(ctx,W,H,spec,progress,dark)=>{
  const ch=spec.ch,lang=spec.lang||"ar",L=(a,e)=>lang==="ar"?a:e;
  const ink=dark?"#F4F6F8":"#102840",grid="#B9C6D6",axis="#5A6B80";
- const pad={l:76,r:20,t:34,b:56},pw=W-pad.l-pad.r,ph=H-pad.t-pad.b;
+ /* V71.8 mobile: fonts/pads adapt to width; height grows (drawCharts)
+    so rows/labels never stack on each other (Mohamed's screenshots). */
+ const mob=W<520;
+ const FS=mob?{tick:12,title:13,val:13,cat:12}:{tick:15,title:17,val:17,cat:15};
+ const pad={l:mob?54:76,r:mob?12:20,t:mob?44:46,b:mob?54:56};
+ if(ch.kind==="grouped")pad.b=mob?92:74;
+ if(ch.kind==="bars")pad.b=mob?64:56;
+ if(ch.kind==="waterfall")pad.b=mob?72:56;
+ const pw=W-pad.l-pad.r,ph=H-pad.t-pad.b;
  const dec=v=>Math.abs(v)>=100?0:Math.abs(v)>=10?1:2;
  const tick=v=>EC.fmt(v,dec(v)),short=d=>String(d||"").slice(0,7);
  const T0=d=>{const t=Date.parse(d+"T00:00:00Z");return isFinite(t)?t:0};
  ctx.clearRect(0,0,W,H);ctx.direction="ltr";ctx.textBaseline="alphabetic";
  const font=(s,w)=>{ctx.font=(w||600)+" "+s+"px 'IBM Plex Sans Arabic',Inter,Tahoma,sans-serif"};
- const text=(t,x,y,align,size,weight,color)=>{font(size||15,weight);ctx.fillStyle=color||ink;
+ const text=(t,x,y,align,size,weight,color)=>{font(size||FS.tick,weight);ctx.fillStyle=color||ink;
   ctx.textAlign=align||"left";ctx.fillText(String(t),x,y);ctx.textAlign="left"};
+ const measure=(t,size,weight)=>{font(size||FS.tick,weight);
+  return ctx.measureText?ctx.measureText(String(t)).width:String(t).length*(size||FS.tick)*0.62};
+ const fit=(t,maxW,size,weight)=>{t=String(t);
+  if(measure(t,size,weight)<=maxW)return t;
+  while(t.length>1&&measure(t+"…",size,weight)>maxW)t=t.slice(0,-1);
+  return t+"…"};
  const clipPlot=()=>{ctx.save();ctx.beginPath();
   ctx.rect(pad.l,0,Math.max(0,pw*progress),H);ctx.clip()};
  const yGrid=(mn,mx)=>{const rg=(mx-mn)||1;
   for(let i=0;i<=4;i++){const f=i/4,v=mn+f*rg,y=H-pad.b-f*ph;
    ctx.strokeStyle=grid;ctx.lineWidth=1.2;ctx.setLineDash([]);
    ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();
-   text(tick(v),pad.l-8,y+4,"right",15,600)}};
+   text(tick(v),pad.l-6,y+4,"right",FS.tick,600)}};
  const frame=(mn,mx,x0,x1,xtitle)=>{
-  text(L("الوحدة: ","Unit: ")+(ch.unit||""),pad.l,18,"left",17,800,dark?"#35B5A5":"#00796B");
+  text(fit(L("الوحدة: ","Unit: ")+(ch.unit||""),W-pad.l-pad.r,FS.title,800),
+   pad.l,18,"left",FS.title,800,dark?"#35B5A5":"#00796B");
   if(mx!=null)yGrid(mn,mx);
   ctx.strokeStyle=axis;ctx.lineWidth=2;ctx.setLineDash([]);
   ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,H-pad.b);
   ctx.lineTo(W-pad.r,H-pad.b);ctx.stroke();
-  if(x0){text(short(x0),pad.l,H-32,"left",15,600);
-   const xm=short(new Date((Date.parse(x0)+Date.parse(x1))/2).toISOString());
-   text(xm,(pad.l+W-pad.r)/2,H-32,"center",15,600);
-   text(short(x1),W-pad.r,H-32,"right",15,600)}
-  text(xtitle||L("التاريخ","Date"),(pad.l+W-pad.r)/2,H-8,"center",17,800,
-   dark?"#35B5A5":"#00796B")};
+  if(x0){text(short(x0),pad.l,H-32,"left",FS.tick,600);
+   if(!mob){const xm=short(new Date((Date.parse(x0)+Date.parse(x1))/2).toISOString());
+    text(xm,(pad.l+W-pad.r)/2,H-32,"center",FS.tick,600)}
+   text(short(x1),W-pad.r,H-32,"right",FS.tick,600)}
+  if(xtitle!==null)text(fit(xtitle||L("التاريخ","Date"),W-16,FS.title,800),
+   W/2,H-8,"center",FS.title,800,dark?"#35B5A5":"#00796B")};
  const dateX=series=>{const ts=series.flatMap(x=>x.pts.map(p=>T0(p[0])));
   const lo=Math.min(...ts),hi=Math.max(...ts),rg=(hi-lo)||1;
   return d=>pad.l+((T0(d)-lo)/rg)*pw};
@@ -863,7 +881,7 @@ EC.drawChartSpec=(ctx,W,H,spec,progress,dark)=>{
   dot(xy[0][0],xy[0][1],"#0E9A8B",4);
   dot(xy[xy.length-1][0],xy[xy.length-1][1],"#2F6FBE",6);
   text(L("آخر قيمة ","Last ")+EC.fmt(pts[pts.length-1][1],2),
-   xy[xy.length-1][0]-6,Math.max(18,xy[xy.length-1][1]-10),"right",17,800);
+   W-pad.r,Math.max(18,xy[xy.length-1][1]-10),"right",FS.val,800);
   return}
  if(ch.kind==="multiples"){frame(null,null,"","",
    L("كل لوحة بمقياسها ووحدتها","Each panel has its own scale and unit"));
@@ -874,14 +892,15 @@ EC.drawChartSpec=(ctx,W,H,spec,progress,dark)=>{
    const xy=pts.map(p=>[X(p[0]),y1-((p[1]-mn)/rg)*(y1-y0-22)]);
    ctx.fillStyle=dark?"rgba(127,140,160,.14)":"rgba(127,140,160,.08)";
    ctx.strokeStyle=grid;ctx.lineWidth=1;
-   ctx.beginPath();ctx.rect(pad.l-58,y0-4,W-pad.l+58-pad.r,phh-6);ctx.fill();ctx.stroke();
+   ctx.beginPath();ctx.rect(10,y0-4,W-20,phh-6);ctx.fill();ctx.stroke();
    clipPlot();line(xy,EC.CHART_HEX[si%8]);ctx.restore();
    dot(xy[xy.length-1][0],xy[xy.length-1][1],EC.CHART_HEX[si%8]);
    const lab=L(s.label_ar,s.label_en),last=s.pts[s.pts.length-1];
-   text((lab.length>34?lab.slice(0,34)+"…":lab)+" ("+s.unit+")",pad.l-50,y0+13,"left",17,800);
-   text(L("الأدنى ","Min ")+tick(mn)+" | "+L("الأعلى ","Max ")+tick(mx)+" | "+
-    short(s.pts[0][0])+" – "+short(last[0]),pad.l-50,y1+17,"left",15,600);
-   text(L("آخر قيمة ","Last ")+tick(last[1]),W-pad.r-4,y0+13,"right",17,800)});
+   text(fit(lab+" ("+s.unit+")",W-36,FS.title,800),18,y0+14,"left",FS.title,800);
+   text(fit(L("الأدنى ","Min ")+tick(mn)+" | "+L("الأعلى ","Max ")+tick(mx)+" | "+
+    L("آخر قيمة ","Last ")+tick(last[1])+" | "+
+    short(s.pts[0][0])+" – "+short(last[0]),W-36,FS.tick,600),
+    18,y1+17,"left",FS.tick,600)});
   return}
  if(ch.kind==="lines"){const all=ch.series.flatMap(s=>s.pts.map(p=>p[1]));
   if(!all.length){text(L("لا بيانات للرسم","No data to chart"),pad.l,60);return}
@@ -893,7 +912,7 @@ EC.drawChartSpec=(ctx,W,H,spec,progress,dark)=>{
   frame(mn,mx,dates[0],dates[dates.length-1]);
   if(mn<0&&mx>0){ctx.strokeStyle=axis;ctx.lineWidth=2;
    ctx.beginPath();ctx.moveTo(pad.l,Y(0));ctx.lineTo(W-pad.r,Y(0));ctx.stroke();
-   text("0",W-pad.r-4,Y(0)-5,"right",15,600)}
+   text("0",W-pad.r-4,Y(0)-5,"right",FS.tick,600)}
   clipPlot();
   ch.series.forEach((s,si)=>{const xy=_down(s.pts).map(p=>[X(p[0]),Y(p[1])]);
    line(xy,EC.CHART_HEX[si%8])});
@@ -901,11 +920,14 @@ EC.drawChartSpec=(ctx,W,H,spec,progress,dark)=>{
   const ends=ch.series.map((s,si)=>({si,y:Y(s.pts[s.pts.length-1][1]),
    v:s.pts[s.pts.length-1][1],
    x:X(s.pts[s.pts.length-1][0])})).sort((a,b)=>a.y-b.y);
-  for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<19)ends[i].y=ends[i-1].y+19;
+  const gap=FS.val+7;
+  for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<gap)ends[i].y=ends[i-1].y+gap;
+  for(let i=ends.length-1;i>=0;i--){const cap=H-pad.b-6-(ends.length-1-i)*gap;
+   if(ends[i].y>cap)ends[i].y=cap}
   ends.forEach(e=>{dot(e.x,Math.min(H-pad.b-4,Math.max(pad.t+12,e.y)),
     EC.CHART_HEX[e.si%8]);
    text(tick(e.v),W-pad.r-8,Math.min(H-pad.b-4,Math.max(pad.t+12,e.y-7)),
-    "right",17,800)});
+    "right",FS.val,800)});
   return}
  if(ch.kind==="stacked"){const n=ch.series[0]?.pts.length||0;
   const totals=Array.from({length:n},(_,i)=>ch.series.reduce((a,s)=>a+(s.pts[i]?.[1]||0),0));
@@ -923,8 +945,8 @@ EC.drawChartSpec=(ctx,W,H,spec,progress,dark)=>{
    ctx.globalAlpha=1;ctx.strokeStyle=EC.CHART_HEX[si%8];ctx.lineWidth=2;ctx.stroke();
    lower=upper});
   ctx.restore();
-  text(L("الإجمالي الأخير ","Latest total ")+tick(totals[n-1]),
-   W-pad.r-8,Y(totals[n-1])-8,"right",17,800);
+  text(fit(L("الإجمالي الأخير ","Latest total ")+tick(totals[n-1]),pw,FS.val,800),
+   W-pad.r,Y(totals[n-1])-8,"right",FS.val,800);
   return}
  if(ch.kind==="bars"){const items=ch.items,mx=Math.max(...items.map(i=>i.value),1);
   frame(null,null,"","",L("عدد السلاسل المرخصة لكل قسم","Licensed series per section"));
@@ -932,36 +954,40 @@ EC.drawChartSpec=(ctx,W,H,spec,progress,dark)=>{
   for(let i=0;i<=4;i++){const f=i/4,x=pad.l+f*xw;
    ctx.strokeStyle=grid;ctx.lineWidth=1.2;ctx.beginPath();
    ctx.moveTo(x,pad.t);ctx.lineTo(x,H-pad.b);ctx.stroke();
-   text(tick(f*mx),x,H-32,"center",15,600)}
+   text(tick(f*mx),x,H-32,"center",FS.tick,600)}
   clipPlot();
   items.forEach((it,i)=>{const y=pad.t+i*bh,w=xw*(it.value/mx);
    ctx.fillStyle=EC.chartVar(it.color);
    ctx.fillRect(pad.l,y+16,Math.max(0,w),Math.max(5,bh-20))});
   ctx.restore();
   items.forEach((it,i)=>{const y=pad.t+i*bh,w=xw*(it.value/mx);
-   text(L(it.label_ar,it.label_en).slice(0,34),pad.l,y+12,"left",15,700);
-   text(EC.fmt(it.value,0),pad.l+Math.max(0,w)+7,
-    y+16+Math.max(5,bh-20)/2+4,"left",17,800)});
+   text(fit(L(it.label_ar,it.label_en),W-24,FS.cat,700),12,y+13,"left",FS.cat,700);
+   const vx=Math.min(pad.l+Math.max(0,w)+7,W-pad.r-18);
+   text(EC.fmt(it.value,0),vx,y+16+Math.max(5,bh-20)/2+4,"left",FS.val,800)});
   return}
  if(ch.kind==="grouped"){const vals=ch.groups.flatMap(g=>g.values.map(v=>v.value))
    .filter(v=>v!=null);
   const mx=Math.max(...vals,1),Y=v=>H-pad.b-(v/mx)*ph;
-  frame(0,mx,"","","");
+  frame(0,mx,"","",null);
   const gw=pw/ch.groups.length;clipPlot();
-  ch.groups.forEach((g,gi)=>{const bw=Math.min(52,(gw-34)/g.values.length);
+  ch.groups.forEach((g,gi)=>{const bw=Math.min(52,(gw-(mob?12:34))/g.values.length);
    ctx.strokeStyle=grid;ctx.lineWidth=1.2;ctx.beginPath();
    ctx.moveTo(pad.l+gi*gw,pad.t);ctx.lineTo(pad.l+gi*gw,H-pad.b);ctx.stroke();
    g.values.forEach((v,vi)=>{if(v.value==null)return;
-    const x=pad.l+gi*gw+17+vi*bw;
+    const x=pad.l+gi*gw+(mob?6:17)+vi*bw;
     ctx.fillStyle=EC.chartVar(v.color);
     ctx.fillRect(x,Y(v.value),bw-5,H-pad.b-Y(v.value))})});
   ctx.restore();
-  ch.groups.forEach((g,gi)=>{const bw=Math.min(52,(gw-34)/g.values.length);
-   g.values.forEach((v,vi)=>{const x=pad.l+gi*gw+17+vi*bw;
-    if(v.value==null){text(L("لم يُشغّل","not run"),x+bw/2,H-pad.b-8,"center",15,600)}
-    else text(EC.fmt(v.value,v.value<20?2:0),x+(bw-5)/2,Y(v.value)-6,"center",17,800);
-    text(L(v.label_ar||v.label,v.label_en||v.label),x+(bw-5)/2,H-pad.b+16,"center",15,700)});
-   text(L(g.label_ar,g.label_en),pad.l+gi*gw+gw/2,H-18,"center",17,800)});
+  ch.groups.forEach((g,gi)=>{const bw=Math.min(52,(gw-(mob?12:34))/g.values.length);
+   g.values.forEach((v,vi)=>{const x=pad.l+gi*gw+(mob?6:17)+vi*bw;
+    if(v.value==null){text(fit(L("لم يُشغّل","not run"),bw+26,FS.tick,600),
+      x+bw/2,H-pad.b-8-(mob?(vi%2)*14:0),"center",FS.tick,600)}
+    else text(EC.fmt(v.value,v.value<20?2:0),x+(bw-5)/2,Y(v.value)-6-(mob?(vi%2)*14:0),"center",mob?11:FS.val,800);
+    /* stagger category labels on two rows: neighbours never collide */
+    text(fit(L(v.label_ar||v.label,v.label_en||v.label),bw*2+18,FS.cat,700),
+     x+(bw-5)/2,H-pad.b+16+(vi%2)*(FS.cat+5),"center",FS.cat,700)});
+   text(fit(L(g.label_ar,g.label_en),gw-6,FS.title,800),
+    pad.l+gi*gw+gw/2,H-10,"center",FS.title,800)});
   return}
  if(ch.kind==="waterfall"){let cum=0;const steps=ch.items.map(it=>{
    if(it.kind==="start"){cum=it.value;return{...it,from:0,to:it.value}}
@@ -982,8 +1008,9 @@ EC.drawChartSpec=(ctx,W,H,spec,progress,dark)=>{
   ctx.restore();
   steps.forEach((s,i)=>{const x=pad.l+i*bw+20,w=bw-40;
    text(EC.fmt(s.kind==="delta"?s.value:s.to),x+w/2,
-    Y(Math.max(s.from,s.to))-8,"center",17,800);
-   text(L(s.label_ar,s.label_en).slice(0,16),x+w/2,H-pad.b+19,"center",15,700)});
+    Y(Math.max(s.from,s.to))-8,"center",FS.val,800);
+   text(fit(L(s.label_ar,s.label_en),bw+30,FS.cat,700),x+w/2,
+    H-pad.b+17+(i%2)*(FS.cat+5),"center",FS.cat,700)});
   return}
 };
 const PERSONAS=EC.PERSONAS=[["citizen","مواطن","Citizen","ops",
@@ -1062,8 +1089,16 @@ function drawCharts(root){if(typeof document==="undefined")return;
   const spec=EC._chartSpecs[cv.dataset.cid];if(!spec||cv._ecDrawn===spec)return;
   cv._ecDrawn=spec;
   const cssW=cv.clientWidth||cv.parentElement?.clientWidth||680;
-  const W=Math.max(300,Math.min(900,cssW));
-  const H=Math.round(W*(spec.ch.kind==="single"?300/760:348/680));
+  const W=Math.max(280,Math.min(900,cssW));
+  /* V71.8: narrow screens get a taller chart, not a squashed one */
+  const k=spec.ch.kind;
+  let H=Math.round(W*(k==="single"?300/760:348/680));
+  if(W<520){
+   if(k==="bars")H=spec.ch.items.length*46+110;
+   else if(k==="multiples")H=spec.ch.series.length*132+80;
+   else if(k==="grouped")H=400;
+   else if(k==="waterfall")H=380;
+   else if(k!=="spark")H=Math.max(320,Math.round(W*0.95));}
   const dpr=Math.min(2,window.devicePixelRatio||1);
   cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+"px";
   const ctx=cv.getContext("2d");if(!ctx)return;
@@ -1098,7 +1133,7 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
  <a class=skiplink href="#main" id=skipLink>${T("تخطَّ إلى المحتوى","Skip to content")}</a>
  <div id=storeWarn class="notice err" role=alert hidden></div>
  <header class=top><button class=ghost id=menuBtn aria-label="${T("القائمة","Menu")}" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
- <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=71.7" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=71.8" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=brand><h1>${T("بوصلة الاقتصاد","Economic Compass")}</h1>
  <p>${T("افهم الحاضر، اختبر المستقبل، وقارن قراراتك قبل تنفيذها","Reading indicators, anticipating the future")}</p>
  <div class=team>${T("فريق بوصلة القرار","Decision Compass Team")}</div></div>
@@ -1273,7 +1308,7 @@ VIEWS.home=()=>{const fx=EC.fxRef(2,5);
  <p class=hero-actions><button class="gold btn-lg" data-go=whatif>${T("جرّب أزمة طاقة","Try an energy crisis")}</button>
  <button class=btn-lg data-go=ops>${T("افتح المنصة","Open platform")}</button>
  <button class="ghost-light btn-lg" data-go=method>${T("المنهجية والحدود","Methodology & limits")}</button></p></div>
- <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=71.7" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=71.8" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=hero-meta><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span><span>${T("تاريخ المعرفة","As of")} <b>${esc(D.as_of)}</b></span>
  <span>${T("فجوة افتراضية","Hypothetical gap")} <b>${EC.fmt(fx.gap)} ${T("مليار دولار","bn USD")}</b></span>
  <span>${T("متبقٍ افتراضي بعد تمويل 2 مليار","Hypothetical residual after 2bn")} <b>${EC.fmt(fx.residual)} ${T("مليار","bn")}</b></span></div></div></div>
@@ -3076,7 +3111,7 @@ VIEWS.home=()=>{const r=curR();const all=Object.values(ALL());
  </div><p class="persona-benefit"><b>${T("ماذا تستفيد؟","What do you gain?")}</b> ${T(persona[4],persona[5])}</p>
  <p class="muted">${T("تجربتك مضبوطة كـ","Your experience is set as")} <b>${T(persona[1],persona[2])}</b> —
  <button data-go="${persona[3]}">${T("ابدأ من الشاشة الأنسب","Start at the best screen")}</button></p></details></div>
- <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=71.7" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
+ <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=71.8" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
  <div class="hero-meta"><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span>
  <span>${T("فجوة سيناريوك","Your scenario gap")} <b>${EC.fmt(r.fx.gap)} ${T("مليار $","$bn")}</b></span>
  <span>${T("متبقٍ بسيناريوك","Your residual")} <b>${EC.fmt(r.fx.residual)}</b></span>
@@ -3714,7 +3749,7 @@ VIEWS.home=()=>{const r=curR();
   <p class="herowarn" role="note">${T("نسخة بحثية تجريبية: الأرقام الافتراضية موسومة، ولا توقعات معتمدة ولا اعتماد حكومي.",
   "Experimental research: hypothetical figures are labelled; no approved forecasts, no government approval.")}</p>
   </div>
-  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=71.7" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
+  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=71.8" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
   </div><svg class="motif-wave" aria-hidden="true" focusable="false" viewBox="0 0 600 24" preserveAspectRatio="none"><path d="M0 10 Q37.5 1 75 10 T150 10 T225 10 T300 10 T375 10 T450 10 T525 10 T600 10" fill="none" stroke="currentColor" stroke-width="2"/></svg></section>
   ${(()=>{const card=c=>`<button class="card v19-choice" data-go="${c[0]}">${v19Icon(c[0])}
    <b>${T(c[1],c[2])}</b><span>${T(c[3],c[4])}</span></button>`;
@@ -5336,14 +5371,14 @@ if(typeof window!=="undefined"&&window.addEventListener)
 /* V71.7: build stamp must match index.html ec-build. A mixed stale
    shell (fresh index + old app.js or vice versa, the live diagonal
    chart failure) purges platform caches + SW once and reloads. */
-EC.BUILD="71.7";
+EC.BUILD="71.8";
 if(typeof document!=="undefined"&&typeof location!=="undefined"){
  const meta=document.querySelector('meta[name="ec-build"]');
  const pageBuild=meta&&meta.getAttribute("content");
  let purged=false;
- try{purged=sessionStorage.getItem("ec-purged-71.7")==="1"}catch(e){}
+ try{purged=sessionStorage.getItem("ec-purged-71.8")==="1"}catch(e){}
  if(pageBuild&&pageBuild!==EC.BUILD&&!purged){
-  try{sessionStorage.setItem("ec-purged-71.7","1")}catch(e){}
+  try{sessionStorage.setItem("ec-purged-71.8","1")}catch(e){}
   const done=()=>location.reload();
   const jobs=[];
   if(typeof caches!=="undefined")jobs.push(caches.keys().then(ks=>Promise.all(
@@ -6883,7 +6918,7 @@ EC.archiveCompare=(a,b)=>{
 EC.openApiStatic=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
  const doc={openapi:"3.1.0",
   info:{title:"Economic Compass — static data & local engines",
-   version:"V71.7",
+   version:"V71.8",
    description:"Static GitHub Pages demo. The only HTTP resource is "
     +"data/data.json. All V20-V71 engines run locally in the browser or "
     +"the downloadable Python package; there is NO live API server, "

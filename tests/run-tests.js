@@ -1232,7 +1232,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  A(appSrc64.includes("V64_NAV")&&appSrc64.includes("مختبرات V60–V64")
   &&EC.V60_V64.length===5
   &&!sw64.includes('addEventListener("push"')
-  &&sw64.includes("economic-compass-v71.7"),
+  &&sw64.includes("economic-compass-v71.8"),
   "V60-V64 UI wired: nav group, 5 engines, SW without push");
  console.log(`V60-V64 TOTAL ${n} tests passed`);
 }
@@ -1387,9 +1387,9 @@ console.log(`V2 TOTAL ${n} tests passed`);
  const appSrc70=require("fs").readFileSync("assets/app.js","utf8");
  const sw70=require("fs").readFileSync("sw.js","utf8");
  A(appSrc70.includes("V70_NAV")&&appSrc70.includes("مختبرات V65–V70")
-  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v71.7")
+  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v71.8")
   &&EC.openApiStatic({snapshot:D.snapshot_id,as_of:D.as_of})
-    .openapi.info.version==="V71.7",
+    .openapi.info.version==="V71.8",
   "V65-V70 UI wired: nav group, 6 engines, SW cache, OpenAPI current");
  A([EC.compositeIndex,EC.costOfInaction,EC.policyConflict,
     EC.decisionEvaluation,EC.economicMemory].every(f=>f(null).abstained)
@@ -1497,8 +1497,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&src.includes("EC.CHART_HEX")&&!src.includes("var(--chart"),
   "V71.4 svg direction=ltr attribute + explicit hex, no chart CSS vars");
  {const idx714=fs.readFileSync("index.html","utf8"),sw714=fs.readFileSync("sw.js","utf8");
-  ok(idx714.includes("assets/app.js?v=71.7")&&idx714.includes("assets/style.css?v=71.7")
-   &&sw714.includes("economic-compass-v71.7"),
+  ok(idx714.includes("assets/app.js?v=71.8")&&idx714.includes("assets/style.css?v=71.8")
+   &&sw714.includes("economic-compass-v71.8"),
    "V71.7 cache-bust ?v=71.7 + SW cache v71.7");}
  // V71.4 geometry regression: every section chart path multi-point,
  // inside frame, non-diagonal; gridlines horizontal solid.
@@ -1509,7 +1509,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   for(const d of paths){
    const pts=[...d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map(m=>[+m[1],+m[2]]);
    if(pts.length<2){geoOk=false;detail="points<2";break}
-   if(pts.some(q=>q[0]<10||q[0]>680||q[1]<0||q[1]>348)){geoOk=false;detail="outside frame";break}
+   const vbH=+(svg.match(/viewBox="0 0 680 (\d+)"/)?.[1]||348);
+   if(pts.some(q=>q[0]<10||q[0]>680||q[1]<0||q[1]>vbH)){geoOk=false;detail="outside frame";break}
    const a=pts[0],b=pts[pts.length-1];
    const dev=Math.max(...pts.map(q=>Math.abs((b[1]-a[1])*q[0]-(b[0]-a[0])*q[1]+b[0]*a[1]-b[1]*a[0])
      /Math.hypot(b[1]-a[1],b[0]-a[0]||1)));
@@ -1550,10 +1551,10 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&sw715.includes('cache: "reload"')&&sw715.includes('"no-cache"')
    &&sw715.includes("public-updates")&&sw715.includes("navigationPreload"),
    "V71.5 SW per-item reload install, revalidated shell, no-store updates");
-  ok(idx715.includes('name="ec-build" content="71.7"')
-   &&idx715.includes("manifest.webmanifest?v=71.7")
-   &&idx715.includes("assets/logo.jpg?v=71.7")
-   &&man715.includes("icon-192.png?v=71.7")
+  ok(idx715.includes('name="ec-build" content="71.8"')
+   &&idx715.includes("manifest.webmanifest?v=71.8")
+   &&idx715.includes("assets/logo.jpg?v=71.8")
+   &&man715.includes("icon-192.png?v=71.8")
    &&!src.includes('src="assets/logo.jpg"'),
    "V71.5 every shell asset versioned (manifest/icons/logo/build meta)");
   ok(ng715.includes('location = /sw.js')&&ng715.includes('"no-store"')
@@ -1566,8 +1567,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&!svg716.includes('role=img"')&&svg716.includes('width="680" height="348"'),
   "V71.7 chart viewBox/preserveAspectRatio/intrinsic size, quoted role");
  const app716=fs.readFileSync("assets/app.js","utf8");
- ok(app716.includes('EC.BUILD="71.7"')&&app716.includes("ec-purged-71.7")
-  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="71.7"'),
+ ok(app716.includes('EC.BUILD="71.8"')&&app716.includes("ec-purged-71.8")
+  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="71.8"'),
   "V71.7 build stamp match + stale-shell purge once");}
 
 // V71.7: Canvas screen charts — every section paints coloured multi-point
@@ -1620,3 +1621,46 @@ console.log(`V2 TOTAL ${n} tests passed`);
  ok(src.includes("alts=state.alts;if(ws.lang)"),"V71.7 ws-import syncs alts/lang");
  ok(src.includes('DR restore will replace'),"V71.7 DR restore confirms");
  ok(src.includes('inputmode="decimal"'),"V71.7 numeric fields accept Arabic digits");}
+/* V71.8 mobile chart labels: 340px wide, taller canvas, staggered
+   category labels, truncated titles — no stacked text (screenshots) */
+{const mkCtx718=()=>{const ops=[];const ctx={ops,direction:"",font:"",fillStyle:"",
+   strokeStyle:"",lineWidth:1,textAlign:"left",globalAlpha:1,
+   clearRect:()=>{},save:()=>{},restore:()=>{},beginPath:()=>{},rect:()=>{},
+   clip:()=>{},moveTo:()=>{},lineTo:()=>{},stroke:()=>{},fill:()=>{},
+   fillRect:(...a)=>ops.push(["fillRect",...a]),arc:()=>{},closePath:()=>{},
+   setLineDash:()=>{},
+   measureText:t=>({width:String(t).length*(parseFloat(ctx.font.match(/(\d+)px/)?.[1]||12)*0.55)}),
+   fillText:(t,x,y)=>ops.push(["text",String(t),x,y,ctx.textAlign,
+     parseFloat(ctx.font.match(/(\d+)px/)?.[1]||12)])};return ctx};
+ const mobH=ch=>ch.kind==="bars"?ch.items.length*46+110
+  :ch.kind==="multiples"?ch.series.length*132+80
+  :ch.kind==="grouped"?400:ch.kind==="waterfall"?380:Math.max(320,Math.round(340*0.95));
+ let mobOk=true,mobDetail="";
+ for(const sec of D.sections){const ch=EC.sectionChart(D,sec.slug);
+  const html=EC.chartCanvas(ch,"ar");
+  const id=/data-cid="(c\d+)"/.exec(html)?.[1];
+  const ctx=mkCtx718(),H=mobH(ch);
+  EC.drawChartSpec(ctx,340,H,EC._chartSpecs[id],1,false);
+  const texts=ctx.ops.filter(o=>o[0]==="text");
+  if(texts.length<3){mobOk=false;mobDetail=sec.slug+" few texts";break}
+  /* every label inside the canvas horizontally (approx box) */
+  for(const[,t,x,y,align,size]of texts){const w=t.length*size*0.55;
+   const x0=align==="center"?x-w/2:align==="right"?x-w:x;
+   if(x0<-2||x0+w>342||y<0||y>H+2){mobOk=false;
+    mobDetail=sec.slug+" label outside: "+t+" @"+Math.round(x0)+","+Math.round(y);break}}
+  if(!mobOk)break;
+  /* no two labels on (nearly) the same baseline overlapping in x */
+  outer:for(let i=0;i<texts.length;i++)for(let j=i+1;j<texts.length;j++){
+   const a=texts[i],b=texts[j];
+   if(Math.abs(a[3]-b[3])<Math.min(a[5],b[5])*0.8){
+    const box=o=>{const w=o[1].length*o[5]*0.55;
+     return[o[4]==="center"?o[2]-w/2:o[4]==="right"?o[2]-w:o[2],
+            o[4]==="center"?o[2]+w/2:o[4]==="right"?o[2]:o[2]+w]};
+    const A=box(a),B=box(b);
+    if(A[0]<B[1]-4&&B[0]<A[1]-4){mobOk=false;
+     mobDetail=sec.slug+" overlap: "+a[1]+" / "+b[1];break outer}}}}
+ ok(mobOk,"V71.8 mobile 340px: 12 section charts labels inside, no overlap "+mobDetail);
+ const src718=fs.readFileSync("assets/app.js","utf8");
+ ok(src718.includes("const mob=W<520")&&src718.includes("spec.ch.items.length*46+110")
+  &&src718.includes("H-pad.b+16+(vi%2)*(FS.cat+5)"),
+  "V71.8 responsive chart layout wired (fonts/pads/taller/stagger)");}
