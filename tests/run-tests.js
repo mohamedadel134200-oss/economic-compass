@@ -1390,7 +1390,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  A(appSrc70.includes("V70_NAV")&&appSrc70.includes("مختبرات V65–V70")
   &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v81")
   &&EC.openApiStatic({snapshot:D.snapshot_id,as_of:D.as_of})
-    .openapi.info.version==="V81.3",
+    .openapi.info.version==="V81.4",
   "V65-V70 UI wired: nav group, 6 engines, SW cache, OpenAPI current");
  A([EC.compositeIndex,EC.costOfInaction,EC.policyConflict,
     EC.decisionEvaluation,EC.economicMemory].every(f=>f(null).abstained)
@@ -1498,7 +1498,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&src.includes("EC.CHART_HEX")&&!src.includes("var(--chart"),
   "V71.4 svg direction=ltr attribute + explicit hex, no chart CSS vars");
  {const idx714=fs.readFileSync("index.html","utf8"),sw714=fs.readFileSync("sw.js","utf8");
-  ok(idx714.includes("assets/app.js?v=81.3")&&idx714.includes("assets/style.css?v=81.3")
+  ok(idx714.includes("assets/app.js?v=81.4")&&idx714.includes("assets/style.css?v=81.4")
    &&sw714.includes("economic-compass-v81"),
    "V71.7 cache-bust ?v=71.7 + SW cache v71.7");}
  // V71.4 geometry regression: every section chart path multi-point,
@@ -1552,10 +1552,10 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&sw715.includes('cache: "reload"')&&sw715.includes('"no-cache"')
    &&sw715.includes("public-updates")&&sw715.includes("navigationPreload"),
    "V71.5 SW per-item reload install, revalidated shell, no-store updates");
-  ok(idx715.includes('name="ec-build" content="81.3"')
-   &&idx715.includes("manifest.webmanifest?v=81.3")
-   &&idx715.includes("assets/logo.jpg?v=81.3")
-   &&man715.includes("icon-192.png?v=81.3")
+  ok(idx715.includes('name="ec-build" content="81.4"')
+   &&idx715.includes("manifest.webmanifest?v=81.4")
+   &&idx715.includes("assets/logo.jpg?v=81.4")
+   &&man715.includes("icon-192.png?v=81.4")
    &&!src.includes('src="assets/logo.jpg"'),
    "V71.5 every shell asset versioned (manifest/icons/logo/build meta)");
   ok(ng715.includes('location = /sw.js')&&ng715.includes('"no-store"')
@@ -1568,8 +1568,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&!svg716.includes('role=img"')&&svg716.includes('width="680" height="348"'),
   "V71.7 chart viewBox/preserveAspectRatio/intrinsic size, quoted role");
  const app716=fs.readFileSync("assets/app.js","utf8");
- ok(app716.includes('EC.BUILD="81.3"')&&app716.includes("ec-purged-81.3")
-  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="81.3"'),
+ ok(app716.includes('EC.BUILD="81.4"')&&app716.includes("ec-purged-81.4")
+  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="81.4"'),
   "V71.7 build stamp match + stale-shell purge once");}
 
 // V71.7: Canvas screen charts — every section paints coloured multi-point
@@ -2239,4 +2239,23 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&upd.includes("Previous committed update is unreadable/invalid; kept untouched"),
   "audit update workflow fail-closed: pagination/bool/continuity/staleness/previous");
  console.log(`V81.2 label/scheduled audit TOTAL ${n} tests passed`);
+}
+
+// V81.4 search contrast + explorer table regression
+{
+ const css814=fs.readFileSync("assets/style.css","utf8");
+ const app814=fs.readFileSync("assets/app.js","utf8");
+ ok(css814.includes("header.top .searchres button{")
+   &&css814.includes("background:transparent;border:0;color:var(--text)"),
+  "V81.4 search results override ivory header button colour");
+ ok(css814.includes(".search input::placeholder{color:#4A5A6E;opacity:1}"),
+  "V81.4 search placeholder dark on white in both themes (7.05:1, was 1.73 dark)");
+ ok(css814.includes("table.ex-table{min-width:680px}")
+   &&css814.includes("body.dark td button{background:var(--surface3)"),
+  "V81.4 explorer table min-width scroll + visible dark row buttons");
+ ok(app814.includes("<table class=ex-table>")
+   &&app814.includes("<thead><tr><th scope=col>")
+   &&app814.includes("</tbody></table>"),
+  "V81.4 explorer table thead/scope/tbody semantics");
+ console.log(`V81.4 search/explorer TOTAL ${n} tests passed`);
 }

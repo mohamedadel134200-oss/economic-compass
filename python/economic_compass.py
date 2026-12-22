@@ -3232,7 +3232,7 @@ def openapi_static(ctx=None):
     ctx = ctx or {}
     doc = {"openapi": "3.1.0",
            "info": {"title": "Economic Compass — static data & local engines",
-                    "version": "V81.3",
+                    "version": "V81.4",
                     "description": "Static demo. Only HTTP resources are "
                     "data files; V20-V71 engines run locally. NO live API "
                     "server, no authentication, no write endpoint. "

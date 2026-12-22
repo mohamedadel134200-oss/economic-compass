@@ -144,11 +144,13 @@ header.top :focus-visible,.hero :focus-visible,.tour :focus-visible{outline-colo
   background:var(--card);color:var(--text);border:1px solid var(--border);
   border-radius:12px;box-shadow:var(--shadow-lg);
 }
-.searchres button{
+.search input::placeholder{color:#4A5A6E;opacity:1}
+header.top .searchres button{
   display:flex;width:100%;justify-content:flex-start;text-align:start;
-  background:none;border:0;color:var(--text);font-weight:500;
+  background:transparent;border:0;color:var(--text);font-weight:500;
 }
-.searchres button:hover{background:var(--surface2);color:var(--text)}
+header.top .searchres button:hover,header.top .searchres button:focus-visible{
+  background:var(--surface2);color:var(--text)}
 
 /* ---- 5. Layout & navigation (mobile-first) ------------------------------ */
 .layout{display:block}
@@ -363,6 +365,15 @@ th{background:var(--surface2);color:var(--text);font-weight:700}
 tbody tr:nth-child(even) td,tr:nth-child(even) td{background:var(--bg)}
 body.dark tbody tr:nth-child(even) td,body.dark tr:nth-child(even) td{background:var(--surface2)}
 tbody tr:hover td{background:var(--surface2)}
+/* V81.4 explorer table: scroll inside wrap instead of crushing columns
+   on mobile; dark-mode row buttons must not blend into the card. */
+table.ex-table{min-width:680px}
+table.ex-table th[scope=col]{white-space:nowrap}
+table.ex-table td:nth-child(2),table.ex-table td:nth-child(3),
+table.ex-table td:nth-child(5){white-space:nowrap}
+table.ex-table td:nth-child(4){min-width:220px}
+body.dark td button{background:var(--surface3);border-color:var(--border-strong);color:var(--text)}
+body.dark td button:hover{background:var(--accent);border-color:var(--accent);color:#081D35}
 body.dark tbody tr:hover td{background:var(--surface3)}
 .charttable caption{text-align:start;font-weight:700;color:var(--text);padding:.6rem .7rem}
 .barrow{align-items:center}
