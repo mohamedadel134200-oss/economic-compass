@@ -1063,3 +1063,37 @@ canvas.ec-chart{display:block;width:100%;max-width:100%;height:auto;direction:lt
 }
 @media print{canvas.ec-chart{border:1px solid #B9C6D6}}
 canvas.ec-spark{width:100%;height:42px;border:0;background:transparent;border-radius:0}
+
+/* V81.7 explorer table — cascade-proof container layout (EOF on purpose).
+   Diagnosis: the V81.5/V81.6 rules sat mid-file with a viewport-derived
+   breakpoint, so a mixed/stale stylesheet or an unexpected effective
+   viewport (zoom, scrollbar, font scale, hidden sidebar) could still
+   show the compressed auto-layout table live. This final block wins by
+   specificity (#exList) + order, keys cards off the ACTUAL container
+   width via container queries, and drops the 820px min-width so fixed
+   shares can never be starved by the source/licence column. The same
+   core rules are inlined in index.html after the stylesheet link. */
+#exList .ex-wrap{container-type:inline-size;container-name:explorer;max-width:100%}
+#exList table.ex-table{table-layout:fixed!important;width:100%!important;min-width:0!important}
+#exList table.ex-table col.ex-c-name{width:29%!important}
+#exList table.ex-table col.ex-c-latest{width:17%!important}
+#exList table.ex-table col.ex-c-period{width:14%!important}
+#exList table.ex-table col.ex-c-source{width:28%!important}
+#exList table.ex-table col.ex-c-action{width:12%!important}
+#exList table.ex-table td.ex-period{white-space:nowrap!important}
+#exList table.ex-table td.ex-action button{white-space:nowrap!important;overflow-wrap:normal!important;word-break:keep-all!important;width:100%}
+@container explorer (max-width:859px){
+  #exList .ex-wrap{overflow-x:hidden;background:transparent;border:0}
+  #exList table.ex-table{display:block!important;min-width:0!important;border-collapse:separate;border-spacing:0 .75rem}
+  #exList table.ex-table colgroup,#exList table.ex-table thead{display:none!important}
+  #exList table.ex-table tbody,#exList table.ex-table tr{display:block;width:100%}
+  #exList table.ex-table tr{padding:.9rem 1rem;border:1px solid var(--border);border-radius:14px;background:var(--card);box-shadow:var(--shadow)}
+  #exList table.ex-table td{display:flex;gap:1rem;justify-content:space-between;align-items:baseline;width:100%;padding:.35rem 0;border:0;background:transparent!important}
+  #exList table.ex-table td::before{content:attr(data-label);flex:0 0 34%;font-weight:700;color:var(--muted);font-size:.86rem}
+  #exList table.ex-table td.ex-name{display:block;font-size:1.02rem;font-weight:700;border-bottom:1px solid var(--border);padding-bottom:.55rem;margin-bottom:.35rem}
+  #exList table.ex-table td.ex-name::before,#exList table.ex-table td.ex-action::before{display:none}
+  #exList table.ex-table td.ex-source{display:block}
+  #exList table.ex-table td.ex-source::before{display:block;margin-bottom:.15rem}
+  #exList table.ex-table td.ex-action{display:block;padding-top:.65rem}
+  #exList table.ex-table td.ex-action button{width:100%;min-height:48px}
+}

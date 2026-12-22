@@ -1390,7 +1390,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  A(appSrc70.includes("V70_NAV")&&appSrc70.includes("مختبرات V65–V70")
   &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v81")
   &&EC.openApiStatic({snapshot:D.snapshot_id,as_of:D.as_of})
-    .openapi.info.version==="V81.6",
+    .openapi.info.version==="V81.7",
   "V65-V70 UI wired: nav group, 6 engines, SW cache, OpenAPI current");
  A([EC.compositeIndex,EC.costOfInaction,EC.policyConflict,
     EC.decisionEvaluation,EC.economicMemory].every(f=>f(null).abstained)
@@ -1498,7 +1498,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&src.includes("EC.CHART_HEX")&&!src.includes("var(--chart"),
   "V71.4 svg direction=ltr attribute + explicit hex, no chart CSS vars");
  {const idx714=fs.readFileSync("index.html","utf8"),sw714=fs.readFileSync("sw.js","utf8");
-  ok(idx714.includes("assets/app.js?v=81.6")&&idx714.includes("assets/style.css?v=81.6")
+  ok(idx714.includes("assets/app.js?v=81.7")&&idx714.includes("assets/style.css?v=81.7")
    &&sw714.includes("economic-compass-v81"),
    "V71.7 cache-bust ?v=71.7 + SW cache v71.7");}
  // V71.4 geometry regression: every section chart path multi-point,
@@ -1552,10 +1552,10 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&sw715.includes('cache: "reload"')&&sw715.includes('"no-cache"')
    &&sw715.includes("public-updates")&&sw715.includes("navigationPreload"),
    "V71.5 SW per-item reload install, revalidated shell, no-store updates");
-  ok(idx715.includes('name="ec-build" content="81.6"')
-   &&idx715.includes("manifest.webmanifest?v=81.6")
-   &&idx715.includes("assets/logo.jpg?v=81.6")
-   &&man715.includes("icon-192.png?v=81.6")
+  ok(idx715.includes('name="ec-build" content="81.7"')
+   &&idx715.includes("manifest.webmanifest?v=81.7")
+   &&idx715.includes("assets/logo.jpg?v=81.7")
+   &&man715.includes("icon-192.png?v=81.7")
    &&!src.includes('src="assets/logo.jpg"'),
    "V71.5 every shell asset versioned (manifest/icons/logo/build meta)");
   ok(ng715.includes('location = /sw.js')&&ng715.includes('"no-store"')
@@ -1568,8 +1568,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&!svg716.includes('role=img"')&&svg716.includes('width="680" height="348"'),
   "V71.7 chart viewBox/preserveAspectRatio/intrinsic size, quoted role");
  const app716=fs.readFileSync("assets/app.js","utf8");
- ok(app716.includes('EC.BUILD="81.6"')&&app716.includes("ec-purged-81.6")
-  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="81.6"'),
+ ok(app716.includes('EC.BUILD="81.7"')&&app716.includes("ec-purged-81.7")
+  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="81.7"'),
   "V71.7 build stamp match + stale-shell purge once");}
 
 // V71.7: Canvas screen charts — every section paints coloured multi-point
@@ -2250,7 +2250,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
   "V81.4 search results override ivory header button colour");
  ok(css814.includes(".search input::placeholder{color:#4A5A6E;opacity:1}"),
   "V81.4 search placeholder dark on white in both themes (7.05:1, was 1.73 dark)");
- ok(css814.includes("table.ex-table{table-layout:fixed;width:100%;min-width:820px}")
+ ok(css814.includes("#exList table.ex-table{table-layout:fixed!important;width:100%!important;min-width:0!important}")
    &&css814.includes("body.dark td button{background:var(--surface3)"),
   "V81.5 explorer fixed-layout table + visible dark row buttons");
  ok(app814.includes("<table class=ex-table>")
@@ -2266,7 +2266,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
 {
  const css815=fs.readFileSync("assets/style.css","utf8");
  const app815=fs.readFileSync("assets/app.js","utf8");
- ok(css815.includes("table.ex-table{table-layout:fixed;width:100%;min-width:820px}")
+ ok(css815.includes("#exList table.ex-table{table-layout:fixed!important;width:100%!important;min-width:0!important}")
    &&css815.includes("table.ex-table col.ex-c-name{width:29%}")
    &&css815.includes("table.ex-table col.ex-c-source{width:28%}")
    &&css815.includes("table.ex-table col.ex-c-action{width:12%}"),
@@ -2299,3 +2299,15 @@ console.log(`V2 TOTAL ${n} tests passed`);
   "V81.6 breakpoint derivation documented in CSS");
  console.log(`V81.6 explorer breakpoint TOTAL ${n} tests passed`);
 }
+
+// V81.7 explorer cascade-proof container layout + inline critical CSS.
+{const css817=fs.readFileSync("assets/style.css","utf8"),idx817=fs.readFileSync("index.html","utf8");
+ ok(css817.indexOf("V81.7 explorer table")>css817.indexOf("button,.btn{margin:.18rem"),
+  "V81.7 explorer rules are at EOF after global button cascade");
+ ok(css817.includes("@container explorer (max-width:859px)")
+   &&css817.includes("container-type:inline-size"),
+  "V81.7 cards key off actual container width, not viewport");
+ ok(idx817.includes("V81.7 critical explorer table")
+   &&idx817.indexOf("V81.7 critical")>idx817.indexOf("assets/style.css?v=81.7"),
+  "V81.7 inline critical table CSS after stylesheet survives stale CSS");
+ console.log(`V81.7 explorer cascade TOTAL ${n} tests passed`);}
