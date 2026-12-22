@@ -1129,20 +1129,22 @@ VIEWS.forecast=()=>`<h2>${T("مختبر التوقع","Forecast Lab")} ${res()}<
 VIEWS.whatif=()=>{const s=state.scenario||{oilShock:20,fxShock:10,fin:2,finMonth:5,gasShock:40};
  const dflt=EC.whatif({oilShock:20,gasShock:40,fxShock:10,fin:2,finMonth:5});
  return `<h2>${T("ماذا لو — جرّب أزمة طاقة","What-if — Energy Crisis")} ${hyp()}</h2>
- <div class=card><p class=notice>${T("خط الأساس الافتراضي ليس المرجع: نفط +20% (المرجع +26.667% أي 75←95$) وغاز +40% وصرف +10% وتمويل 2 مليار شهر 5، ففاتورة الطاقة","Default baseline is not the reference: oil +20% (reference +26.667%, 75→95$), gas +40%, FX +10%, financing 2bn month 5, so the energy bill is")} ${EC.fmt(dflt.billUSD)} ${T("مليار $ (أقل من المرجعية 3.144)، والفجوة","$bn (below the 3.144 reference), gap")} ${EC.fmt(dflt.fx.gap)} ${T("والمتبقي","and residual")} ${EC.fmt(dflt.fx.residual)} ${T("مليار $ — لا المتبقي المرجعي 0.744 الذي يعود فقط عند صدمات المرجع.","$bn — not the 0.744 reference residual, which returns only at reference shocks.")}</p>
+ <div class=card><p><b>${T("اختر سيناريو جاهزًا بنقرة واحدة، أو حرّك المنزلقات بالأسفل:","Pick a ready scenario in one tap, or move the sliders below:")}</b></p>
+ <p class="preset-row">${[[0,T("الافتراضي","Default")],[1,T("صدمة نفط فقط +20%","Oil only +20%")],[2,T("أزمة أكبر","Bigger crisis")],[3,T("صدمات المرجع","Reference shocks")]].map(x=>`<button data-wpreset="${x[0]}">${x[1]}</button>`).join(" ")}</p>
+ <div id=wOut aria-live=polite></div>
+ <details><summary>${T("لماذا هذه الأرقام؟ شرح خط الأساس","Why these numbers? Baseline explained")}</summary><p class=notice>${T("خط الأساس الافتراضي ليس المرجع: نفط +20% (المرجع +26.667% أي 75←95$) وغاز +40% وصرف +10% وتمويل 2 مليار شهر 5، ففاتورة الطاقة","Default baseline is not the reference: oil +20% (reference +26.667%, 75→95$), gas +40%, FX +10%, financing 2bn month 5, so the energy bill is")} ${EC.fmt(dflt.billUSD)} ${T("مليار $ (أقل من المرجعية 3.144)، والفجوة","$bn (below the 3.144 reference), gap")} ${EC.fmt(dflt.fx.gap)} ${T("والمتبقي","and residual")} ${EC.fmt(dflt.fx.residual)} ${T("مليار $ — لا المتبقي المرجعي 0.744 الذي يعود فقط عند صدمات المرجع.","$bn — not the 0.744 reference residual, which returns only at reference shocks.")}</p></details>
  <div class=row>
  ${[["oilShock",T("صدمة نفط %","Oil shock %"),-50,100],["gasShock",T("صدمة غاز %","Gas shock %"),-50,120],
  ["fxShock",T("صدمة صرف %","FX shock %"),-30,60],["fin",T("تمويل مليار $","Financing $bn"),0,5],
  ["finMonth",T("شهر وصول التمويل","Financing month"),1,6]].map(x=>`<div><label for=w_${x[0]}>${x[1]}: <b id=v_${x[0]}>${esc(s[x[0]])}</b></label>
  <input type=range id=w_${x[0]} min=${x[2]} max=${x[3]} step=${x[0]==="fin"?0.1:1} value="${esc(s[x[0]])}"></div>`).join("")}</div>
- <div id=wOut aria-live=polite></div>
  <p><button id=wSave>${T("احفظ السيناريو","Save scenario")}</button> <button id=wReset>${T("إعادة ضبط","Reset")}</button>
  <button id=wMemo class=gold>${T("نزّل مذكرة قرار","Download decision memo")}</button></p>
  <div id=wSaved aria-live=polite></div></div>`};
 function whatifCalc(){const inp={};["oilShock","gasShock","fxShock","fin","finMonth"].forEach(k=>{
  inp[k]=Number($("#w_"+k).value);$("#v_"+k).textContent=inp[k]});
  const r=EC.whatif(inp);state.scenario=r.s;save();const{oil,gas,fx}=r;
- $("#wOut").innerHTML=`<div class=grid data-nohide="1">
+ $("#wOut").innerHTML=`<p class="notice okn"><b>${T("النتيجة فورًا:","Result instantly:")}</b> ${T("فجوة متبقية","residual gap")} <b>${EC.fmt(fx.residual)}</b> ${T("مليار $ افتراضي، وذروة","$bn hypothetical, peak")} <b>${EC.fmt(fx.peak)}</b> ${T("في الشهر","in month")} ${fx.peakMonth}. ${T("غيّر أي منزلق وتتحدث النتيجة في مكانها.","Move any slider and the result updates in place.")}</p><div class=grid data-nohide="1">
  ${[[EC.fmt(oil.delta,2),T("عبء نفط إضافي مليار ج","extra oil EGP bn")],[EC.fmt(gas.delta,2),T("عبء غاز إضافي","extra gas")],
  [EC.fmt(r.billUSD),T("فاتورة طاقة السيناريو مليار $","scenario energy bill $bn")],
  [EC.fmt(fx.gap),T("فجوة قبل التمويل مليار $","gap before financing $bn")],[EC.fmt(fx.residual),T("فجوة متبقية","residual gap")],
@@ -1589,6 +1591,13 @@ function render(){document.body.classList.toggle("has-bottomnav",!!document.quer
   bindSeriesButtons($("#main"),sid=>{$("#enDetail").innerHTML=seriesDetail(sid);bindSeriesDownload(sid);applyCardHide()});}
  if(view==="whatif"){const upd=()=>whatifCalc();
   ["oilShock","gasShock","fxShock","fin","finMonth"].forEach(k=>$("#w_"+k).oninput=upd);upd();
+  const PRESETS=[{oilShock:20,gasShock:40,fxShock:10,fin:2,finMonth:5},
+   {oilShock:20,gasShock:0,fxShock:0,fin:0,finMonth:5},
+   {oilShock:50,gasShock:80,fxShock:20,fin:2,finMonth:5},
+   {oilShock:26.667,gasShock:40,fxShock:10,fin:2,finMonth:5}];
+  document.querySelectorAll("[data-wpreset]").forEach(b=>b.onclick=()=>{
+   const pr=PRESETS[+b.dataset.wpreset];if(!pr)return;
+   Object.keys(pr).forEach(k=>{$("#w_"+k).value=pr[k]});whatifCalc()});
   $("#wReset").onclick=()=>{state.scenario={oilShock:20,fxShock:10,fin:2,finMonth:5,gasShock:40};save();render()};
   $("#wSave").onclick=()=>{state.savedScenarios=[...(state.savedScenarios||[]),{...state.scenario,at:new Date().toISOString()}];save();showSaved()};
   const showSaved=()=>{$("#wSaved").innerHTML=(state.savedScenarios||[]).map((s,i)=>
@@ -3370,12 +3379,16 @@ VIEWS.home=()=>{const r=curR();
   "Understand the present, test the future, compare decisions before acting. Pick a question and start — no sign-up.")}</p>
   <p class="herowarn" role="note">${T("نسخة بحثية تجريبية: الأرقام الافتراضية موسومة، ولا توقعات معتمدة ولا اعتماد حكومي.",
   "Experimental research: hypothetical figures are labelled; no approved forecasts, no government approval.")}</p>
-  ${v19ModeBar()}</div>
+  </div>
   <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
   </div><svg class="motif-wave" aria-hidden="true" focusable="false" viewBox="0 0 600 24" preserveAspectRatio="none"><path d="M0 10 Q37.5 1 75 10 T150 10 T225 10 T300 10 T375 10 T450 10 T525 10 T600 10" fill="none" stroke="currentColor" stroke-width="2"/></svg></section>
-  <section class="v19-choices" aria-label="${T("اختر سؤالك","Choose your question")}">
-  ${choices.map(c=>`<button class="card v19-choice" data-go="${c[0]}">${v19Icon(c[0])}
-   <b>${T(c[1],c[2])}</b><span>${T(c[3],c[4])}</span></button>`).join("")}</section>
+  ${(()=>{const card=c=>`<button class="card v19-choice" data-go="${c[0]}">${v19Icon(c[0])}
+   <b>${T(c[1],c[2])}</b><span>${T(c[3],c[4])}</span></button>`;
+   const primary=state.mode==="simple"?choices.filter(c=>["ops","whatif","decision"].includes(c[0])):choices;
+   const rest=state.mode==="simple"?choices.filter(c=>!["ops","whatif","decision"].includes(c[0])):[];
+   return `<section class="v19-choices" aria-label="${T("اختر سؤالك","Choose your question")}">${primary.map(card).join("")}</section>`
+   +(rest.length?`<details class="more-choices"><summary>${T("أسئلة أخرى (4): الأسعار، المقارنة العالمية، بياناتي، تقرير جاهز","More questions (4): prices, global comparison, my data, ready report")}</summary><section class="v19-choices">${rest.map(card).join("")}</section></details>`:"")
+   +`<p class=muted>${T("مستوى العرض (اختياري — الافتراضي مبسّط):","Display level (optional — simple by default):")}</p>`+v19ModeBar()})()}
   ${execStrip}
   <div class="sechead"><h3>${T("مؤشرات مختارة — كل بطاقة باسمها الحقيقي وتاريخها ومصدرها","Selected indicators — each card named for what it actually is, with its date")}</h3>
   <p>${T("لا نلصق عنوانًا عامًا بأول رقم متاح: ما لا نملك سلسلة مرخصة له يظهر فجوة معلنة.",
@@ -3401,13 +3414,13 @@ shell=function(){_shellV19();
  const side=document.querySelector(".side");
  if(side&&side.insertAdjacentHTML&&!side.querySelector(".v19-modes"))
   side.insertAdjacentHTML("beforeend",v19ModeBar());
- if(state.mode==="executive"){const CORE=["home","ops","sections","explorer","whatif","decision","alerts","trust","reports","method"];
+ if(state.mode==="simple"||state.mode==="executive"){const CORE=state.mode==="executive"?["home","ops","sections","explorer","whatif","decision","alerts","trust","reports","method"]:["home","ops","sections","whatif","decision","reports","trust","method"];
   document.querySelectorAll(".side [data-view]").forEach(b=>{if(!CORE.includes(b.dataset.view)){
    const row=b.closest?b.closest(".navrow"):null;const el=row||b;if(el.style)el.style.display="none";}});
   document.querySelectorAll(".side .navgroup").forEach(h=>{if(h.style)h.style.display="none";});
   const sideEl2=document.querySelector(".side");
   if(sideEl2&&sideEl2.insertAdjacentHTML&&!sideEl2.querySelector(".exec-note"))
-   sideEl2.insertAdjacentHTML("afterbegin",`<p class="sidehead exec-note">${T("وضع صانع القرار: 10 شاشات أساسية فقط — بدّل إلى «باحث / محلل» لكل الشاشات","Decision-maker mode: 10 core screens only — switch to Researcher for all screens")}</p>`);}
+   sideEl2.insertAdjacentHTML("afterbegin",`<p class="sidehead exec-note">${state.mode==="executive"?T("وضع صانع القرار: 10 شاشات أساسية فقط — بدّل إلى «باحث / محلل» لكل الشاشات","Decision-maker mode: 10 core screens only — switch to Researcher for all screens"):T("الوضع المبسّط: 8 شاشات أساسية فقط — بدّل إلى «باحث / محلل» لكل الشاشات","Simple mode: 8 core screens only — switch to Researcher for all screens")}</p>`);}
  const meta=document.querySelector("header.top .meta");
  if(meta)meta.innerHTML=T("بيانات مرخصة وافتراضية موسومة | صفر توقعات معتمدة",
   "Licensed &amp; labelled hypothetical data | 0 approved forecasts");};

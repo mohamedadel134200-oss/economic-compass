@@ -525,5 +525,23 @@ function makeWorld(storage, opts) { opts = opts || {};
   ok(w18.pool().includes('data-view="decision"') &&
      !/bottomnav[\s\S]*?data-view="tools"/.test(w18.el("app")._html.split("bottomnav")[1] || ""),
     "UX bottom nav: decision instead of tools");
+  // V70.4 friction: 3 primary choices, result-first whatif with presets, simple core nav
+  const w20 = makeWorld({}); await w20.start();
+  const home20 = w20.main();
+  ok(home20.includes("أسئلة أخرى (4)") &&
+     home20.indexOf("ماذا يحدث لو ارتفع سعر النفط؟") < home20.indexOf("أسئلة أخرى (4)") &&
+     home20.indexOf("أريد تقريرًا جاهزًا") > home20.indexOf("أسئلة أخرى (4)"),
+    "V70.4 home simple: 3 primary choices, other 4 collapsed");
+  ok(home20.indexOf("ماذا تريد أن تعرف اليوم؟") < home20.indexOf("مستوى العرض (اختياري"),
+    "V70.4 home: question before display-level selector");
+  w20.go("whatif");
+  const wi = w20.main();
+  ok(wi.includes('data-wpreset="3"') && wi.indexOf("اختر سيناريو جاهزًا") < wi.indexOf("id=w_oilShock") &&
+     wi.indexOf("id=wOut") < wi.indexOf("id=w_oilShock") &&
+     wi.includes("<details><summary>لماذا هذه الأرقام؟"),
+    "V70.4 whatif: presets + result before sliders, baseline explanation collapsed");
+  ok(w20.pool().includes("النتيجة فورًا:"), "V70.4 whatif: instant result headline rendered");
+  ok(SRC.includes("الوضع المبسّط: 8 شاشات أساسية فقط") && SRC.includes('"home","ops","sections","whatif","decision","reports","trust","method"'),
+    "V70.4 simple mode: 8 core screens note in sidebar");
   console.log("\nDOM SMOKE TOTAL " + n + " passed");
 })().catch(e => { console.error("DOM SMOKE FAILED:", e.message); process.exit(1); });
