@@ -1390,7 +1390,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  A(appSrc70.includes("V70_NAV")&&appSrc70.includes("مختبرات V65–V70")
   &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v81")
   &&EC.openApiStatic({snapshot:D.snapshot_id,as_of:D.as_of})
-    .openapi.info.version==="V81.5",
+    .openapi.info.version==="V81.6",
   "V65-V70 UI wired: nav group, 6 engines, SW cache, OpenAPI current");
  A([EC.compositeIndex,EC.costOfInaction,EC.policyConflict,
     EC.decisionEvaluation,EC.economicMemory].every(f=>f(null).abstained)
@@ -1498,7 +1498,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&src.includes("EC.CHART_HEX")&&!src.includes("var(--chart"),
   "V71.4 svg direction=ltr attribute + explicit hex, no chart CSS vars");
  {const idx714=fs.readFileSync("index.html","utf8"),sw714=fs.readFileSync("sw.js","utf8");
-  ok(idx714.includes("assets/app.js?v=81.5")&&idx714.includes("assets/style.css?v=81.5")
+  ok(idx714.includes("assets/app.js?v=81.6")&&idx714.includes("assets/style.css?v=81.6")
    &&sw714.includes("economic-compass-v81"),
    "V71.7 cache-bust ?v=71.7 + SW cache v71.7");}
  // V71.4 geometry regression: every section chart path multi-point,
@@ -1552,10 +1552,10 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&sw715.includes('cache: "reload"')&&sw715.includes('"no-cache"')
    &&sw715.includes("public-updates")&&sw715.includes("navigationPreload"),
    "V71.5 SW per-item reload install, revalidated shell, no-store updates");
-  ok(idx715.includes('name="ec-build" content="81.5"')
-   &&idx715.includes("manifest.webmanifest?v=81.5")
-   &&idx715.includes("assets/logo.jpg?v=81.5")
-   &&man715.includes("icon-192.png?v=81.5")
+  ok(idx715.includes('name="ec-build" content="81.6"')
+   &&idx715.includes("manifest.webmanifest?v=81.6")
+   &&idx715.includes("assets/logo.jpg?v=81.6")
+   &&man715.includes("icon-192.png?v=81.6")
    &&!src.includes('src="assets/logo.jpg"'),
    "V71.5 every shell asset versioned (manifest/icons/logo/build meta)");
   ok(ng715.includes('location = /sw.js')&&ng715.includes('"no-store"')
@@ -1568,8 +1568,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&!svg716.includes('role=img"')&&svg716.includes('width="680" height="348"'),
   "V71.7 chart viewBox/preserveAspectRatio/intrinsic size, quoted role");
  const app716=fs.readFileSync("assets/app.js","utf8");
- ok(app716.includes('EC.BUILD="81.5"')&&app716.includes("ec-purged-81.5")
-  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="81.5"'),
+ ok(app716.includes('EC.BUILD="81.6"')&&app716.includes("ec-purged-81.6")
+  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="81.6"'),
   "V71.7 build stamp match + stale-shell purge once");}
 
 // V71.7: Canvas screen charts — every section paints coloured multi-point
@@ -2274,7 +2274,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  ok(css815.includes("table.ex-table td.ex-action button{")
    &&css815.includes("white-space:nowrap;overflow-wrap:normal"),
   "V81.5 Open button never wraps vertically");
- ok(css815.includes("@media screen and (max-width:760px)")
+ ok(css815.includes("@media screen and (max-width:1147px)")
    &&css815.includes("table.ex-table colgroup,table.ex-table thead{display:none}")
    &&css815.includes("content:attr(data-label)")
    &&css815.includes("table.ex-table td.ex-action button{width:100%;min-height:48px}"),
@@ -2285,4 +2285,17 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&app815.includes("class=ex-action><button data-series="),
   "V81.5 explorer markup carries colgroup, cell classes and data-labels");
  console.log(`V81.5 explorer table TOTAL ${n} tests passed`);
+}
+
+// V81.6: card breakpoint derived from layout (820 table + 264 sidebar +
+// 64 main padding = 1148). At 760 the table still scrolled sideways and
+// hid the Open column on every viewport 761-1147 — fix looked not live.
+{
+ const css816=fs.readFileSync("assets/style.css","utf8");
+ ok(css816.includes("@media screen and (max-width:1147px)")
+   &&!css816.includes("@media screen and (max-width:760px)"),
+  "V81.6 explorer cards below 1148px layout breakpoint, not 760px");
+ ok(css816.includes("820 + 264 + 64 = 1148"),
+  "V81.6 breakpoint derivation documented in CSS");
+ console.log(`V81.6 explorer breakpoint TOTAL ${n} tests passed`);
 }

@@ -365,13 +365,17 @@ th{background:var(--surface2);color:var(--text);font-weight:700}
 tbody tr:nth-child(even) td,tr:nth-child(even) td{background:var(--bg)}
 body.dark tbody tr:nth-child(even) td,body.dark tr:nth-child(even) td{background:var(--surface2)}
 tbody tr:hover td{background:var(--surface2)}
-/* V81.5 explorer table — root fix for the live compression Mohamed saw.
+/* V81.5/V81.6 explorer table — root fix for the live compression.
    V81.4 only set min-width:680px, but auto table layout still let the
    long source/licence column eat the width and squeezed the series name
    and the Open button into a sliver (button text wrapped vertically).
-   Now: fixed layout with explicit column shares on wide screens, and a
-   labelled card per series on narrow screens — no crushed columns and
-   no horizontal scrolling on a phone. */
+   V81.5 fixed the shares but switched to cards only below 760px viewport,
+   while the table needs 820px inside main: with the 264px sidebar and
+   64px main padding, every viewport from 761px to 1147px still scrolled
+   the table sideways and hid the Open column off-screen — the fix looked
+   "not live" on laptops/tablets. V81.6 derives the card breakpoint from
+   the layout itself (820 + 264 + 64 = 1148px): below it, labelled cards;
+   at/above it, the fixed-share table always fits with no sideways scroll. */
 #exList{min-width:0;max-width:100%}
 .ex-wrap{max-width:100%;min-width:0}
 table.ex-table{table-layout:fixed;width:100%;min-width:820px}
@@ -388,7 +392,7 @@ table.ex-table td.ex-source{overflow-wrap:anywhere;line-height:1.7}
 table.ex-table td.ex-action button{
   width:100%;min-width:76px;margin:0;white-space:nowrap;overflow-wrap:normal;
 }
-@media screen and (max-width:760px){
+@media screen and (max-width:1147px){
   .ex-wrap{
     overflow-x:hidden;overflow-y:auto;max-height:72dvh;
     background:transparent;border:0;border-radius:0;
