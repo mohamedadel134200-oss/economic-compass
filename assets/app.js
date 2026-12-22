@@ -1992,7 +1992,7 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
  <a class=skiplink href="#main" id=skipLink>${T("تخطَّ إلى المحتوى","Skip to content")}</a>
  <div id=storeWarn class="notice err" role=alert hidden></div>
  <header class=top><button class=ghost id=menuBtn aria-label="${T("القائمة","Menu")}" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
- <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=81.7" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=81.8" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=brand><h1>${T("بوصلة الاقتصاد","Economic Compass")}</h1>
  <p>${T("افهم الحاضر، اختبر المستقبل، وقارن قراراتك قبل تنفيذها","Reading indicators, anticipating the future")}</p>
  <div class=team>${T("فريق بوصلة القرار","Decision Compass Team")}</div></div>
@@ -2167,7 +2167,7 @@ VIEWS.home=()=>{const fx=EC.fxRef(2,5);
  <p class=hero-actions><button class="gold btn-lg" data-go=whatif>${T("جرّب أزمة طاقة","Try an energy crisis")}</button>
  <button class=btn-lg data-go=ops>${T("افتح المنصة","Open platform")}</button>
  <button class="ghost-light btn-lg" data-go=method>${T("المنهجية والحدود","Methodology & limits")}</button></p></div>
- <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=81.7" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=81.8" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=hero-meta><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span><span>${T("تاريخ المعرفة","As of")} <b>${esc(D.as_of)}</b></span>
  <span>${T("فجوة افتراضية","Hypothetical gap")} <b>${EC.fmt(fx.gap)} ${T("مليار دولار","bn USD")}</b></span>
  <span>${T("متبقٍ افتراضي بعد تمويل 2 مليار","Hypothetical residual after 2bn")} <b>${EC.fmt(fx.residual)} ${T("مليار","bn")}</b></span></div></div></div>
@@ -4192,7 +4192,7 @@ VIEWS.home=()=>{const r=curR();const all=Object.values(ALL());
  </div><p class="persona-benefit"><b>${T("ماذا تستفيد؟","What do you gain?")}</b> ${T(persona[4],persona[5])}</p>
  <p class="muted">${T("تجربتك مضبوطة كـ","Your experience is set as")} <b>${T(persona[1],persona[2])}</b> —
  <button data-go="${persona[3]}">${T("ابدأ من الشاشة الأنسب","Start at the best screen")}</button></p></details></div>
- <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=81.7" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
+ <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=81.8" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
  <div class="hero-meta"><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span>
  <span>${T("فجوة سيناريوك","Your scenario gap")} <b>${EC.fmt(r.fx.gap)} ${T("مليار $","$bn")}</b></span>
  <span>${T("متبقٍ بسيناريوك","Your residual")} <b>${EC.fmt(r.fx.residual)}</b></span>
@@ -4276,12 +4276,14 @@ renderExplorer=function(){const q=($("#exQ").value||"").trim(),sec=$("#exSec").v
  const list=Object.values(ALL()).filter(s=>(!q||(s.label_ar+" "+(s.label_en||"")+" "+s.series_id)
   .toLowerCase().includes(ql))&&(!sec||s.section===sec));
  $("#exList").innerHTML=`<p class="muted">${list.length} ${T("سلسلة (مرخصة + شخصية)","series (licensed + personal)")}</p>
- <div class="tblwrap"><table><tr><th>${T("السلسلة","Series")}</th><th>${T("أحدث قيمة","Latest")}</th>
- <th>${T("الفترة","Period")}</th><th>${T("المصدر/الترخيص","Source/licence")}</th><th></th></tr>
- ${list.map(s=>`<tr><td>${esc(sLabel(s))}${s.personal?' <span class="tag res">'+T("شخصي","Personal")+"</span>":""}</td>
- <td>${s.latest?EC.fmt(s.latest.value,2)+" "+esc(EC.unitLabel(s.unit,lang)):"-"}</td><td>${s.latest?esc(s.latest.period_start):"-"}</td>
- <td class="muted">${esc(EC.publicText(s.source,lang,state.mode==="pro"))} | ${esc(EC.publicText(s.licence,lang,state.mode==="pro"))}</td>
- <td><button data-series="${esc(s.series_id)}">${T("افتح","Open")}</button></td></tr>`).join("")}</tbody></table></div>`;
+ <div class="tblwrap ex-wrap" tabindex=0 role=region aria-label="${T("جدول السلاسل","Series table")}"><table class=ex-table>
+ <colgroup><col class=ex-c-name><col class=ex-c-latest><col class=ex-c-period><col class=ex-c-source><col class=ex-c-action></colgroup>
+ <thead><tr><th scope=col>${T("السلسلة","Series")}</th><th scope=col>${T("أحدث قيمة","Latest")}</th><th scope=col>${T("الفترة","Period")}</th><th scope=col>${T("المصدر/الترخيص","Source/licence")}</th><th scope=col><span class=sr-only>${T("إجراء","Action")}</span></th></tr></thead><tbody>
+ ${list.map(s=>`<tr><td class=ex-name data-label="${T("السلسلة","Series")}">${esc(sLabel(s))}${s.personal?' <span class="tag res">'+T("شخصي","Personal")+"</span>":""}</td>
+ <td class=ex-latest data-label="${T("أحدث قيمة","Latest")}">${s.latest?EC.fmt(s.latest.value,2)+" "+esc(EC.unitLabel(s.unit,lang)):"-"}</td>
+ <td class=ex-period data-label="${T("الفترة","Period")}">${s.latest?esc(s.latest.period_start):"-"}</td>
+ <td class="muted ex-source" data-label="${T("المصدر/الترخيص","Source/licence")}">${esc(EC.publicText(s.source,lang,state.mode==="pro"))} | ${esc(EC.publicText(s.licence,lang,state.mode==="pro"))}</td>
+ <td class=ex-action><button data-series="${esc(s.series_id)}">${T("افتح","Open")}</button></td></tr>`).join("")}</tbody></table></div>`;
  bindSeriesButtons($("#exList"),sid=>{const s=ALL()[sid];let html=seriesDetail(sid);
   if(tr!=="raw"&&s.history.length>=2){const pts=EC.transformSeries(s.history.map(h=>[h[0],h[1]]),tr);
    html+=`<div class="card"><h3>${T("بعد التحويل","Transformed")}: ${esc(T({raw:"قيم أصلية",base100:"أساس 100",growth:"نمو ٪",ma3:"متوسط متحرك 3"}[tr]||tr,{raw:"Raw",base100:"Base=100",growth:"Growth %",ma3:"Moving avg 3"}[tr]||tr))}</h3>${lineChart(pts)}</div>`}
@@ -4857,7 +4859,7 @@ VIEWS.home=()=>{const r=curR();
   <p class="herowarn" role="note">${T("نسخة بحثية تجريبية: الأرقام الافتراضية موسومة، ولا توقعات معتمدة ولا اعتماد حكومي.",
   "Experimental research: hypothetical figures are labelled; no approved forecasts, no government approval.")}</p>
   </div>
-  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=81.7" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
+  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=81.8" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
   </div><svg class="motif-wave" aria-hidden="true" focusable="false" viewBox="0 0 600 24" preserveAspectRatio="none"><path d="M0 10 Q37.5 1 75 10 T150 10 T225 10 T300 10 T375 10 T450 10 T525 10 T600 10" fill="none" stroke="currentColor" stroke-width="2"/></svg></section>
   ${(()=>{const card=c=>`<button class="card v19-choice" data-go="${c[0]}">${v19Icon(c[0])}
    <b>${T(c[1],c[2])}</b><span>${T(c[3],c[4])}</span></button>`;
@@ -6491,14 +6493,14 @@ if(typeof window!=="undefined"&&window.addEventListener)
 /* V71.7: build stamp must match index.html ec-build. A mixed stale
    shell (fresh index + old app.js or vice versa, the live diagonal
    chart failure) purges platform caches + SW once and reloads. */
-EC.BUILD="81.7";
+EC.BUILD="81.8";
 if(typeof document!=="undefined"&&typeof location!=="undefined"){
  const meta=document.querySelector('meta[name="ec-build"]');
  const pageBuild=meta&&meta.getAttribute("content");
  let purged=false;
- try{purged=sessionStorage.getItem("ec-purged-81.7")==="1"}catch(e){}
+ try{purged=sessionStorage.getItem("ec-purged-81.8")==="1"}catch(e){}
  if(pageBuild&&pageBuild!==EC.BUILD&&!purged){
-  try{sessionStorage.setItem("ec-purged-81.7","1")}catch(e){}
+  try{sessionStorage.setItem("ec-purged-81.8","1")}catch(e){}
   const done=()=>location.reload();
   const jobs=[];
   if(typeof caches!=="undefined")jobs.push(caches.keys().then(ks=>Promise.all(
@@ -8060,7 +8062,7 @@ EC.archiveCompare=(a,b)=>{
 EC.openApiStatic=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
  const doc={openapi:"3.1.0",
   info:{title:"Economic Compass — static data & local engines",
-   version:"V81.7",
+   version:"V81.8",
    description:"Static GitHub Pages demo. The only HTTP resource is "
     +"data/data.json. All V20-V71 engines run locally in the browser or "
     +"the downloadable Python package; there is NO live API server, "
@@ -10174,7 +10176,7 @@ render=function(){_render80();
    `<div class="notice">${T("مسودة غير مؤكدة — راجع الحقول ثم أكّد للحساب. النتيجة المؤكدة السابقة لا تُعرض فوق مسودة مختلفة.","Unconfirmed draft — review fields, then confirm to calculate. The previous confirmed result is not shown over a different draft.")}</div>`;
   else run(false);}
  if(view==="accept80"){const g=$("#accept80Gaps");if(g)g.onclick=()=>go("gaps71");const b=$("#accept80Dl");if(b)b.onclick=()=>
-  download("acceptance-v81.6.json",JSON.stringify(EC.acceptance80(D,{}),null,2),
+  download("acceptance-v81.8.json",JSON.stringify(EC.acceptance80(D,{}),null,2),
    "application/json;charset=utf-8")}};
 
 }

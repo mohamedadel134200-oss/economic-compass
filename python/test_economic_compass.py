@@ -929,10 +929,6 @@ def test_v812_review_fixes():
                    <= m["mae_common_cases"] + 1e-12
                    for m in h["methods"])
 
-if __name__=="__main__":
-    for name,fn in sorted(list(globals().items())):
-        if name.startswith("test_"): fn(); print("✓",name)
-    print("python tests passed")
 
 
 def test_v812_persistence_audit():
@@ -950,3 +946,8 @@ def test_v812_persistence_audit():
     q = "سؤالي المؤكد نفط 40% شهر 1"
     assert q in str(executive_sheets_81(r, question=q))
     assert q in str(executive_slides_81(r, question=q))
+
+if __name__=="__main__":
+    for name,fn in sorted(list(globals().items())):
+        if name.startswith("test_"): fn(); print("✓",name)
+    print("python tests passed")

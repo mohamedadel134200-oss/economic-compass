@@ -161,6 +161,10 @@ function makeWorld(storage, opts) { opts = opts || {};
     && w4.pool().includes("skiplink") && w4.pool().includes("role=combobox"),
     "identity/a11y: header logo, footer lotus, skip link, search combobox");
   w4.go("explorer");
+  ok(w4.pool().includes("ex-wrap") && w4.pool().includes("ex-table")
+    && w4.pool().includes("ex-c-name") && w4.pool().includes("data-label")
+    && w4.pool().includes("ex-action"),
+    "V81.8 rendered explorer carries ex-table markup (live override, not dead renderer)");
   w4.el("exTr").value = "growth"; w4.el("exQ").value = "برنت";
   w4.el("exTr").focus();
   w4.el("langBtn").onclick();

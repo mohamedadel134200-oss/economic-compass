@@ -1064,7 +1064,7 @@ canvas.ec-chart{display:block;width:100%;max-width:100%;height:auto;direction:lt
 @media print{canvas.ec-chart{border:1px solid #B9C6D6}}
 canvas.ec-spark{width:100%;height:42px;border:0;background:transparent;border-radius:0}
 
-/* V81.7 explorer table — cascade-proof container layout (EOF on purpose).
+/* V81.8 explorer table — cascade-proof container layout (EOF on purpose).
    Diagnosis: the V81.5/V81.6 rules sat mid-file with a viewport-derived
    breakpoint, so a mixed/stale stylesheet or an unexpected effective
    viewport (zoom, scrollbar, font scale, hidden sidebar) could still
