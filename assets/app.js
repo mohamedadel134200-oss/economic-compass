@@ -1340,7 +1340,7 @@ VIEWS.method=()=>`<h2>${T("المنهجية والحدود وفهرس الوظا
  <div class=tblwrap><table><tr><th>${T("المنصة","Platform")}</th><th>${T("قوتها","Strength")}</th><th>${T("فجوتنا وحالتها","Our gap & status")}</th></tr>
  ${[["FRED / ALFRED",T("سلاسل ضخمة ونسخ تاريخية كما نُشرت","Huge series, vintages as published"),T("عندنا آلة زمن وتحويلات؛ لا API عام ولا تحديث حي ثابتًا","Time machine + transforms; no public API/live update")],
  ["DBnomics",T("مزودون رسميون بواجهة واحدة","Many official providers, one API"),T("33 سلسلة مرخصة؛ استيراد محلي يعوّض جزئيًا","33 licensed series; local import partly compensates")],
- ["IMF / World Bank / OECD",T("تغطية دولية وSDMX وتوقعات رسمية","Global coverage, SDMX, official forecasts"),T("صفر توقعات معتمدة بقرار موثق؛ لا SDMX ثابتًا","Zero approved forecasts by documented decision; no SDMX")],
+ ["IMF / World Bank / OECD",T("تغطية دولية وSDMX وتوقعات رسمية","Global coverage, SDMX, official forecasts"),T("صفر توقعات معتمدة بقرار موثق؛ SDMX-JSON محلي بأسلوب SDMX بلا سجل رسمي","Zero approved forecasts by documented decision; local SDMX-style JSON, no official registry")],
  ["Our World in Data",T("رسم بمصدر واستشهاد ورابط حالة وتضمين","Chart source/citation/state link/embed"),T("رسوم بمصدر وجدول بديل ونسخ رابط واستشهاد؛ لا تضمين/خريطة","Source+table+copy link/citation; no embed/map")],
  ["Bloomberg / EIA",T("لحظي وأخبار وتنبيهات وطاقة عميقة","Real-time, news, alerts, deep energy"),T("تقويم وتنبيه محلي وسيناريو افتراضي موسوم؛ لا لحظي","Local calendar/alerts, labelled scenarios; not real-time")]]
  .map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("")}</table></div>
@@ -1819,7 +1819,7 @@ EC.importedSeries=st=>{const out=Object.create(null);const rows=(st&&st.currentI
   unit:r.unit||"",source:"استيراد شخصي محلي",licence:"بيانات المستخدم — محلية بالمتصفح",
   frequency:"",caveat_ar:"سلسلة شخصية مستوردة محليًا؛ ليست من اللقطة المرخصة.",
   history:[],history_total:0,personal:true};
-  out[r.series_id].history.push([r.period_start,r.value,r.period_start]);
+  out[r.series_id].history.push([r.period_start,r.value,null]);
   if(r.unit)out[r.series_id].unit=r.unit;}
  for(const s of Object.values(out)){s.history.sort((a,b)=>a[0]<b[0]?-1:1);
   s.history_total=s.history.length;const h=s.history[s.history.length-1];
@@ -1922,7 +1922,7 @@ EC.ooxml=(fmt,lines,title)=>{const escX=EC.esc;
   ["ppt/presentation.xml",`<?xml version="1.0"?><p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:sldIdLst><p:sldId id="256" r:id="rId1"/><p:sldId id="257" r:id="rId2"/></p:sldIdLst></p:presentation>`],
   ["ppt/_rels/presentation.xml.rels",`<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide2.xml"/></Relationships>`],
   ["ppt/slides/slide1.xml",slide(title,lines.slice(0,3))],
-  ["ppt/slides/slide2.xml",slide(title,lines.slice(3,14))]]);};
+  ["ppt/slides/slide2.xml",slide(title,lines.slice(3))]]);};
 
 /* ================= V20–V29 — محركات بحثية ثابتة =================
    كل محرك: مدخلات مُتحقق منها، امتناع معلن عند نقص الدليل، صفر توقعات

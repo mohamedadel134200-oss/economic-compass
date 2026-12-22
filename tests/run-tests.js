@@ -1423,3 +1423,14 @@ console.log(`V2 TOTAL ${n} tests passed`);
  ok(bts.quarantined_history.length===3&&!bts.history.some(h=>h[1]===3||h[1]===5),"V70.2 BTS fragments quarantined");
  ok(D.counters.model_competition.windows.every(w=>w.lowest_documented&&!("best" in w)),"V70.2 Brent lowest-documented labelling");
  console.log(`V70.2 TOTAL ${n} tests passed`);}
+// V70.1 redo audit regressions (sections 01-37, 2026-12-22)
+{const src=fs.readFileSync("assets/app.js","utf8"),css=fs.readFileSync("assets/style.css","utf8"),
+ idx=fs.readFileSync("index.html","utf8"),gi=fs.readFileSync(".gitignore","utf8");
+ ok(gi.includes(".env")&&gi.includes("_site/"),"redo gitignore secrets/site");
+ ok(!css.includes("min-height:40px")&&css.includes("scroll-padding-top"),"redo touch 44 + scroll padding");
+ ok(idx.includes("https://mohamedadel134200-oss.github.io/economic-compass/assets/logo.jpg"),"redo og:image absolute");
+ ok(!src.includes("lines.slice(3,14)"),"redo PPTX no truncation");
+ const imp=EC.importedSeries({currentImport:{data:[{series_id:"qa_demo",period_start:"2026-01-01",value:90.2,unit:"x"}]}});
+ ok(imp.qa_demo.history[0][2]===null&&imp.qa_demo.latest.available_date===null,"redo imported available_date unknown fail-closed");
+ ok(src.includes("SDMX-style JSON, no official registry"),"redo benchmark SDMX honest");
+ console.log(`V70.1-REDO TOTAL ${n} tests passed`);}

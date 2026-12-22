@@ -64,7 +64,7 @@ Python لكل محرك): ذكاء أخبار محلي موثق من حجم GDELT
 
 **حدود الترجمة EN بصدق:** واجهة الشاشات والجولة والمساعد والرسوم وأسماء السلاسل
 والأقسام ومذكرة القرار (تتبع لغة الواجهة) مترجمة؛ نصوص الفجوات وحالات/أسماء/
-مبررات الإضافات الـ58 ووصف السلاسل التحذيري مصدرها عربي وتُوسم «Arabic source»
+مبررات الإضافات الـ58 ووصف السلاسل التحذيري لها مقابل إنجليزي (V70.2)؛ ما بقي عربي المصدر يُوسم «Arabic source»
 في الوضع الإنجليزي بدل ادعاء ترجمة كاملة.
 
 ## تشغيل محلي
@@ -134,7 +134,7 @@ Docker/nginx في `deploy/` **ملفات مولدة لم تُنشر هنا** وT
 ملفات استيراد وتعليمات فقط — ليست PBIX ولا موصّلًا حيًا (V47). 8 تعريفات P0 محجوبة بلا مالكين. مدخلات الزائر محلية بالمتصفح فقط
 وتُطهَّر عند البدء؛ لا تُرفع للخارج.
 
-الاختبارات: محركات JS ‏559، شاشات DOM ‏230، تدقيق جودة مستقل 57،
+الاختبارات: محركات JS ‏565، شاشات DOM ‏230، تدقيق جودة مستقل 57،
 دوال Python ‏17 — كلها ناجحة في المراجعة الشاملة النهائية.
 
 ## English
@@ -226,6 +226,6 @@ and the 58 addition names/statuses/rationales remain Arabic-source and are
 labelled as such in English mode. Run: `python3 -m http.server 8000` then
 open http://localhost:8000 — tests: `node tests/run-tests.js`,
 `node tests/dom-smoke.js`, `node tests/run-quality-audit.js`,
-`python3 python/test_economic_compass.py`. Tests: JS engines 559,
+`python3 python/test_economic_compass.py`. Tests: JS engines 565,
 DOM screens 230, independent quality audit 57, Python functions 17 —
 all passing in the final comprehensive review.

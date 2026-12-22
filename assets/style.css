@@ -50,7 +50,7 @@ body.dark{
 
 /* ---- 2. Base ------------------------------------------------------------ */
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-padding-top:90px;scroll-behavior:smooth}
 body{
   margin:0;background:var(--bg);color:var(--text);
   font-family:var(--font-sans);font-size:1rem;line-height:1.8;
@@ -227,7 +227,7 @@ main>p.muted:first-of-type{max-width:75ch}
   background:var(--card);border:1px solid var(--border);border-radius:12px;
   box-shadow:var(--shadow);line-height:2;
 }
-.secjump a{margin-inline-end:.4rem;padding:.2rem .5rem;border-radius:8px;
+.secjump a{margin-inline-end:.4rem;padding:.65rem .5rem;border-radius:8px;
   font-weight:700;text-decoration:none}
 .secjump a:hover{background:var(--surface2);color:var(--text)}
 
@@ -441,7 +441,7 @@ body:not(.has-bottomnav) footer{padding-bottom:1.6rem}
 .v2-eyebrow{margin:0 0 .4rem;color:var(--accent);font-size:.88rem;font-weight:700}
 .v2-section{margin:2.2rem 0}
 .v2-chip{
-  display:inline-flex;align-items:center;gap:.35rem;padding:.2rem .75rem;
+  display:inline-flex;align-items:center;gap:.35rem;padding:.65rem .75rem;
   border-radius:999px;background:var(--surface2);color:var(--text);
   border:1px solid var(--border);font-size:.83rem;font-weight:600;line-height:1.6;
 }
@@ -485,7 +485,7 @@ button.v2-persona-card:hover{background:var(--card);color:var(--text);
   background:var(--surface2);border:1px solid var(--border);border-radius:999px;
 }
 .v2-persona-switch button{
-  min-height:40px;padding:.35rem 1.05rem;border:0;border-radius:999px;
+  min-height:44px;padding:.35rem 1.05rem;border:0;border-radius:999px;
   background:transparent;color:var(--muted);font-weight:700;
 }
 .v2-persona-switch button:hover{background:var(--card);color:var(--text)}
