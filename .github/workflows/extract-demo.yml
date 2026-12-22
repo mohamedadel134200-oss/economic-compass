@@ -5,7 +5,7 @@ on:
   push:
     paths:
       - economic-compass-github-demo.zip
-      - economic-compass-v70.zip
+      - 'economic-compass-v*.zip'
       - .github/workflows/extract-demo.yml
 
 permissions:
@@ -19,10 +19,12 @@ jobs:
       - name: Extract demo files into repository root
         run: |
           set -euo pipefail
-          if [ -f economic-compass-v70.zip ]; then
-            cp -f economic-compass-v70.zip economic-compass-github-demo.zip
-            rm -f economic-compass-v70.zip
-          fi
+          for z in economic-compass-v*.zip; do
+            if [ -f "$z" ]; then
+              cp -f "$z" economic-compass-github-demo.zip
+              rm -f "$z"
+            fi
+          done
           rm -rf /tmp/demo-extract
           mkdir -p /tmp/demo-extract
           unzip -q -o economic-compass-github-demo.zip -d /tmp/demo-extract
