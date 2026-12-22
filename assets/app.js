@@ -516,10 +516,10 @@ EC.parseWorkspace=text=>{let j;try{j=JSON.parse(text)}catch(e){return null}
  return{state:EC.sanitizeState(j),lang:null,fontScale:null,dark:null};}; // تصدير قديم: حالة خام بمفاتيح معروفة
 /* ---------- رسوم توضيحية لكل قسم: وصف بيانات مشتق من data.json فقط ---------- */
 EC.PALETTE=["#154586","#087E83","#9a6a00","#b3261e","#6a4c93","#0a7a5c","#8a5a2b","#5b6b82"];
-EC.chartVar=c=>{const i=EC.PALETTE.indexOf(c);
- if(i>=0)return "var(--chart"+(i+1)+")";
- return{"#0a7a5c":"var(--pos)","#b3261e":"var(--neg)","#9a6a00":"var(--warn)",
-  "#5b6b82":"var(--chart8)"}[c]||"var(--chart1)"};
+/* V71.4: explicit hex series colours (visible on light AND dark, and even
+   with a stale cached stylesheet - no CSS variable dependency). */
+EC.CHART_HEX=["#2F6FBE","#0E9A8B","#C9930A","#D64550","#8B6FC7","#12A150","#B06A2B","#7A8CA3"];
+EC.chartVar=c=>/^#[0-9a-fA-F]{6}$/.test(String(c||""))?c:EC.CHART_HEX[0];
 const _since=(h,y)=>h.filter(p=>p[0]>=(y||"2000")+"-01-01"&&isFinite(p[1]));
 const _norm=pts=>pts.length&&pts[0][1]!==0?pts.map(p=>[p[0],p[1]/pts[0][1]*100]):[];
 EC.sectionChart=(D,slug)=>{const S=Object.values(D.series).filter(s=>s.section===slug);
@@ -658,26 +658,33 @@ const _down=(pts,max=160)=>{if(pts.length<=max)return pts;
   for(const q of pair)if(out[out.length-1]!==q)out.push(q);}
  if(out[out.length-1]!==pts[pts.length-1])out.push(pts[pts.length-1]);return out;};
 EC.chartSVG=(ch,lang)=>{const L=(a,e)=>lang==="ar"?a:e,esc=EC.esc;
+ /* V71.4 safe animation: opacity fade only (.25->1). Inline style also
+    neutralises any stale cached CSS hiding rule (clip/transform/dash). */
+ const FADE="animation:ec-fade-safe .9s ease-out backwards;clip-path:none;transform:none;stroke-dasharray:none";
+ const GRID='style="stroke:#B9C6D6;stroke-width:1.2;stroke-dasharray:none;opacity:.85"';
+ const AXIS='style="stroke:#5A6B80;stroke-width:2;stroke-dasharray:none;opacity:1"';
+ const TXT='style="fill:currentColor;font-size:15px"';
+ const TT='style="fill:currentColor;font-size:17px;font-weight:800"';
  const W=680,H=348,pad={l:76,r:20,t:34,b:56};
  const dec=v=>Math.abs(v)>=100?0:Math.abs(v)>=10?1:2;
  const tick=v=>EC.fmt(v,dec(v));
  const short=d=>String(d||"").slice(0,7);
  const yGrid=(mn,mx)=>{const rg=(mx-mn)||1;return [0,.25,.5,.75,1].map(f=>{const v=mn+f*rg,
    y=H-pad.b-f*(H-pad.t-pad.b);
-  return `<line class=gridline x1=${pad.l} y1=${y.toFixed(1)} x2=${W-pad.r} y2=${y.toFixed(1)}/>`+
-   `<text class=tick x=${pad.l-8} y=${(y+4).toFixed(1)} text-anchor=end>${tick(v)}</text>`}).join("")};
+  return `<line class=gridline ${GRID} x1=${pad.l} y1=${y.toFixed(1)} x2=${W-pad.r} y2=${y.toFixed(1)}/>`+
+   `<text class=tick ${TXT} x=${pad.l-8} y=${(y+4).toFixed(1)} text-anchor=end>${tick(v)}</text>`}).join("")};
  const frame=(inner,mn,mx,x0,x1,xtitle)=>{
   const xmid=x0&&x1&&x0!==x1?short(new Date((Date.parse(x0)+Date.parse(x1))/2).toISOString()):"";
-  return `<svg class=chart viewBox="0 0 ${W} ${H}" role=img" `+
+  return `<svg class=chart direction="ltr" viewBox="0 0 ${W} ${H}" role=img" `+
   `aria-label="${esc(L(ch.title_ar,ch.title_en))}"><desc>${esc(L(ch.note_ar,ch.note_en))}</desc>`+
-  `<text class=axis-title x=${pad.l} y=18>${esc(L("الوحدة: ","Unit: ")+ch.unit)}</text>`+
+  `<text class=axis-title ${TT} x=${pad.l} y=18>${esc(L("الوحدة: ","Unit: ")+ch.unit)}</text>`+
   (mx!=null?yGrid(mn,mx):"")+
-  `<line class=axisline x1=${pad.l} y1=${pad.t} x2=${pad.l} y2=${H-pad.b}/>`+
-  `<line class=axisline x1=${pad.l} y1=${H-pad.b} x2=${W-pad.r} y2=${H-pad.b}/>`+
-  (x0?`<text class=tick x=${pad.l} y=${H-32}>${esc(short(x0))}</text>`+
-   (xmid?`<text class=tick x=${(pad.l+W-pad.r)/2} y=${H-32} text-anchor=middle>${esc(xmid)}</text>`:"")+
-   `<text class=tick x=${W-pad.r} y=${H-32} text-anchor=end>${esc(short(x1))}</text>`:"")+
-  `<text class=axis-title x=${(pad.l+W-pad.r)/2} y=${H-8} text-anchor=middle>${esc(xtitle||L("التاريخ","Date"))}</text>`+
+  `<line class=axisline ${AXIS} x1=${pad.l} y1=${pad.t} x2=${pad.l} y2=${H-pad.b}/>`+
+  `<line class=axisline ${AXIS} x1=${pad.l} y1=${H-pad.b} x2=${W-pad.r} y2=${H-pad.b}/>`+
+  (x0?`<text class=tick ${TXT} x=${pad.l} y=${H-32}>${esc(short(x0))}</text>`+
+   (xmid?`<text class=tick ${TXT} x=${(pad.l+W-pad.r)/2} y=${H-32} text-anchor=middle>${esc(xmid)}</text>`:"")+
+   `<text class=tick ${TXT} x=${W-pad.r} y=${H-32} text-anchor=end>${esc(short(x1))}</text>`:"")+
+  `<text class=axis-title ${TT} x=${(pad.l+W-pad.r)/2} y=${H-8} text-anchor=middle>${esc(xtitle||L("التاريخ","Date"))}</text>`+
   inner+"</svg>"};
  const T0=d=>{const t=Date.parse(d+"T00:00:00Z");return isFinite(t)?t:0};
  const dateX=series=>{const ts=series.flatMap(x=>x.pts.map(p=>T0(p[0])));
@@ -691,12 +698,12 @@ EC.chartSVG=(ch,lang)=>{const L=(a,e)=>lang==="ar"?a:e,esc=EC.esc;
     const xy=pts.map(p=>[X(p[0]),y1-((p[1]-mn)/rg)*(y1-y0-22)]);
     const d=xy.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
     const lab=L(s.label_ar,s.label_en),last=s.pts[s.pts.length-1];
-    return `<rect class=panelbox x=${pad.l-58} y=${y0-4} width=${W-pad.l+58-pad.r} height=${ph-6} rx=8/>`+
-     `<path class="chart-line" d="${d}" fill=none style="stroke:var(--chart${si%8+1})" stroke-width=3.8 stroke-linejoin=round stroke-linecap=round/>`+
-     `<circle class=chart-dot cx=${xy[xy.length-1][0].toFixed(1)} cy=${xy[xy.length-1][1].toFixed(1)} r=5.5 style="fill:var(--chart${si%8+1})"/>`+
-     `<text class=panel-title x=${pad.l-50} y=${y0+13}>${esc(lab.length>34?lab.slice(0,34)+"…":lab)} (${esc(s.unit)})</text>`+
-     `<text class=tick x=${pad.l-50} y=${y1+17}>${L("الأدنى","Min")} ${tick(mn)} | ${L("الأعلى","Max")} ${tick(mx)} | ${esc(short(s.pts[0][0]))} – ${esc(short(last[0]))}</text>`+
-     `<text class=val-label x=${W-pad.r-4} y=${y0+13} text-anchor=end>${L("آخر قيمة","Last")} ${tick(last[1])}</text>`;}).join("");
+    return `<rect class=panelbox style="fill:rgba(127,140,160,.08);stroke:#B9C6D6;stroke-width:1" x=${pad.l-58} y=${y0-4} width=${W-pad.l+58-pad.r} height=${ph-6} rx=8/>`+
+     `<path class="chart-line" d="${d}" fill="none" stroke="${EC.CHART_HEX[si%8]}" style="stroke:${EC.CHART_HEX[si%8]};${FADE}" stroke-width="3.8" stroke-linejoin=round stroke-linecap=round/>`+
+     `<circle class=chart-dot cx=${xy[xy.length-1][0].toFixed(1)} cy=${xy[xy.length-1][1].toFixed(1)} r=5.5 fill="${EC.CHART_HEX[si%8]}" style="fill:${EC.CHART_HEX[si%8]};${FADE}"/>`+
+     `<text class=panel-title ${TT} x=${pad.l-50} y=${y0+13}>${esc(lab.length>34?lab.slice(0,34)+"…":lab)} (${esc(s.unit)})</text>`+
+     `<text class=tick ${TXT} x=${pad.l-50} y=${y1+17}>${L("الأدنى","Min")} ${tick(mn)} | ${L("الأعلى","Max")} ${tick(mx)} | ${esc(short(s.pts[0][0]))} – ${esc(short(last[0]))}</text>`+
+     `<text class=val-label ${TT} x=${W-pad.r-4} y=${y0+13} text-anchor=end>${L("آخر قيمة","Last")} ${tick(last[1])}</text>`;}).join("");
    return frame(inner,null,null,"","",L("كل لوحة بمقياسها ووحدتها","Each panel has its own scale and unit"));}
   const all=ch.series.flatMap(s=>s.pts.map(p=>p[1]));
   if(!all.length)return `<p class=muted>${L("لا بيانات للرسم","No data to chart")}</p>`;
@@ -706,14 +713,14 @@ EC.chartSVG=(ch,lang)=>{const L=(a,e)=>lang==="ar"?a:e,esc=EC.esc;
    .sort((a,b)=>a.y-b.y);
   for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<19)ends[i].y=ends[i-1].y+19;
   for(let i=ends.length-1;i>=0;i--){const cap=H-pad.b-6-(ends.length-1-i)*19;if(ends[i].y>cap)ends[i].y=cap;if(ends[i].y<pad.t+14)ends[i].y=pad.t+14+i*19;}
-  const inner=(mn<0&&mx>0?`<line class=zeroline x1=${pad.l} y1=${Y(0)} x2=${W-pad.r} y2=${Y(0)}/>`+
-    `<text class=tick x=${W-pad.r-4} y=${Y(0)-5} text-anchor=end>0</text>`:"")+
+  const inner=(mn<0&&mx>0?`<line class=zeroline ${AXIS} x1=${pad.l} y1=${Y(0)} x2=${W-pad.r} y2=${Y(0)}/>`+
+    `<text class=tick ${TXT} x=${W-pad.r-4} y=${Y(0)-5} text-anchor=end>0</text>`:"")+
    ch.series.map((s,si)=>{const pts=_down(s.pts);
     const xy=pts.map(p=>[X(p[0]),Y(p[1])]);
     const d=xy.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
-    return `<path class="chart-line" d="${d}" fill=none style="stroke:var(--chart${si%8+1})" stroke-width=3.8 stroke-linejoin=round stroke-linecap=round/>`+
-     `<circle class=chart-dot cx=${xy[xy.length-1][0].toFixed(1)} cy=${xy[xy.length-1][1].toFixed(1)} r=5.5 style="fill:var(--chart${si%8+1})"/>`;}).join("")+
-   ends.map(e=>`<text class=val-label x=${W-pad.r-8} y=${Math.min(H-pad.b-4,Math.max(pad.t+12,e.y-7)).toFixed(1)} text-anchor=end>${tick(e.v)}</text>`).join("");
+    return `<path class="chart-line" d="${d}" fill="none" stroke="${EC.CHART_HEX[si%8]}" style="stroke:${EC.CHART_HEX[si%8]};${FADE}" stroke-width="3.8" stroke-linejoin=round stroke-linecap=round/>`+
+     `<circle class=chart-dot cx=${xy[xy.length-1][0].toFixed(1)} cy=${xy[xy.length-1][1].toFixed(1)} r=5.5 fill="${EC.CHART_HEX[si%8]}" style="fill:${EC.CHART_HEX[si%8]};${FADE}"/>`;}).join("")+
+   ends.map(e=>`<text class=val-label ${TT} x=${W-pad.r-8} y=${Math.min(H-pad.b-4,Math.max(pad.t+12,e.y-7)).toFixed(1)} text-anchor=end>${tick(e.v)}</text>`).join("");
   const dates=ch.series.flatMap(s=>s.pts.map(p=>p[0])).sort();
   return frame(inner,mn,mx,dates[0],dates[dates.length-1]);}
  if(ch.kind==="stacked"){const n=ch.series[0]?.pts.length||0;
@@ -726,31 +733,31 @@ EC.chartSVG=(ch,lang)=>{const L=(a,e)=>lang==="ar"?a:e,esc=EC.esc;
    const d=top.map((p,i)=>(i?"L":"M")+X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1)).join(" ")+
     bot.map(p=>"L"+X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1)).join(" ")+" Z";
    lower=upper;
-   return `<path class=chart-stacked d="${d}" fill-opacity=.82 style="fill:var(--chart${si%8+1});stroke:var(--chart${si%8+1})" stroke-width=2/>`;}).join("")+
-   `<text class=val-label x=${W-pad.r-8} y=${(Y(totals[n-1])-8).toFixed(1)} text-anchor=end>${L("الإجمالي الأخير","Latest total")} ${tick(totals[n-1])}</text>`;
+   return `<path class=chart-stacked d="${d}" fill-opacity=.82 fill="${EC.CHART_HEX[si%8]}" stroke="${EC.CHART_HEX[si%8]}" style="fill:${EC.CHART_HEX[si%8]};stroke:${EC.CHART_HEX[si%8]};${FADE}" stroke-width="2"/>`;}).join("")+
+   `<text class=val-label ${TT} x=${W-pad.r-8} y=${(Y(totals[n-1])-8).toFixed(1)} text-anchor=end>${L("الإجمالي الأخير","Latest total")} ${tick(totals[n-1])}</text>`;
   return frame(inner,0,mx,dates0[0],dates0[dates0.length-1]);}
  if(ch.kind==="bars"){const items=ch.items,mx=Math.max(...items.map(i=>i.value),1);
   const bh=(H-pad.t-pad.b)/items.length,xw=W-pad.l-pad.r-64;
   const grid=[0,.25,.5,.75,1].map(f=>{const x=pad.l+f*xw;
-   return `<line class=gridline x1=${x.toFixed(1)} y1=${pad.t} x2=${x.toFixed(1)} y2=${H-pad.b}/>`+
-    `<text class=tick x=${x.toFixed(1)} y=${H-32} text-anchor=middle>${tick(f*mx)}</text>`}).join("");
+   return `<line class=gridline ${GRID} x1=${x.toFixed(1)} y1=${pad.t} x2=${x.toFixed(1)} y2=${H-pad.b}/>`+
+    `<text class=tick ${TXT} x=${x.toFixed(1)} y=${H-32} text-anchor=middle>${tick(f*mx)}</text>`}).join("");
   const inner=grid+items.map((it,i)=>{const y=pad.t+i*bh,w=xw*(it.value/mx);
-   return `<text class=cat-label x=${pad.l} y=${y+12}>${esc(L(it.label_ar,it.label_en).slice(0,34))}</text>`+
-    `<rect class=chart-bar x=${pad.l} y=${y+16} width=${Math.max(0,w)} height=${Math.max(5,bh-20)} rx=3 style="fill:${EC.chartVar(it.color)}"/>`+
-    `<text class=val-label x=${pad.l+Math.max(0,w)+7} y=${y+16+Math.max(5,bh-20)/2+4}>${EC.fmt(it.value,0)}</text>`;}).join("");
+   return `<text class=cat-label ${TXT} x=${pad.l} y=${y+12}>${esc(L(it.label_ar,it.label_en).slice(0,34))}</text>`+
+    `<rect class=chart-bar x=${pad.l} y=${y+16} width=${Math.max(0,w)} height=${Math.max(5,bh-20)} rx=3 fill="${EC.chartVar(it.color)}" style="fill:${EC.chartVar(it.color)};${FADE}"/>`+
+    `<text class=val-label ${TT} x=${pad.l+Math.max(0,w)+7} y=${y+16+Math.max(5,bh-20)/2+4}>${EC.fmt(it.value,0)}</text>`;}).join("");
   return frame(inner,null,null,"","",L("عدد السلاسل المرخصة لكل قسم","Licensed series per section"));}
  if(ch.kind==="grouped"){const vals=ch.groups.flatMap(g=>g.values.map(v=>v.value)).filter(v=>v!=null);
   const mx=Math.max(...vals,1),Y=v=>H-pad.b-(v/mx)*(H-pad.t-pad.b);
   const gw=(W-pad.l-pad.r)/ch.groups.length;
   const inner=ch.groups.map((g,gi)=>{const bw=Math.min(52,(gw-34)/g.values.length);
-   return `<line class=gridline x1=${pad.l+gi*gw} y1=${pad.t} x2=${pad.l+gi*gw} y2=${H-pad.b}/>`+
+   return `<line class=gridline ${GRID} x1=${pad.l+gi*gw} y1=${pad.t} x2=${pad.l+gi*gw} y2=${H-pad.b}/>`+
     g.values.map((v,vi)=>{const x=pad.l+gi*gw+17+vi*bw;
-    if(v.value==null)return `<text class=tick x=${x+bw/2} y=${H-pad.b-8} text-anchor=middle>${L("لم يُشغّل","not run")}</text>`+
-     `<text class=cat-label x=${x+bw/2} y=${H-pad.b+16} text-anchor=middle>${esc(L(v.label_ar||v.label,v.label_en||v.label))}</text>`;
-    return `<rect class=chart-col x=${x} y=${Y(v.value)} width=${bw-5} height=${H-pad.b-Y(v.value)} rx=3 style="fill:${EC.chartVar(v.color)}"/>`+
-     `<text class=val-label x=${x+(bw-5)/2} y=${Y(v.value)-6} text-anchor=middle>${EC.fmt(v.value,v.value<20?2:0)}</text>`+
+    if(v.value==null)return `<text class=tick ${TXT} x=${x+bw/2} y=${H-pad.b-8} text-anchor=middle>${L("لم يُشغّل","not run")}</text>`+
+     `<text class=cat-label ${TXT} x=${x+bw/2} y=${H-pad.b+16} text-anchor=middle>${esc(L(v.label_ar||v.label,v.label_en||v.label))}</text>`;
+    return `<rect class=chart-col x=${x} y=${Y(v.value)} width=${bw-5} height=${H-pad.b-Y(v.value)} rx=3 fill="${EC.chartVar(v.color)}" style="fill:${EC.chartVar(v.color)};${FADE}"/>`+
+     `<text class=val-label ${TT} x=${x+(bw-5)/2} y=${Y(v.value)-6} text-anchor=middle>${EC.fmt(v.value,v.value<20?2:0)}</text>`+
      `<text class=cat-label x=${x+(bw-5)/2} y=${H-pad.b+16} text-anchor=middle>${esc(L(v.label_ar||v.label,v.label_en||v.label))}</text>`;}).join("")+
-    `<text class=group-label x=${pad.l+gi*gw+gw/2} y=${H-18} text-anchor=middle>${esc(L(g.label_ar,g.label_en))}</text>`;}).join("");
+    `<text class=group-label ${TT} x=${pad.l+gi*gw+gw/2} y=${H-18} text-anchor=middle>${esc(L(g.label_ar,g.label_en))}</text>`;}).join("");
   return frame(inner,0,mx,"","","");}
  if(ch.kind==="waterfall"){let cum=0;const steps=ch.items.map(it=>{
    if(it.kind==="start"){cum=it.value;return{...it,from:0,to:it.value}}
@@ -759,11 +766,11 @@ EC.chartSVG=(ch,lang)=>{const L=(a,e)=>lang==="ar"?a:e,esc=EC.esc;
   const mx=Math.max(...steps.map(s=>Math.max(s.from,s.to)),1);
   const Y=v=>H-pad.b-(v/mx)*(H-pad.t-pad.b),bw=(W-pad.l-pad.r)/steps.length;
   const inner=steps.map((s,i)=>{const x=pad.l+i*bw+20,w=bw-40;
-   const col=s.kind==="delta"?"var(--pos)":s.kind==="total"?"var(--chart3)":"var(--chart1)";
-   const conn=i<steps.length-1?`<line class=connector x1=${x+w} y1=${Y(s.to)} x2=${pad.l+(i+1)*bw+20} y2=${Y(s.to)}/>`:"";
-   return conn+`<rect class=chart-col x=${x} y=${Y(Math.max(s.from,s.to))} width=${w} height=${Math.max(3,Math.abs(Y(s.from)-Y(s.to)))} rx=4 style="fill:${col}"/>`+
-    `<text class=val-label big x=${x+w/2} y=${Y(Math.max(s.from,s.to))-8} text-anchor=middle>${EC.fmt(s.kind==="delta"?s.value:s.to)}</text>`+
-    `<text class=cat-label x=${x+w/2} y=${H-pad.b+19} text-anchor=middle>${esc(L(s.label_ar,s.label_en).slice(0,16))}</text>`;}).join("");
+   const col=s.kind==="delta"?"#0a7a5c":s.kind==="total"?EC.CHART_HEX[2]:EC.CHART_HEX[0];
+   const conn=i<steps.length-1?`<line class=connector ${AXIS} x1=${x+w} y1=${Y(s.to)} x2=${pad.l+(i+1)*bw+20} y2=${Y(s.to)}/>`:"";
+   return conn+`<rect class=chart-col x=${x} y=${Y(Math.max(s.from,s.to))} width=${w} height=${Math.max(3,Math.abs(Y(s.from)-Y(s.to)))} rx=4 fill="${col}" style="fill:${col};${FADE}"/>`+
+    `<text class="val-label big" ${TT} x=${x+w/2} y=${Y(Math.max(s.from,s.to))-8} text-anchor=middle>${EC.fmt(s.kind==="delta"?s.value:s.to)}</text>`+
+    `<text class=cat-label ${TXT} x=${x+w/2} y=${H-pad.b+19} text-anchor=middle>${esc(L(s.label_ar,s.label_en).slice(0,16))}</text>`;}).join("");
   return frame(inner,0,mx,"","",L("خطوات السيناريو الافتراضي","Hypothetical scenario steps"));}
  return "";};
 EC.chartTableRows=ch=>{if(ch.series.length)return ch.series.map(s=>{
@@ -849,14 +856,14 @@ function lineChart(pts,w=760,h=270){if(pts.length<2)return`<p class=muted>${T("�
  const ts=pts.map(p=>Date.parse(p[0]+"T00:00:00Z")),lo=Math.min(...ts),hi=Math.max(...ts);
  const xy=pts.map((p,i)=>[64+((isFinite(ts[i])?ts[i]:lo)-lo)/((hi-lo)||1)*(w-92),h-48-((p[1]-mn)/rg)*(h-78)]);
  const d=xy.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
- const grid=[0,.25,.5,.75,1].map(f=>{const y=30+f*(h-78);return `<line class=gridline x1=64 x2=${w-28} y1=${y} y2=${y}/><text class=tick x=56 y=${y+4} text-anchor=end>${EC.fmt(mx-f*rg,Math.abs(mx)>=100?0:1)}</text>`}).join("");
+ const grid=[0,.25,.5,.75,1].map(f=>{const y=30+f*(h-78);return `<line class=gridline style="stroke:#B9C6D6;stroke-width:1.2;stroke-dasharray:none;opacity:.85" x1=64 x2=${w-28} y1=${y} y2=${y}/><text class=tick style="fill:currentColor;font-size:15px" x=56 y=${y+4} text-anchor=end>${EC.fmt(mx-f*rg,Math.abs(mx)>=100?0:1)}</text>`}).join("");
  const area=d+` L${xy[xy.length-1][0].toFixed(1)} ${h-48} L${xy[0][0].toFixed(1)} ${h-48} Z`;
  const mid=pts[Math.floor(pts.length/2)][0];
- return `<svg class=chart viewBox="0 0 ${w} ${h}" role=img aria-label="${T("رسم خطي","Line chart")}">${grid}
- <line class=axisline x1=64 y1=30 x2=64 y2=${h-48}/><line class=axisline x1=64 y1=${h-48} x2=${w-28} y2=${h-48}/>
- <path class=chart-area d="${area}" style="fill:var(--chart1)" opacity=.16/><path class="chart-line" d="${d}" fill=none style="stroke:var(--chart1)" stroke-width=3.8 stroke-linejoin=round stroke-linecap=round/>
- <circle class=chart-dot cx=${xy[0][0].toFixed(1)} cy=${xy[0][1].toFixed(1)} r=4 style="fill:var(--chart2)"/>
- <circle class=chart-dot cx=${xy[xy.length-1][0].toFixed(1)} cy=${xy[xy.length-1][1].toFixed(1)} r=6 style="fill:var(--chart1)"/>
+ return `<svg class=chart direction="ltr" viewBox="0 0 ${w} ${h}" role=img aria-label="${T("رسم خطي","Line chart")}">${grid}
+ <line class=axisline style="stroke:#5A6B80;stroke-width:2;stroke-dasharray:none" x1=64 y1=30 x2=64 y2=${h-48}/><line class=axisline style="stroke:#5A6B80;stroke-width:2;stroke-dasharray:none" x1=64 y1=${h-48} x2=${w-28} y2=${h-48}/>
+ <path class=chart-area d="${area}" fill="#2F6FBE" style="fill:#2F6FBE;animation:ec-fade-safe .9s ease-out backwards;clip-path:none;transform:none" opacity=.16/><path class="chart-line" d="${d}" fill="none" stroke="#2F6FBE" style="stroke:#2F6FBE;animation:ec-fade-safe .9s ease-out backwards;clip-path:none;transform:none;stroke-dasharray:none" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round"/>
+ <circle class=chart-dot cx=${xy[0][0].toFixed(1)} cy=${xy[0][1].toFixed(1)} r=4 fill="#0E9A8B" style="fill:#0E9A8B;animation:ec-fade-safe .9s ease-out backwards;clip-path:none;transform:none"/>
+ <circle class=chart-dot cx=${xy[xy.length-1][0].toFixed(1)} cy=${xy[xy.length-1][1].toFixed(1)} r=6 fill="#2F6FBE" style="fill:#2F6FBE;animation:ec-fade-safe .9s ease-out backwards;clip-path:none;transform:none"/>
  <text class=val-label x=${xy[xy.length-1][0]-6} y=${Math.max(18,xy[xy.length-1][1]-10)} text-anchor=end>${T("آخر قيمة","Last")} ${EC.fmt(pts[pts.length-1][1],2)}</text>
  <text class=tick x=64 y=${h-28}>${esc(String(pts[0][0]).slice(0,7))}</text>
  <text class=tick x=${w/2} y=${h-28} text-anchor=middle>${esc(String(mid).slice(0,7))}</text>
@@ -864,7 +871,7 @@ function lineChart(pts,w=760,h=270){if(pts.length<2)return`<p class=muted>${T("�
  <text class=axis-title x=${w/2} y=${h-8} text-anchor=middle>${T("التاريخ","Date")}</text></svg>`}
 function bars(items){const mx=Math.max(...items.map(i=>Math.abs(i[1])),1);
  return items.map(([k,v])=>`<div class="row barrow"><span class=barlabel>${esc(k)}</span>
- <span class=bartrack><span class=barfill style="width:${Math.abs(v)/mx*100}%;background:${v<0?"var(--neg)":"var(--chart2)"}"></span></span>
+ <span class=bartrack><span class=barfill style="width:${Math.abs(v)/mx*100}%;background:${v<0?"var(--neg)":"#0E9A8B"}"></span></span>
  <b class=barval>${EC.fmt(v,3)}</b></div>`).join("")}
 function shell(){EC.lang=lang;document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
  document.title=T("بوصلة الاقتصاد — افهم الحاضر، اختبر المستقبل، وقارن قراراتك قبل تنفيذها","Economic Compass — Reading indicators, anticipating the future");
@@ -1077,7 +1084,7 @@ VIEWS.ops=()=>{const OPS_PICKS=["add2__energy__wb_pinksheet_price_components_mon
 
 function sectionFigure(sec){const ch=EC.sectionChart(D,sec.slug);
  const legend=ch.series.length?ch.series.map((x,i)=>
-   `<span class=leg><span class="sw line" style="background:var(--chart${i%8+1})"></span>${esc(sLabel(x))} (${esc(x.unit)})</span>`).join("")
+   `<span class=leg><span class="sw line" style="background:${EC.CHART_HEX[i%8]}"></span>${esc(sLabel(x))} (${esc(x.unit)})</span>`).join("")
   :(ch.groups?[...new Map(ch.groups.flatMap(g=>g.values).map(v=>[lang==="ar"?(v.label_ar||v.label):(v.label_en||v.label),v.color])).entries()]
      .map(([k,c])=>`<span class=leg><span class=sw style="background:${EC.chartVar(c)}"></span>${esc(k)}</span>`).join(""):"");
  const rows=EC.chartTableRows(ch);
@@ -1666,8 +1673,8 @@ function render(){document.body.classList.toggle("has-bottomnav",!!document.quer
    (r.common.length<2?`<div class="notice err">${T("لا فترة مشتركة كافية للمقارنة العادلة","Insufficient common period")}</div>`
    :`<p class=muted>${T("فترة مشتركة","Common period")} ${esc(r.common[0])} – ${esc(r.common[r.common.length-1])} (${r.common.length}) | ${T("أساس 100 عند أول فترة مشتركة — رسم واحد بمحور واحد","Base 100 at first common period — one chart, one axis")}</p>
     ${EC.chartSVG(ch,lang)}
-    <div class=legend><span class=leg><span class=sw style="background:var(--chart1)"></span>${esc(sLabel(a))}</span>
-    <span class=leg><span class=sw style="background:var(--chart2)"></span>${esc(sLabel(b))}</span></div>`)};
+    <div class=legend><span class=leg><span class=sw style="background:#2F6FBE"></span>${esc(sLabel(a))}</span>
+    <span class=leg><span class=sw style="background:#0E9A8B"></span>${esc(sLabel(b))}</span></div>`)};
   $("#cmpBtn").onclick=run;run();
   $("#cmpCsv").onclick=()=>{const a=EC.allSeries(D,state)[$("#cmpA").value],b=EC.allSeries(D,state)[$("#cmpB").value];
    if(!a||!b){alert(T("اختر سلسلتين صالحتين","Pick two valid series"));return}
@@ -2804,7 +2811,7 @@ NAVGROUPS.length=0;NAVGROUPS.push(
 const spark=(pts,w=120,h=36)=>{const v=pts.slice(-24).map(p=>p[1]).filter(isFinite);
  if(v.length<2)return"";const mn=Math.min(...v),mx=Math.max(...v),rg=(mx-mn)||1;
  const d=v.map((x,i)=>(i?"L":"M")+(4+i*(w-8)/(v.length-1)).toFixed(1)+" "+(h-4-(x-mn)/rg*(h-8)).toFixed(1)).join(" ");
- return`<svg class="v2-spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path class="spark-line" d="${d}" fill="none" stroke="var(--chart2)" stroke-width="3.2" stroke-linejoin="round"/></svg>`};
+ return`<svg class="v2-spark" direction="ltr" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path class="spark-line" d="${d}" fill="none" stroke="#0E9A8B" style="stroke:#0E9A8B;animation:ec-fade-safe .9s ease-out backwards;clip-path:none;transform:none;stroke-dasharray:none" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg>`};
 const scenBanner=()=>{const r=curR();return`<div class="notice v2-scenbar">${T("السيناريو الحالي","Current scenario")}:
  ${T("نفط","oil")} ${r.s.oilShock}% · ${T("غاز","gas")} ${r.s.gasShock}% · ${T("صرف","FX")} ${r.s.fxShock}% ·
  ${T("تمويل","financing")} ${r.s.fin} ${T("شهر","month")} ${r.s.finMonth} —
@@ -3091,11 +3098,11 @@ function labCalc(){const _r=curR();let amt=Number($("#labAmt").value),m=Math.rou
     [EC.fmt(peakAfter),T("الذروة بعد التمويل","Peak after financing")],
     [EC.fmt(after.rows[5].afterFin),T("رصيد نهاية الشهر السادس","End month 6 balance")]]
    .map(x=>`<div class="card"><div class="kpi">${x[0]}</div><div class="muted">${x[1]}</div></div>`).join("")}</div>
- <div id="labChart"><svg class="chart" viewBox="0 0 760 270" role="img" aria-label="${T("مسار الاحتياج قبل التمويل وبعده","Need path before/after financing")}">
- <line class="axisline" x1="60" x2="720" y1="${Y(0)}" y2="${Y(0)}"/>
+ <div id="labChart"><svg class="chart" direction="ltr" viewBox="0 0 760 270" role="img" aria-label="${T("مسار الاحتياج قبل التمويل وبعده","Need path before/after financing")}">
+ <line class="axisline" style="stroke:#5A6B80;stroke-width:2;stroke-dasharray:none" x1="60" x2="720" y1="${Y(0)}" y2="${Y(0)}"/>
  <path d="${line(ptsB)}" fill="none" stroke="#8797a9" stroke-width="2.5" stroke-dasharray="6 5"/>
- <path d="${line(ptsA)}" fill="none" stroke="var(--chart2)" stroke-width="3.4" stroke-linejoin="round"/>
- ${ptsA.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p[1])}" r="4.5" fill="white" stroke="var(--chart2)" stroke-width="2.5"><title>${i+1} | ${p[1].toFixed(3)}</title></circle>
+ <path d="${line(ptsA)}" fill="none" stroke="#0E9A8B" style="stroke:#0E9A8B;animation:ec-fade-safe .9s ease-out backwards;clip-path:none;transform:none;stroke-dasharray:none" stroke-width="3.4" stroke-linejoin="round"/>
+ ${ptsA.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p[1])}" r="4.5" fill="white" stroke="#0E9A8B" style="animation:ec-fade-safe .9s ease-out backwards;clip-path:none;transform:none" stroke-width="2.5"><title>${i+1} | ${p[1].toFixed(3)}</title></circle>
  <text class="tick" x="${X(i)}" y="258" text-anchor="middle">${i+1}</text>`).join("")}
  <text class="tick" x="60" y="20">${T("مليار دولار — متقطع: بلا تمويل، متصل: بعد التمويل","$bn — dashed: no financing, solid: after")}</text></svg></div>
  <div id="labTable" hidden><div class="tblwrap"><table><tr><th>${T("الشهر","Month")}</th>
@@ -3331,8 +3338,8 @@ render=function(){_renderV2();
     ?`<div class="notice err">${T("لا فترة مشتركة كافية — البيانات الشخصية تحتاج فترتين مشتركتين على الأقل مع المقارن","Insufficient common period")}</div>`
     :`<p class="muted">${T("فترة مشتركة","Common")} ${esc(r.common[0])} – ${esc(r.common[r.common.length-1])} (${r.common.length})</p>
       ${EC.chartSVG(ch,lang)}<div class="legend">
-      <span class="leg"><span class="sw" style="background:var(--chart1)"></span>${esc(sLabel(a))}</span>
-      <span class="leg"><span class="sw" style="background:var(--chart2)"></span>${esc(sLabel(b))}</span></div>`};
+      <span class="leg"><span class="sw" style="background:#2F6FBE"></span>${esc(sLabel(a))}</span>
+      <span class="leg"><span class="sw" style="background:#0E9A8B"></span>${esc(sLabel(b))}</span></div>`};
   $("#cmpBtn").onclick=run;run();
   $("#cmpCsv").onclick=()=>{const a=EC.allSeries(D,state)[$("#cmpA").value],b=EC.allSeries(D,state)[$("#cmpB").value];
    const r=EC.commonRebase(a.history,b.history);
@@ -3386,7 +3393,7 @@ const ALL=()=>EC.allSeries(D,state);
 const spark=(pts,w=120,h=36)=>{const v=pts.slice(-24).map(p=>p[1]).filter(isFinite);
  if(v.length<2)return"";const mn=Math.min(...v),mx=Math.max(...v),rg=(mx-mn)||1;
  const d=v.map((x,j)=>(j?"L":"M")+(4+j*(w-8)/(v.length-1)).toFixed(1)+" "+(h-4-(x-mn)/rg*(h-8)).toFixed(1)).join(" ");
- return`<svg class="v2-spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path class="spark-line" d="${d}" fill="none" stroke="var(--chart2)" stroke-width="3.2" stroke-linejoin="round"/></svg>`};
+ return`<svg class="v2-spark" direction="ltr" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path class="spark-line" d="${d}" fill="none" stroke="#0E9A8B" style="stroke:#0E9A8B;animation:ec-fade-safe .9s ease-out backwards;clip-path:none;transform:none;stroke-dasharray:none" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg>`};
 const xrayBtn=(id,label)=>`<button class="v2-xray-btn" data-xray="${esc(id)}" aria-label="${T("تفاصيل المؤشر: ","Indicator details: ")}${esc(label)}">${T("التفاصيل","Details")}</button>`;
 
 state.mode=["simple","pro","executive"].includes(state.mode)?state.mode:"simple";
@@ -4046,7 +4053,7 @@ function calcExplain(){const s=ALL()[val39("xiSeries")];if(!s)return;
     [EC.fmt(r.predictedChange,3),T("التغير المتوقع المفكك","Decomposed predicted change")],
     [EC.fmt(r.unexplained,9),T("غير مفسّر (يجب أن يكون صفرًا)","Unexplained (must be zero)")]])
    +r.parts.map(p=>`<div class="row barrow"><span class="barlabel">${T(p.label_ar,p.label_en)}</span>
-    <span class="bartrack"><span class="barfill" style="width:${p.shareOfMovement==null?0:p.shareOfMovement*100}%;background:${p.contribution<0?"var(--neg)":"var(--chart2)"}"></span></span>
+    <span class="bartrack"><span class="barfill" style="width:${p.shareOfMovement==null?0:p.shareOfMovement*100}%;background:${p.contribution<0?"var(--neg)":"#0E9A8B"}"></span></span>
     <b class="barval">${EC.fmt(p.contribution,3)}${p.shareOfMovement!=null?" ("+EC.fmt(p.shareOfMovement*100,0)+"%)":""}</b></div>`).join("")
    +`<p class="muted">${T("الثابت","Intercept")} ${EC.fmt(r.intercept,3)} · ${T("معاملات الإبطاء","Lag coefficients")}: ${r.parts.map(p=>EC.fmt(p.coefficient,3)).join(T("، ", ", "))}.
    ${T("تفكيك خطي دقيق، ليس SHAP ولا سببية. المقابل الافتراضي بصفر تغير في تنزيل JSON.","Exact linear decomposition, not SHAP or causality. Zero-change counterfactuals in the JSON download.")}</p>`

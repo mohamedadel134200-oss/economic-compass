@@ -3,9 +3,9 @@
    Economic Compass PWA service worker: network-first, cache fallback.
    No push, no background sync, no user data leaves the browser. */
 "use strict";
-const CACHE = "economic-compass-v71.3";
+const CACHE = "economic-compass-v71.4";
 const SHELL = ["./", "index.html", "404.html", "manifest.webmanifest",
-  "assets/app.js", "assets/style.css", "assets/logo.jpg", "assets/icon-192.png", "assets/icon-512.png",
+  "assets/app.js?v=71.4", "assets/style.css?v=71.4", "assets/logo.jpg", "assets/icon-192.png", "assets/icon-512.png",
   "data/data.json"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE)
@@ -24,7 +24,7 @@ self.addEventListener("fetch", event => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   event.respondWith(fetch(req).then(res => {
-    if (res && res.ok && SHELL.some(s => url.pathname.endsWith(s.replace("./","/")))) {
+    if (res && res.ok && SHELL.some(s => url.pathname.endsWith(s.split("?")[0].replace("./","/")))) {
       const copy = res.clone();
       caches.open(CACHE).then(cache => cache.put(req, copy)).catch(() => {});
     }

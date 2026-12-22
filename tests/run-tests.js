@@ -164,10 +164,12 @@ A(appSrc.includes('hiddenNav().includes(v)')&&appSrc.includes("data-hk"),"hidden
 console.log(`REVIEW-FIX TOTAL ${n} tests passed`);
 
 // --- انحدار إصلاحات التحقق النهائي المستقل (2 متوسطة + منخفضة) ---
-// M1: ألوان رسوم بمتغيرات CSS (تباين ليلي) لا hex ثابت في SVG
+// M1 superseded by V71.4: explicit hex series colours inside SVG so charts
+// render even with a stale cached stylesheet (var(--chart*) hid series live).
 for(const sec of D.sections){
  const svg=EC.chartSVG(EC.sectionChart(D,sec.slug),"ar");
- A(!/#[0-9a-f]{6}/i.test(svg)&&svg.includes("var(--"),"chart "+sec.slug+" themed colors (dark contrast)");
+ A(/#[0-9a-f]{6}/i.test(svg)&&!svg.includes("var(--chart")&&svg.includes('direction="ltr"'),
+   "chart "+sec.slug+" explicit hex colours + ltr (V71.4)");
  const ch=EC.sectionChart(D,sec.slug);
  A(!!(ch.source_ar||ch.sources.length)&&!!(ch.source_en||ch.sources.length),
    "chart "+sec.slug+" source labelled AR/EN");
@@ -1230,7 +1232,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  A(appSrc64.includes("V64_NAV")&&appSrc64.includes("مختبرات V60–V64")
   &&EC.V60_V64.length===5
   &&!sw64.includes('addEventListener("push"')
-  &&sw64.includes("economic-compass-v71.3"),
+  &&sw64.includes("economic-compass-v71.4"),
   "V60-V64 UI wired: nav group, 5 engines, SW without push");
  console.log(`V60-V64 TOTAL ${n} tests passed`);
 }
@@ -1385,7 +1387,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  const appSrc70=require("fs").readFileSync("assets/app.js","utf8");
  const sw70=require("fs").readFileSync("sw.js","utf8");
  A(appSrc70.includes("V70_NAV")&&appSrc70.includes("مختبرات V65–V70")
-  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v71.3")
+  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v71.4")
   &&EC.openApiStatic({snapshot:D.snapshot_id,as_of:D.as_of})
     .openapi.info.version==="V71.1",
   "V65-V70 UI wired: nav group, 6 engines, SW cache, OpenAPI current");
@@ -1484,12 +1486,41 @@ console.log(`V2 TOTAL ${n} tests passed`);
  console.log(`V71.1 TOTAL ${n} tests passed`);}
 // V71.2 visible animated charts + tidy buttons
 {const src=fs.readFileSync("assets/app.js","utf8"),css=fs.readFileSync("assets/style.css","utf8");
- ok(css.includes("@keyframes ec-reveal")&&css.includes("stroke-dasharray:none;opacity:.65"),
-  "V71.3 gridlines solid visible, clip-path line reveal animation");
- ok(!src.includes("pathLength")&&!css.includes("stroke-dasharray:1")&&!css.includes("ec-draw"),
-  "V71.3 no pathLength/dasharray-one dotted-diagonal bug");
- ok(css.includes("direction:ltr")&&css.includes("transform-box:fill-box"),
-  "V71.3 chart SVG direction ltr, bar/column transform-box");
+ ok(css.includes("@keyframes ec-fade-safe{from{opacity:.25}to{opacity:1}}")
+  &&css.includes("stroke:#B9C6D6")&&css.includes("stroke-dasharray:none;opacity:.85"),
+  "V71.4 safe fade .25->1 only, solid visible gridlines");
+ ok(!src.includes("pathLength")&&!css.includes("stroke-dasharray:1")&&!css.includes("ec-draw")
+  &&!css.includes("ec-reveal")&&!css.includes("clip-path:inset")&&!css.includes("ec-grow")
+  &&!css.includes("ec-pop")&&!/@keyframes ec-fade\{/.test(css),
+  "V71.4 no hiding animation starts (clip/scale/opacity-zero/dash-one)");
+ ok(css.includes("direction:ltr")&&src.includes('direction="ltr"')
+  &&src.includes("EC.CHART_HEX")&&!src.includes("var(--chart"),
+  "V71.4 svg direction=ltr attribute + explicit hex, no chart CSS vars");
+ {const idx714=fs.readFileSync("index.html","utf8"),sw714=fs.readFileSync("sw.js","utf8");
+  ok(idx714.includes("assets/app.js?v=71.4")&&idx714.includes("assets/style.css?v=71.4")
+   &&sw714.includes("economic-compass-v71.4"),
+   "V71.4 cache-bust ?v=71.4 + SW cache v71.4");}
+ // V71.4 geometry regression: every section chart path multi-point,
+ // inside frame, non-diagonal; gridlines horizontal solid.
+ for(const sec of D.sections){
+  const svg=EC.chartSVG(EC.sectionChart(D,sec.slug),"ar");
+  const paths=[...svg.matchAll(/<path class="?chart-(?:line|stacked)"? d="([^"]+)"/g)].map(m=>m[1]);
+  let geoOk=true,detail="";
+  for(const d of paths){
+   const pts=[...d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map(m=>[+m[1],+m[2]]);
+   if(pts.length<2){geoOk=false;detail="points<2";break}
+   if(pts.some(q=>q[0]<10||q[0]>680||q[1]<0||q[1]>348)){geoOk=false;detail="outside frame";break}
+   const a=pts[0],b=pts[pts.length-1];
+   const dev=Math.max(...pts.map(q=>Math.abs((b[1]-a[1])*q[0]-(b[0]-a[0])*q[1]+b[0]*a[1]-b[1]*a[0])
+     /Math.hypot(b[1]-a[1],b[0]-a[0]||1)));
+   if(pts.length>2&&dev<1){geoOk=false;detail="diagonal dev="+dev.toFixed(2);break}
+  }
+  const grids=[...svg.matchAll(/<line class=gridline[^>]*x1=([\d.]+) y1=([\d.]+) x2=([\d.]+) y2=([\d.]+)/g)];
+  const gridOk=grids.every(g=>g[2]===g[4]||g[1]===g[3])&&!svg.includes("stroke-dasharray:3")
+   &&(paths.length>0||svg.includes("chart-col")||svg.includes("chart-bar"));
+  ok(geoOk&&gridOk&&!svg.includes("NaN"),
+   "V71.4 geometry "+sec.slug+" paths="+paths.length+" "+detail);
+ }
  ok(src.includes('class="chart-line"')&&src.includes("class=chart-bar")&&src.includes("class=chart-col"),
   "V71.3 chart lines/bars/columns animated classes");
  ok(css.includes("prefers-reduced-motion")&&css.includes("@media print"),
@@ -1508,4 +1539,4 @@ console.log(`V2 TOTAL ${n} tests passed`);
  ok(src.includes('step=${x[0]==="fin"?0.1:x[0]==="oilShock"?0.001:1}')
   &&src.includes('v.startsWith("sec-")')&&src.includes("memo-print"),
   "V71.3 reference preset step, secjump hash, print memo wired");
- console.log(`V71.3 TOTAL ${n} tests passed`);}
+ console.log(`V71.4 TOTAL ${n} tests passed`);}
