@@ -251,7 +251,7 @@ EC.validateImportRows=all=>{const rows=[],errors=[],seen=new Set();const RESERVE
   seen.add(key);rows.push({series_id:String(r.series_id).trim(),period_start:String(r.period_start),value:EC.parseImportNumber(v),unit:r.unit||""})});
  return{rows,errors};};
 /* ---------- إصلاحات مراجعة مستقلة + رسوم الأقسام (دوال نقية قابلة للاختبار) ---------- */
-EC.esc=s=>String(s??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+EC.esc=s=>String(s??"").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 EC.round3=v=>Math.round(Number(v)*1000)/1000;
 /* «ماذا لو»: استخدامات fxRef (37.144) تشمل أصلًا فاتورة طاقة السيناريو المرجعي
    3.144 مليار $ (= نفط 30M×95$ + غاز 21M×14$). إضافة عبء الطاقة كاملًا فوقها
@@ -259,7 +259,7 @@ EC.round3=v=>Math.round(Number(v)*1000)/1000;
    بالدولار − 3.144، فعند الصدمات المرجعية (نفط +26.667%، غاز +40%) الفجوة 2.744.
    صدمة الصرف تغيّر العبء بالجنيه لا الاحتياج بالدولار لنفس الكمية×السعر الدولاري. */
 EC.REF_ENERGY_BILL_USD=3.144;
-EC.whatif=s=>{const oilShock=+s.oilShock||0,gasShock=+s.gasShock||0,fxShock=+s.fxShock||0;
+EC.whatif=s=>{s=s&&typeof s==="object"?s:{};const oilShock=+s.oilShock||0,gasShock=+s.gasShock||0,fxShock=+s.fxShock||0;
  const fin=+s.fin||0,finMonth=Math.min(6,Math.max(1,Math.round(+s.finMonth||1)));
  const oil=EC.decompose(30,75,50,30,75*(1+oilShock/100),50*(1+fxShock/100));
  const gas=EC.decompose(21,10,50,21,10*(1+gasShock/100),50*(1+fxShock/100));
@@ -900,9 +900,9 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
      .slice(0,6).map(x=>[sLabel(x),"explorer"])),
    ...(hiddenNav().includes("tools")?[]:D.additions
      .filter(a=>a.name_ar.toLowerCase().includes(q)).slice(0,6)
-     .map(a=>[`A${a.id} ${a.name_ar}`+(lang==="en"?" (Arabic source)":""),"tools"]))];
+     .map(a=>[`A${a.id} ${lang==="en"?(a.name_en||a.name_ar):a.name_ar}`,"tools"]))];
   box.hidden=false;gs.setAttribute("aria-expanded","true");
-  box.innerHTML=hits.length?hits.map(h=>`<button role=option aria-selected="false" data-go="${esc(h[1])}">${esc(h[0])}</button>`).join("")
+  box.innerHTML=hits.length?hits.map(h=>`<button data-go="${esc(h[1])}">${esc(h[0])}</button>`).join("")
    :`<p class=muted>${T("لا نتائج","No results")}</p>`;
   box.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{closeSearch();go(b.dataset.go)});};
  const closeSearch=()=>{const box=$("#searchRes");if(box)box.hidden=true;
@@ -990,7 +990,7 @@ VIEWS.home=()=>{const fx=EC.fxRef(2,5);
  <span class=stepnum aria-hidden="true">${(i+1).toLocaleString(lang==="ar"?"ar-EG":"en-US")}</span><h3>${j[0]}</h3><p>${j[1]}</p>
  <button data-go=${j[2]}>${j[3]}</button></div>`).join("")}</div>
  <div class=card><h3>${T("حدود النسخة وحقوق المصادر","Limits & source rights")}</h3>
- <p>${esc(D.label_ar)}${lang==="en"?' <span class=tag>Arabic source</span>':""}</p><p class=muted>${esc(T(D.counters.rows_note_ar,D.counters.rows_note_en))}</p>
+ <p>${esc(T(D.label_ar,D.label_en||D.label_ar))}${lang==="en"&&!D.label_en?' <span class=tag>Arabic source</span>':""}</p><p class=muted>${esc(T(D.counters.rows_note_ar,D.counters.rows_note_en))}</p>
  <p class=muted>${T("كل رقم افتراضي موسوم. لا تُعرض قيم السلاسل المحجوبة ترخيصيًا","Hypotheticals labelled; licence-blocked series show no values")} (${esc(D.counters.quality.licence_blocked)}).</p>
  <p><button data-go=updates>${T("استورد بياناتك","Import your data")}</button>
  <button data-go=reports>${T("شاهد مثال تقرير","Sample report")}</button></p></div>`};
@@ -1031,12 +1031,12 @@ VIEWS.sections=()=>`<h2>${T("الأقسام الأصلية الـ12 — رسم �
  <h3>S${String(i+1).padStart(2,"0")} — ${esc(secName(sec))}</h3>
  <span class="tag ${sec.state.includes("hypothetical")?"hyp":sec.state.includes("research")?"res":""}">${esc(sec.state)}</span>
  <p>${esc(sec.series_ok)} ${T("سلسلة مرخصة","licensed series")} | ${Number(sec.rows).toLocaleString()} ${T("صف","rows")}</p>
- ${(sec.gaps_ar||[]).map(g=>`<p class=muted>${esc(g)}${lang==="en"?' <span class=tag>Arabic source</span>':""}</p>`).join("")}
+ ${(lang==="en"?(sec.gaps_en||sec.gaps_ar||[]):(sec.gaps_ar||[])).map(g=>`<p class=muted>${esc(g)}${lang==="en"&&!sec.gaps_en?' <span class=tag>Arabic source</span>':""}</p>`).join("")}
  <button data-section="${esc(sec.slug)}">${T("افتح سلاسل القسم","Open section series")}</button>
  </div>${sectionFigure(sec)}</div></div>`).join("")}</div><div id=secDetail aria-live=polite></div>`;
 function seriesDetail(sid){const s=D.series[sid];if(!s)return"";
  const st=EC.stats(s.history.map(h=>h[1]));
- return `<div class=card data-hk="series-detail"><h3>${esc(sLabel(s))}</h3><p class=muted>${esc(s.caveat_ar||"")}${lang==="en"&&s.caveat_ar?' <span class=tag>Arabic source</span>':""}</p>
+ return `<div class=card data-hk="series-detail"><h3>${esc(sLabel(s))}</h3><p class=muted>${esc(T(s.caveat_ar||"",s.caveat_en||s.caveat_ar||""))}${lang==="en"&&s.caveat_ar&&!s.caveat_en?' <span class=tag>Arabic source</span>':""}</p>
  <p>${T("المصدر","Source")}: ${esc(s.source)} | ${T("الترخيص","Licence")}: ${esc(s.licence)} | ${T("الوحدة","Unit")}: ${esc(s.unit)} | ${esc(s.frequency)}</p>
  ${lineChart(s.history)}<p class=muted>${T("نافذة معروضة","Shown")} ${s.history.length}/${s.history_total} | n=${st?st.n:0} | mean=${st?EC.fmt(st.mean,2):"-"} | median=${st?EC.fmt(st.median,2):"-"} | change=${st&&st.change!=null?EC.fmt(st.change,1)+"%":"-"}</p>
  <div class=tblwrap><table><tr><th>${T("الفترة","Period")}</th><th>${T("القيمة","Value")}</th><th>${T("تاريخ الإتاحة","Available")}</th></tr>
@@ -1067,7 +1067,7 @@ function renderExplorer(){const q=($("#exQ").value||"").trim(),sec=$("#exSec").v
 function bindSeriesButtons(root,cb){root.querySelectorAll("[data-series]").forEach(b=>b.onclick=()=>cb(b.dataset.series))}
 function bindSeriesDownload(sid){const s=D.series[sid];lastDetail={view,sid};
  const b=$("#dlSeries");if(b)b.onclick=()=>
- download(sid+".csv",EC.seriesCSV(s),"text/csv;charset=utf-8");
+ download(String(sid).replace(/[^A-Za-z0-9._-]/g,"_")+".csv",EC.seriesCSV(s),"text/csv;charset=utf-8");
  const a=$("#addReport");if(a)a.onclick=()=>{state.reportItems=[...new Set([...(state.reportItems||[]),sLabel(s)])];save();alert(T("أُضيف للتقرير","Added to report"))}}
 VIEWS.compare=()=>`<h2>${T("المقارنة العالمية","Global Comparison")}</h2>
  <div class=card><p class=muted>${T("مقارنة سلاسل مرخصة بأساس موحد 100 لنفس الفترة المتاحة؛ الدول/السلاسل الناقصة تظهر بغيابها لا برقم. لا خريطة بلا حدود مرخصة.","Licensed series rebased to 100; missing shown as missing. No map without licensed boundaries.")}</p>
@@ -1107,10 +1107,10 @@ VIEWS.forecast=()=>`<h2>${T("مختبر التوقع","Forecast Lab")} ${res()}<
  <div class="notice err"><b>${T("امتناع: صفر توقعات معتمدة.","Abstention: zero approved forecasts.")}</b>
  ${T("لم تثبت تفوقية عامة على آخر قيمة؛ الدمج الديناميكي مجمد.","No general superiority over last value; dynamic blending frozen.")}</div>
  <div class=card><h3>${T("منافسة نماذج برنت — MAE (أقل أفضل)","Brent model competition — MAE")}</h3>
- <div class=tblwrap><table><tr><th>${T("النافذة","Window")}</th><th>M0</th><th>Drift</th><th>Ridge</th><th>ETS</th><th>${T("الأفضل وصفيًا","Best descriptively")}</th></tr>
+ <div class=tblwrap><table><tr><th>${T("النافذة","Window")}</th><th>M0</th><th>Drift</th><th>Ridge</th><th>ETS</th><th>${T("الأقل MAE موثقًا (n/أفق غير مسجلين)","Lowest documented MAE (n/horizon unrecorded)")}</th></tr>
  ${D.counters.model_competition.windows.map(w=>`<tr><td>${esc(T(w.label_ar,w.label_en))}</td>
  ${["M0","Drift","Ridge","ETS"].map(m=>`<td>${w.mae[m]==null?T("لم يُشغّل","not run"):EC.fmt(w.mae[m],4)}</td>`).join("")}
- <td>${esc(w.best)} ${T("(بين النماذج المشغّلة فقط)","(among models run only)")}</td></tr>`).join("")}</table></div>
+ <td>${esc(w.lowest_documented||w.best)} ${T("(بين النماذج المشغّلة فقط)","(among models run only)")}</td></tr>`).join("")}</table></div>
  <p class=muted>${esc(T(D.counters.model_competition.source_ar,D.counters.model_competition.source_en))}</p>
  <h3>${T("معايرة النطاقات M0","M0 interval calibration")}</h3>${bars(D.counters.model_competition.calibration.flatMap(c=>[[T("اسمي ","Nominal ")+c.nominal+"%",c.nominal],[T("فعلي","Actual"),c.actual]]))}
  <p>${T("الفجوة كبيرة، لذا يبقى حجب الاعتماد صحيحًا. MAE ليس نسبة دقة.","Gap is large; withholding approval is correct. MAE is not accuracy %.")}</p></div>
@@ -1212,7 +1212,7 @@ VIEWS.time=()=>`<h2>${T("آلة الزمن — كما كان معروفًا","Ti
  <div id=tmOut aria-live=polite></div>
  <p class=muted>${T("يفصل تاريخ الظاهرة عن النشر عن الوصول للمنصة (Africa/Cairo). قبل بدء الأرشفة لا جزم.","Phenomenon/publication/arrival separated (Africa/Cairo).")}</p></div>
  <div class=card><h3>${T("تصفية السلاسل المرخصة بتاريخ إتاحة","Licensed series by availability")}</h3>
- <div class=row><div><label for=tmAsof>as-of</label><input id=tmAsof type=date value="${D.as_of}"></div>
+ <div class=row><div><label for=tmAsof>as-of</label><input id=tmAsof type=date value="${esc(D.as_of)}"></div>
  <div><button id=tmApply>${T("طبّق","Apply")}</button></div></div><div id=tmSeries aria-live=polite></div></div>`;
 const VINTAGES=[{published:"2026-12-19",value:90.20},{published:"2026-12-20",value:94.00},{published:"2026-12-21",value:96.00}];
 VIEWS.assistant=()=>`<h2>${T("المساعد الاقتصادي المحلي","Local Economic Assistant")}</h2><div class=card>
@@ -1229,9 +1229,9 @@ function answer(qRaw){const q=String(qRaw||"").trim().toLowerCase();
   return T("الفجوة الافتراضية "+EC.fmt(f.gap)+" مليار $، وبتمويل "+EC.fmt(f.fin,0)+" مليار تبقى "+EC.fmt(f.residual)+" مليار، والذروة "+EC.fmt(f.peak)+". "+EC.PEAK_NOTE_AR+" افتراضي لا حكومي.",
    "Hypothetical gap "+EC.fmt(f.gap)+", residual "+EC.fmt(f.residual)+" after "+EC.fmt(f.fin,0)+"bn financing, peak "+EC.fmt(f.peak)+". "+EC.PEAK_NOTE_EN);}
  if(q.includes("سلسلة")||q.includes("series"))return `${D.counters.quality.published} ${T("سلسلة مرخصة منشورة من","licensed series published of")} ${D.counters.quality.registered}${T(" مسجلة؛"," registered;")} ${D.counters.quality.licence_blocked} ${T("محجوبة ترخيصيًا بلا قيم.","licence-blocked with no values.")}`;
- if(q.includes("توقع")||q.includes("forecast"))return `${T("صفر توقعات معتمدة؛ M0 الأفضل كامل التاريخ MAE","Zero approved forecasts; M0 best full-history MAE")} ${EC.fmt(mc.windows[0].mae.M0,4)}${T("، وتغطية","; nominal")} ${cal.nominal}% ${T("الاسمية فعليًا","coverage actually")} ${EC.fmt(cal.actual,2)}%.`;
+ if(q.includes("توقع")||q.includes("forecast"))return `${T("صفر توقعات معتمدة؛ M0 الأقل MAE موثقًا كامل التاريخ","Zero approved forecasts; M0 lowest documented full-history MAE")} ${EC.fmt(mc.windows[0].mae.M0,4)}${T("، وتغطية","; nominal")} ${cal.nominal}% ${T("الاسمية فعليًا","coverage actually")} ${EC.fmt(cal.actual,2)}%.`;
  if(q.includes("برنت")||q.includes("brent")||q.includes("نموذج")||q.includes("model"))
-  return mc.windows.map(w=>`${T(w.label_ar,w.label_en)}: ${w.best} MAE ${EC.fmt(w.mae[w.best],4)} ${T("(بين المشغّلة فقط؛ n/أفق غير منشورين في اللقطة)","(among run only; n/horizon not in snapshot)")}`).join(" | ")
+  return mc.windows.map(w=>`${T(w.label_ar,w.label_en)}: ${w.lowest_documented||w.best} MAE ${EC.fmt(w.mae[w.lowest_documented||w.best],4)} ${T("(بين المشغّلة فقط؛ n/أفق غير منشورين في اللقطة)","(among run only; n/horizon not in snapshot)")}`).join(" | ")
    +" — "+T("وصفي، لا اعتماد.","descriptive, no adoption.");
  const hit=Object.values(D.series).find(s=>(s.label_ar+" "+(s.label_en||"")).toLowerCase().includes(q));
  if(hit&&hit.latest)return `${sLabel(hit)}: ${EC.fmt(hit.latest.value,2)} ${hit.unit} (${hit.latest.period_start}) — ${hit.source} | ${hit.licence}`;
@@ -1256,10 +1256,10 @@ VIEWS.updates=()=>`<h2>${T("مركز التحديث والاستيراد الم�
  ${T("المجدول الخادمي مغلق افتراضيًا ومصادر مفوضة مفعلة: 0 (قرار مقصود بالنسخة البحثية)","Scheduler off by default, 0 delegated sources")}</p>
  <p class=muted>${T("فحص اللقطة يعيد قراءة نفس الملف المنشور data/data.json فقط؛ يثبت هوية النسخة المنشورة الحالية ولا يستطيع إثبات أنها الأحدث على أي خادم آخر (لا فهرس خارجي).","Snapshot check re-reads the same published data/data.json only; it proves the current published file's identity and cannot prove it is the newest anywhere else (no external index).")}</p>
  <p><button id=checkSnap>${T("تحقق من هوية الملف المنشور الحالي","Check current published file identity")}</button> <span id=snapOut aria-live=polite></span></p></div>
- <div class=card><h3>${T("استيراد CSV/JSON محلي","Local CSV/JSON import")}</h3>
+ <div class=card><h3>${T("استيراد CSV/JSON/Excel محلي","Local CSV/JSON/Excel import")}</h3>
  <p class=muted>${T("الأعمدة: series_id, period_start, value, unit. حد 5MB. لا يُرفع ملفك للخارج، ولا تُنفذ صيغ/ماكرو. المفقود لا يصبح صفرًا. التاريخ تقويمي صارم YYYY-MM-DD (2026-99-99 وزوائد بعد التاريخ مرفوضة)، والقيمة عشرية فقط (hex مثل 0x10 مرفوض؛ أرقام عربية وفاصلة عشرية ٫ مقبولة وتُحوّل لنقطة).","Columns series_id,period_start,value,unit. 5MB max, never uploaded. Strict calendar date YYYY-MM-DD (2026-99-99 and trailing junk rejected); decimal values only (hex like 0x10 rejected; Arabic digits and ٫ decimal separator accepted and converted).")}</p>
  <p><button id=tplBtn>${T("تنزيل قالب","Template")}</button> <button id=sampleBtn>${T("ملف مثال","Sample")}</button></p>
- <label for=impFile>${T("اختر ملف CSV/JSON","Choose a CSV/JSON file")}</label><input type=file id=impFile accept=".csv,.json,.txt">
+ <label for=impFile>${T("اختر ملف CSV/JSON/Excel","Choose a CSV/JSON/Excel file")}</label><input type=file id=impFile accept=".csv,.json,.txt">
  <label for=impText>${T("أو الصق جدول CSV","Or paste CSV")}</label><textarea id=impText rows=5 style="width:100%">series_id,period_start,value,unit
 demo_series,2026-11-01,90.2,$/bbl</textarea>
  <p><button id=impPreview>${T("معاينة وتحقق","Preview & validate")}</button></p><div id=impOut aria-live=polite></div>
@@ -1292,16 +1292,16 @@ const COMPUTED=[1,4,5,8,20,24,31,36,49,50,51,58];
 function renderTools(){const q=($("#toolQ").value||"").trim(),cls=$("#toolCls").value;
  const list=D.additions.filter(a=>(!q||a.name_ar.includes(q))&&(!cls||a.classification===cls));
  $("#toolList").innerHTML=`<p class=muted>${list.length}/58</p><div class=grid>${list.map(a=>
- `<div class=card data-hk="tool-${a.id}"><h3>A${String(a.id).padStart(2,"0")} — ${esc(a.name_ar)}${lang==="en"?' <span class=tag>Arabic source</span>':""}</h3>
+ `<div class=card data-hk="tool-${a.id}"><h3>A${String(a.id).padStart(2,"0")} — ${esc(T(a.name_ar,a.name_en||a.name_ar))}${lang==="en"&&!a.name_en?' <span class=tag>Arabic source</span>':""}</h3>
  <span class=tag>${esc(a.layer)}</span><span class=tag>${esc(a.classification)}</span>
  ${GATED.includes(a.id)?`<span class="tag block">${T("امتناع مبرمج","Programmed abstention")}</span>`
   :COMPUTED.includes(a.id)?`<span class="tag res">${T("مثال محسوب","Computed example")}</span>`
   :`<span class=tag>${T("شرح/حالة فقط","Explanation/status only")}</span>`}
- <p class=muted>${esc(a.status_ar)}${lang==="en"?' <span class=tag>Arabic source</span>':""}</p>
+ <p class=muted>${esc(T(a.status_ar,a.status_en||a.status_ar))}${lang==="en"&&!a.status_en?' <span class=tag>Arabic source</span>':""}</p>
  <button data-tool="${a.id}">${COMPUTED.includes(a.id)?T("شغّل المثال المحسوب","Run computed example"):T("افتح الشرح/الحالة","Open explanation/status")}</button></div>`).join("")}</div>`;
  document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>runTool(+b.dataset.tool));applyCardHide();}
 function runTool(id){const a=D.additions.find(x=>x.id===id);lastToolId=id;let out;
- if(GATED.includes(id))out=`<div class="notice err"><b>${T("امتناع مبرمج","Abstention")}:</b> ${esc(a.rationale_ar)}${lang==="en"?' <span class=tag>Arabic source</span>':""}</div>`;
+ if(GATED.includes(id))out=`<div class="notice err"><b>${T("امتناع مبرمج","Abstention")}:</b> ${esc(T(a.rationale_ar,a.rationale_en||a.rationale_ar))}</div>`;
  else{const ex={1:()=>T(`اتساق: 30+11.25+3=${EC.fmt(30+11.25+3,2)} ✓`,`Consistency: 30+11.25+3=${EC.fmt(30+11.25+3,2)} ✓`),
  4:()=>T(`صدمة نفط: Δ=${EC.fmt(EC.oilRef().delta,2)} مليار ج`,`Oil shock: Δ=${EC.fmt(EC.oilRef().delta,2)} EGP bn`),
  5:()=>T(`نطاق M0: تغطية فعلية ${EC.fmt(D.counters.model_competition.calibration[0].actual,2)}% عند اسمي ${D.counters.model_competition.calibration[0].nominal}%`,`M0 interval: actual coverage ${EC.fmt(D.counters.model_competition.calibration[0].actual,2)}% at nominal ${D.counters.model_competition.calibration[0].nominal}%`),
@@ -1316,9 +1316,9 @@ function runTool(id){const a=D.additions.find(x=>x.id===id);lastToolId=id;let ou
  58:()=>T(`بطاقة قرار: متبقٍ ${EC.fmt(EC.fxRef(2,5).residual)} مليار $، ذروة ${EC.fmt(EC.fxRef(2,5).peak)}. ${EC.PEAK_NOTE_AR}`,`Decision card: residual ${EC.fmt(EC.fxRef(2,5).residual)} USD bn, peak ${EC.fmt(EC.fxRef(2,5).peak)}. ${EC.PEAK_NOTE_EN}`)};
   out=COMPUTED.includes(id)
    ?`<div class="notice okn"><b>${T("مثال محسوب","Computed example")}:</b> ${ex[id]()}</div>`
-   :`<div class=notice><b>${T("شرح/حالة فقط — ليس مثالًا مشغّلًا","Explanation/status only — not a worked example")}:</b> ${esc(a.rationale_ar)}${lang==="en"?' <span class=tag>Arabic source</span>':""}</div>`}
- $("#toolDetail").innerHTML=`<div class=card data-hk="tool-detail-${id}"><h3>A${id} — ${esc(a.name_ar)}${lang==="en"?' <span class=tag>Arabic source</span>':""}</h3>
- <p>${esc(a.rationale_ar)}${lang==="en"?' <span class=tag>Arabic source</span>':""}</p><p class=muted>${T("الحالة","Status")}: ${esc(a.status_ar)}${lang==="en"?' <span class=tag>Arabic source</span>':""} | ${esc(a.layer)} | ${esc(a.classification)}</p>${out}</div>`;
+   :`<div class=notice><b>${T("شرح/حالة فقط — ليس مثالًا مشغّلًا","Explanation/status only — not a worked example")}:</b> ${esc(T(a.rationale_ar,a.rationale_en||a.rationale_ar))}</div>`}
+ $("#toolDetail").innerHTML=`<div class=card data-hk="tool-detail-${id}"><h3>A${id} — ${esc(T(a.name_ar,a.name_en||a.name_ar))}${lang==="en"&&!a.name_en?' <span class=tag>Arabic source</span>':""}</h3>
+ <p>${esc(T(a.rationale_ar,a.rationale_en||a.rationale_ar))}${lang==="en"&&!a.rationale_en?' <span class=tag>Arabic source</span>':""}</p><p class=muted>${T("الحالة","Status")}: ${esc(T(a.status_ar,a.status_en||a.status_ar))}${lang==="en"&&!a.status_en?' <span class=tag>Arabic source</span>':""} | ${esc(a.layer)} | ${esc(a.classification)}</p>${out}</div>`;
  const reduced=typeof matchMedia!=="undefined"&&matchMedia("(prefers-reduced-motion: reduce)").matches;
  $("#toolDetail").scrollIntoView({behavior:reduced?"auto":"smooth"});}
 VIEWS.method=()=>`<h2>${T("المنهجية والحدود وفهرس الوظائف","Methodology, Limits & Index")}</h2><div class=card>
@@ -1713,8 +1713,8 @@ function bindUpdates(){const versions=()=>{state.versions=state.versions||[];
    <div class=tblwrap><table>${rows.slice(0,20).map(r=>`<tr><td>${esc(r.series_id)}</td><td>${esc(r.period_start)}</td><td>${esc(r.value)}</td><td>${esc(r.unit)}</td></tr>`).join("")}</table></div>
    ${rows.length&&!errors.length?`<p><button id=impApply class=gold>${T("طبّق في مساحتي (نسخة شخصية)","Apply in my workspace")}</button></p>`:""}`;
   const ap=$("#impApply");if(ap)ap.onclick=()=>{state.versions=[...(state.versions||[]),
-   {rows:rows.length,data:rows,at:new Date().toISOString()}].slice(-3);state.currentImport=state.versions[state.versions.length-1];save();
-   $("#impOut").innerHTML+=`<div class="notice okn">${T("طُبّق محليًا. إعادة استيراد نفس الملف لا تكرر التنبيهات.","Applied locally.")}</div>`;versions()};};}
+   {rows:rows.length,data:rows,at:new Date().toISOString()}].slice(-3);state.currentImport=state.versions[state.versions.length-1];const saved=save();
+   $("#impOut").innerHTML+=saved?`<div class="notice okn">${T("طُبّق محليًا. إعادة استيراد نفس الملف لا تكرر التنبيهات.","Applied locally.")}</div>`:`<div class="notice err">${T("تعذر الحفظ المحلي (مساحة ممتلئة) — لم يُحفظ الاستيراد.","Local save failed (storage full) — import not saved.")}</div>`;versions()};};}
 function makeReport(fmt){const{fx,text}=memoText();const name=`economy-compass-memo-${D.as_of}-${D.snapshot_id}-${lang}`;
  if(fmt==="png"){const c=document.createElement("canvas");c.width=1000;c.height=420;const x=c.getContext("2d");
   x.fillStyle="#071831";x.fillRect(0,0,1000,420);x.fillStyle="#C99A39";x.font="bold 44px sans-serif";
@@ -1942,6 +1942,7 @@ EC._cleanPoints=(points,opts={})=>{const by=new Map();
   const cur=by.get(p[0]);
   if(!cur||String(avail||"")>=String(cur[2]||""))by.set(p[0],[p[0],p[1],avail]);}
  return[...by.values()].sort((a,b)=>a[0]<b[0]?-1:1)};
+EC._degenerate=pts=>{const v=(pts||[]).map(p=>p[1]);const nz=v.filter(x=>x!==0).length;return{degenerate:v.length>=20&&nz/v.length<0.05,nonZero:nz,n:v.length,zeroShare:v.length?1-nz/v.length:null}};
 const _fin=(v,lo,hi)=>typeof v==="number"&&isFinite(v)&&v>=lo&&v<=hi;
 EC._scen=s=>({oilShock:20,gasShock:40,fxShock:10,fin:2,finMonth:5,...(s||{})});
 
@@ -1959,9 +1960,13 @@ EC.nowcast=(points,opts={})=>{opts=opts&&typeof opts==="object"?opts:{};
  /* اختبار خلفي زائف بخطوة واحدة: نفس قاعدة وسيط آخر 12 تغيرًا،
     بلا أي نقطة متاحة بعد تاريخ معرفة الخطوة (النسخ مُصفاة أعلاه). */
  const errs=[];
- for(let i=13;i<vals.length;i++){
-  const d=EC._median(changes.slice(Math.max(0,i-13),i-1).slice(-12));
-  errs.push(Math.abs(vals[i-1]+d-vals[i]));}
+ for(let i=13;i<pts.length;i++){
+  const known=EC._cleanPoints(points,{requireAvail:true,asOf:pts[i][0]})
+   .filter(p=>p[0]<pts[i][0]);
+  if(known.length<13)continue;
+  const kv=known.map(p=>p[1]),kc=[];
+  for(let j=1;j<kv.length;j++)kc.push(kv[j]-kv[j-1]);
+  errs.push(Math.abs(kv[kv.length-1]+EC._median(kc.slice(-12))-vals[i]));}
  const mae=errs.length?errs.reduce((a,b)=>a+b,0)/errs.length:null;
  const half=errs.length?EC._quantile(errs,0.8):null;
  const gaps=[];for(let i=1;i<pts.length;i++)
@@ -2193,11 +2198,11 @@ EC.sourcedAnswer=(qRaw,ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   :"امتناع: لا إجابة موثقة في البيانات المحلية المسموحة. جرّب اسم سلسلة، أو الفجوة، أو مصطلح منهج (تقدير آني، ضغط، توأم).");};
 
 /* ---- V27 Auto EDA: ملف وصفي، فجوات وتكرار بلا تجميل ---- */
-EC.autoEDA=points=>{
+EC.autoEDA=(points,opts={})=>{opts=opts&&typeof opts==="object"?opts:{};
  const raw=Array.isArray(points)?points:[];
  const valid=raw.filter(p=>Array.isArray(p)&&EC.validDate(p[0])
   &&typeof p[1]==="number"&&isFinite(p[1]));
- const pts=EC._cleanPoints(raw);
+ const pts=EC._cleanPoints(raw,{requireAvail:!!opts.requireAvail,asOf:EC.validDate(opts.asOf)?opts.asOf:null});
  if(pts.length<4)return{ok:false,abstained:true,
   reason:"insufficient_points_min_4",n:pts.length,approved:false};
  const vals=pts.map(p=>p[1]),sorted=[...vals].sort((a,b)=>a-b);
@@ -2232,7 +2237,7 @@ EC.autoEDA=points=>{
   mean:my,median:med,q1,q3,iqr,min:mn,max:mxv,
   std:Math.sqrt(vals.reduce((a,v)=>a+(v-my)*(v-my),0)/n),
   outliers,outlierCount:outliers.length,slopePerStep:slope,
-  seasonality,histogram,approved:false,
+  seasonality,histogram,...EC._degenerate(pts),approved:false,
   note:"descriptive_only_no_causal_inference"};};
 
 /* ---- V28 Anomaly: وسيط/MAD على نافذة سابقة فقط ---- */
@@ -2240,7 +2245,8 @@ EC.anomalies=(points,opts={})=>{opts=opts&&typeof opts==="object"?opts:{};
  const window=Number.isInteger(opts.window)?opts.window:24;
  const zThr=_fin(opts.z,1,20)?opts.z:3.5;
  if(window<8||window>240)throw new RangeError("anomalies: window integer 8-240");
- const pts=EC._cleanPoints(points);
+ const pts=EC._cleanPoints(points,{requireAvail:!!opts.requireAvail,asOf:EC.validDate(opts.asOf)?opts.asOf:null});
+ if(EC._degenerate(pts).degenerate)return{ok:false,abstained:true,reason:"near_zero_degenerate_series",...EC._degenerate(pts),window,flags:[],approved:false};
  if(pts.length<=window)return{ok:false,abstained:true,
   reason:"insufficient_points_for_window",n:pts.length,window,flags:[],approved:false};
  const flags=[];let evaluated=0;
@@ -2310,7 +2316,7 @@ EC.newsIntel=(items,opts={})=>{opts=opts&&typeof opts==="object"?opts:{};
  const sourced=list.filter(_srcOk);
  const droppedUnsourced=list.length-sourced.length;
  const rows=sourced.map(s=>{
-  const pts=EC._cleanPoints(s.history);
+  const pts=EC._cleanPoints(s.history,{requireAvail:!!opts.requireAvail,asOf:EC.validDate(opts.asOf)?opts.asOf:null});
   const vals=pts.map(p=>p[1]);
   const last=pts.length?pts[pts.length-1]:null;
   const tail=vals.slice(-31,-1);
@@ -2324,7 +2330,7 @@ EC.newsIntel=(items,opts={})=>{opts=opts&&typeof opts==="object"?opts:{};
    query:s.query||s.dimensions||"",n:pts.length,
    latest:last?{period_start:last[0],value:last[1],available_date:last[2]}:null,
    medianPrev30:med30,robustZ,percentile,
-   spike:robustZ!=null&&Math.abs(robustZ)>=3.5,
+   ...EC._degenerate(pts),spike:!EC._degenerate(pts).degenerate&&robustZ!=null&&Math.abs(robustZ)>=3.5,
    zeroLatest:!!last&&last[1]===0};})
   .filter(r=>!kw||(r.label_ar+" "+r.label_en+" "+r.query+" "+r.id)
    .toLowerCase().includes(kw));
@@ -2343,8 +2349,9 @@ EC.newsIntel=(items,opts={})=>{opts=opts&&typeof opts==="object"?opts:{};
 EC.explainRidge=(points,opts={})=>{opts=opts&&typeof opts==="object"?opts:{};
  const lambda=_fin(opts.lambda,0,1e6)?opts.lambda:1.0;
  const lags=Number.isInteger(opts.lags)&&opts.lags>=1&&opts.lags<=6?opts.lags:3;
- const pts=EC._cleanPoints(points);
+ const pts=EC._cleanPoints(points,{requireAvail:!!opts.requireAvail,asOf:EC.validDate(opts.asOf)?opts.asOf:null});
  const vals=pts.map(p=>p[1]);
+ if(EC._degenerate(pts).degenerate)return{ok:false,abstained:true,approved:false,reason:"near_zero_degenerate_series",...EC._degenerate(pts)};
  if(vals.length<lags+13)return{ok:false,abstained:true,approved:false,
   reason:"insufficient_points_for_ridge_explanation",n:vals.length};
  const X=[],y=[];
@@ -2381,8 +2388,9 @@ EC.explainRidge=(points,opts={})=>{opts=opts&&typeof opts==="object"?opts:{};
 
 /* ---- V32 Model Monitoring: أخطاء خطوة واحدة وانحراف أداء معلن ---- */
 EC.modelMonitor=(points,opts={})=>{opts=opts&&typeof opts==="object"?opts:{};
- const pts=EC._cleanPoints(points,{requireAvail:!!opts.requireAvail});
+ const pts=EC._cleanPoints(points,{requireAvail:!!opts.requireAvail,asOf:EC.validDate(opts.asOf)?opts.asOf:null});
  const vals=pts.map(p=>p[1]);
+ if(EC._degenerate(pts).degenerate)return{ok:false,abstained:true,approved:false,reason:"near_zero_degenerate_series",...EC._degenerate(pts)};
  if(vals.length<25)return{ok:false,abstained:true,approved:false,
   reason:"insufficient_points_min_25_for_monitoring",n:vals.length};
  const errsM0=[],errsDrift=[],bias=[];
@@ -2423,8 +2431,8 @@ EC.autoResearch=(seriesList,opts={})=>{opts=opts&&typeof opts==="object"?opts:{}
  const kw=String(opts.keyword||"").trim().toLowerCase();
  const limit=Number.isInteger(opts.limit)&&opts.limit>=1&&opts.limit<=20?opts.limit:8;
  const claims=list.map(s=>{
-  const pts=EC._cleanPoints(s.history);
-  if(pts.length<13)return null;
+  const pts=EC._cleanPoints(s.history,{requireAvail:!!opts.requireAvail,asOf:EC.validDate(opts.asOf)?opts.asOf:null});
+  if(pts.length<13||EC._degenerate(pts).degenerate)return null;
   const vals=pts.map(p=>p[1]),last=pts[pts.length-1];
   const tail=vals.slice(-25,-1),med=EC._median(tail);
   const mad=EC._median(tail.map(v=>Math.abs(v-med)));
@@ -2528,7 +2536,7 @@ EC.sectorDashboard=(sectors,opts={})=>{opts=opts&&typeof opts==="object"?opts:{}
  const rows=(Array.isArray(sectors)?sectors:[]).map(sec=>{
   const inds=(Array.isArray(sec.indicators)?sec.indicators:[])
    .filter(s=>s&&_srcOk(s)).map(s=>{
-    const pts=EC._cleanPoints(s.history);
+    const pts=EC._cleanPoints(s.history,{requireAvail:!!opts.requireAvail,asOf:EC.validDate(opts.asOf)?opts.asOf:null});
     const last=pts.length?pts[pts.length-1]:null;
     const back=pts.length>12?pts[pts.length-13]:pts.length>1?pts[pts.length-2]:null;
     return{series_id:s.series_id||"",label_ar:s.label_ar||"",
@@ -3078,7 +3086,7 @@ render=function(){_origRender();bindXray($("#main"));
    <p><button id="asstAsk" class="gold">${T("اسأل","Ask")}</button>
    <button id="asstClose">${T("إغلاق","Close")}</button></p><div id="asstOut" aria-live="polite"></div>`;
    document.body.appendChild(d);
-   $("#asstClose").onclick=()=>{d.remove();fab.focus()};d.addEventListener("keydown",e=>{if(e.key==="Escape"){d.remove();fab.focus()}});$("#asstQ").focus();
+   $("#asstClose").onclick=()=>{d.remove();fab.focus()};d.addEventListener("keydown",e=>{if(e.key==="Escape"){d.remove();fab.focus()}else if(e.key==="Tab"){const f=[...d.querySelectorAll("button,input,select,textarea,a[href]")].filter(x=>!x.disabled);if(f.length){const i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}}});$("#asstQ").focus();
    $("#asstAsk").onclick=()=>{$("#asstOut").innerHTML=
     `<div class="notice">${esc(answer($("#asstQ").value))}</div>`};};
   document.body.appendChild(fab);}
@@ -3089,44 +3097,65 @@ render=function(){_origRender();bindXray($("#main"));
    const box=$("#searchRes");const mine=Object.values(EC.importedSeries(state))
     .filter(s=>(s.series_id+" "+s.label_ar).toLowerCase().includes(q));
    if(mine.length&&box){box.hidden=false;
-    box.innerHTML+=mine.map(s=>`<button role="option" data-go="explorer">${esc(sLabel(s))}</button>`).join("");
+    box.innerHTML+=mine.map(s=>`<button data-go="explorer">${esc(sLabel(s))}</button>`).join("");
     box.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go))}};}
 };}
 
 
 /* V2.0 ب: مقارنة/توقع/تنبيهات بالشخصي + استيراد Excel + مذكرة ماذا لو */
 if(typeof document!=="undefined"){
-async function unzipTexts(buf){const dv=new DataView(buf),out={};let off=0;
- const dec=new TextDecoder();
- while(off+30<=buf.byteLength&&dv.getUint32(off,true)===0x04034b50){
-  const method=dv.getUint16(off+8,true),csize=dv.getUint32(off+18,true),
-   nlen=dv.getUint16(off+26,true),elen=dv.getUint16(off+28,true);
-  const name=dec.decode(new Uint8Array(buf,off+30,nlen));
-  const data=new Uint8Array(buf,off+30+nlen+elen,csize);
-  if(method===0)out[name]=dec.decode(data);
-  else if(method===8&&typeof DecompressionStream!=="undefined"){
-   const ds=new DecompressionStream("deflate-raw");
-   out[name]=await new Response(new Blob([data]).stream().pipeThrough(ds)).text();}
-  off+=30+nlen+elen+csize;}
+async function unzipTexts(buf){const dv=new DataView(buf),out={};
+ const dec=new TextDecoder();let total=0;
+ // Central directory is authoritative (streaming writers use data descriptors).
+ let eocd=-1;for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-66000);i--)
+  if(dv.getUint32(i,true)===0x06054b50){eocd=i;break}
+ if(eocd<0)throw new Error("bad zip");
+ const count=dv.getUint16(eocd+10,true);let off=dv.getUint32(eocd+16,true);
+ if(count>200)throw new Error("too many zip entries");
+ for(let n=0;n<count;n++){
+  if(dv.getUint32(off,true)!==0x02014b50)throw new Error("bad zip directory");
+  const method=dv.getUint16(off+10,true),csize=dv.getUint32(off+20,true),
+   usize=dv.getUint32(off+24,true),nlen=dv.getUint16(off+28,true),
+   elen=dv.getUint16(off+30,true),clen=dv.getUint16(off+32,true),
+   lho=dv.getUint32(off+42,true);
+  const name=dec.decode(new Uint8Array(buf,off+46,nlen));
+  if(usize>20*1024*1024||(total+=usize)>40*1024*1024)
+   throw new Error("xlsx decompressed size cap exceeded");
+  if(/^(xl\/worksheets\/sheet\d+\.xml|xl\/sharedStrings\.xml)$/.test(name)){
+   const lnlen=dv.getUint16(lho+26,true),lelen=dv.getUint16(lho+28,true);
+   const data=new Uint8Array(buf,lho+30+lnlen+lelen,csize);
+   if(method===0)out[name]=dec.decode(data);
+   else if(method===8&&typeof DecompressionStream!=="undefined"){
+    const ds=new DecompressionStream("deflate-raw");
+    out[name]=await new Response(new Blob([data]).stream().pipeThrough(ds)).text();
+    if(out[name].length>20*1024*1024)throw new Error("xlsx entry cap exceeded");}}
+  off+=46+nlen+elen+clen;}
  return out;}
+const _xmlEnt=s=>String(s).replace(/&#x([0-9a-fA-F]+);/g,(m,h)=>String.fromCodePoint(parseInt(h,16)))
+ .replace(/&#(\d+);/g,(m,d)=>String.fromCodePoint(+d))
+ .replace(/&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">")
+ .replace(/&quot;/g,'"').replace(/&amp;/g,"&");
 async function xlsxToCSV(buf){const files=await unzipTexts(buf);
  const shared=[];const ss=files["xl/sharedStrings.xml"]||"";
- for(const m of ss.matchAll(/<si>([\s\S]*?)<\/si>/g))
-  shared.push([...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x=>x[1]).join(""));
+ for(const m of ss.matchAll(/<si>([\s\S]*?)<\/si>/g)){
+  if(shared.length>100000)throw new Error("too many shared strings");
+  shared.push(_xmlEnt([...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x=>x[1]).join("")));}
  const sheetName=Object.keys(files).find(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k));
  if(!sheetName)throw new Error("no sheet");
  const xml=files[sheetName],rows=[];
  for(const rm of xml.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)){const cells={};
+  if(rows.length>20000)throw new Error("xlsx row cap 20000");
   for(const cm of rm[1].matchAll(/<c r="([A-Z]+)\d+"([^>]*)>([\s\S]*?)<\/c>/g)){
    const col=cm[1],attrs=cm[2],inner=cm[3];
+   if(col.length>3)throw new Error("xlsx column cap exceeded");
    let v=(/<v>([\s\S]*?)<\/v>/.exec(inner)||[])[1]||"";
    if(/t="s"/.test(attrs))v=shared[Number(v)]??"";
    else if(/t="inlineStr"/.test(attrs))
     v=[...inner.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x=>x[1]).join("");
-   cells[col]=String(v).replace(/&lt;/g,"<").replace(/&gt;/g,">")
-    .replace(/&quot;/g,'"').replace(/&amp;/g,"&");}
+   cells[col]=_xmlEnt(String(v));}
   const idx=c=>{let n=0;for(const ch of c)n=n*26+(ch.charCodeAt(0)-64);return n-1};
   const cols=Object.keys(cells);if(cols.length){const w=Math.max(...cols.map(idx))+1;
+   if(w>64)throw new Error("xlsx column cap 64");
    const row=Array(w).fill("");cols.forEach(c=>row[idx(c)]=cells[c]);rows.push(row);}}
  if(rows.length<2)throw new Error("empty xlsx");
  const head=rows[0].map(x=>String(x).trim());
@@ -3136,7 +3165,7 @@ async function xlsxToCSV(buf){const files=await unzipTexts(buf);
    const d=new Date(Date.UTC(1899,11,30)+Number(c[pi])*86400000);
    c[pi]=d.toISOString().slice(0,10);}
   return c.map(x=>EC.csvCell(x)).join(",")});
- return head.join(",")+"\n"+body.join("\n");}
+ return head.map(x=>EC.csvCell(x)).join(",")+"\n"+body.join("\n");}
 const _origUpdates=VIEWS.updates;
 VIEWS.updates=()=>_origUpdates().replace('accept=".csv,.json,.txt"','accept=".csv,.json,.txt,.xlsx"')
  +`<div class="card"><h3>${T("آخر تحديث فعلي لكل مؤشر (إتاحة)","Last actual update per indicator")}</h3>
@@ -3147,9 +3176,15 @@ VIEWS.updates=()=>_origUpdates().replace('accept=".csv,.json,.txt"','accept=".cs
   .map(s=>`<tr><td>${esc(sLabel(s))}</td><td>${esc(s.latest.period_start)}</td>
   <td>${esc(s.latest.available_date)}</td><td class="muted">${esc(s.source)}</td></tr>`).join("")}
  </table></div><p class="muted">${T("التحديث المجدول عبر GitHub Actions جاهز في الحزمة بانتظار تفعيل يدوي لصلاحية workflow — لا تحديث حي مدّعى الآن. سجل النسخ المحلية والتراجع أعلاه، والفروق تظهر في معاينة الاستيراد.",
- "Scheduled GitHub Actions update is packaged pending manual workflow-permission activation — no live update claimed. Local version log/rollback above.")}</p></div>`;
+ "Scheduled GitHub Actions update writes data/public-updates/ (World Bank GDP growth, CC BY 4.0); shown below when present — no live update claimed until then. Local version log/rollback above.")}</p><div id=pubUpd aria-live=polite></div></div>`;
 const _renderV2=render;
 render=function(){_renderV2();
+ if(view==="updates"){const el=$("#pubUpd");if(el&&!el.dataset.done){el.dataset.done="1";
+  fetch("data/public-updates/world-bank-egypt-gdp-growth.json").then(r=>r.ok?r.json():null)
+   .then(j=>{if(!j||!Array.isArray(j.observations)||!j.observations.length)return;
+    const last=j.observations[j.observations.length-1];
+    el.innerHTML=`<div class="notice okn">${T("تحديث عام مجدول","Scheduled public update")}: ${esc(j.indicator_name||j.indicator)} — ${esc(last.year)}: ${esc(last.value_percent)}% (${esc(j.source)}، ${esc(j.licence)})</div>`;})
+   .catch(()=>{});}}
  if(view==="whatif"){const b=$("#wMemo");if(b)b.onclick=()=>{const r=whatifCalc();
    const m=EC.memoFor(r,lang,D,state.reportItems||[]);
    const v=EC.verifyScenarioMemo(m.text,r,lang,D);
@@ -3618,7 +3653,7 @@ function calcReverse(){let r;try{r=EC.reverseSolve(state.scenario,
     <p>${T("للمتبقي وحده يلزم","For the residual alone you need")} <b>${EC.fmt(r.needResidual)}</b> ${T("مليار $.","$bn.")}</p>`)
   +`<p class="muted">${T("فجوة سيناريوك","Your gap")} ${EC.fmt(r.gap)} · ${T("ذروته","peak")} ${EC.fmt(r.peak)} (${T("شهر","month")} ${r.peakMonth}) · ${T("افتراضي موسوم","labelled hypothetical")}.</p>`;}
 function calcEDA(){const s=ALL()[val("edaSeries")];if(!s)return;
- const r=EC.autoEDA(s.history);lastLab.eda={series:s.series_id,...r};
+ const r=EC.autoEDA(s.history,{requireAvail:true,asOf:D.as_of});lastLab.eda={series:s.series_id,...r};
  $("#edaOut").innerHTML=(r.abstained
   ?`<div class="notice err">${T("امتناع: أقل من 4 نقاط صالحة.","Abstention: fewer than 4 valid points.")} (n=${r.n})</div>`
   :kpiCards([[r.n,T("نقاط صالحة","Valid points")+" ("+esc(r.first)+" – "+esc(r.last)+")"],
@@ -3634,7 +3669,7 @@ function calcEDA(){const s=ALL()[val("edaSeries")];if(!s)return;
      ${r.outliers.slice(0,12).map(o=>`<tr><td>${esc(o.period)}</td><td>${EC.fmt(o.value,2)}</td></tr>`).join("")}</table></div>`:""))
   +srcLine(s);}
 function calcAnomaly(){const s=ALL()[val("anSeries")];if(!s)return;
- let r;try{r=EC.anomalies(s.history,{window:Math.round(num("anWindow")),z:num("anZ")});}
+ let r;try{r=EC.anomalies(s.history,{requireAvail:true,asOf:D.as_of,window:Math.round(num("anWindow")),z:num("anZ")});}
  catch(e){$("#anOut").innerHTML=`<div class="notice err">${T("نافذة غير صالحة (8–240).","Invalid window (8–240).")}</div>`;return}
  lastLab.anomaly={series:s.series_id,...r};
  $("#anOut").innerHTML=(r.abstained
@@ -3839,7 +3874,7 @@ VIEWS.labor=()=>labHead39("V39","العمالة والأجور — تشغيل م
 const val39=id=>{const e=document.getElementById(id);return e?e.value:""};
 const num39=id=>{const v=val39(id);return v===""?NaN:Number(v)};
 function calcNews(){const items=Object.values(ALL()).filter(s=>s.series_id.includes("gdelt"));
- const r=EC.newsIntel(items,{keyword:val39("niKw")});lastLab39.news=r;
+ const r=EC.newsIntel(items,{requireAvail:true,asOf:D.as_of,keyword:val39("niKw")});lastLab39.news=r;
  $("#niOut").innerHTML=(r.abstained
   ?`<div class="notice err">${T("امتناع: لا سلسلة حجم أخبار موثقة تطابق التصفية — لا عنوان مختلق.","Abstention: no sourced news-volume series matches — no invented headline.")}</div>`
   :kpi39([[r.evaluated,T("سلاسل حجم أخبار موثقة","Sourced news-volume series")],
@@ -3855,7 +3890,7 @@ function calcNews(){const items=Object.values(ALL()).filter(s=>s.series_id.inclu
    <p class="muted">${T("حجم الأخبار مؤشر انتباه لا إثبات حدث ولا مشاعر. لا عناوين في اللقطة المحلية.","News volume is an attention proxy, not event proof or sentiment. No headlines in the local snapshot.")}</p>`
    +(items[0]?lineChart(items[0].history.slice(-90)):""));}
 function calcExplain(){const s=ALL()[val39("xiSeries")];if(!s)return;
- const r=EC.explainRidge(s.history);lastLab39.explain={series:s.series_id,...r};
+ const r=EC.explainRidge(s.history,{requireAvail:true,asOf:D.as_of});lastLab39.explain={series:s.series_id,...r};
  $("#xiOut").innerHTML=(r.abstained
   ?`<div class="notice err">${T("امتناع: نقاط غير كافية لتفسير ريدج.","Abstention: insufficient points for ridge explanation.")} (n=${r.n})</div>`
   :kpi39([[EC.fmt(r.prediction,2)+" "+esc(s.unit),T("تنبؤ بحثي خطوة واحدة (غير معتمد)","One-step research prediction (unapproved)")],
@@ -3869,7 +3904,7 @@ function calcExplain(){const s=ALL()[val39("xiSeries")];if(!s)return;
    ${T("تفكيك خطي دقيق، ليس SHAP ولا سببية. المقابل الافتراضي بصفر تغير في تنزيل JSON.","Exact linear decomposition, not SHAP or causality. Zero-change counterfactuals in the JSON download.")}</p>`
    +lineChart(s.history.slice(-60)))+src39(s);}
 function calcMonitor(){const s=ALL()[val39("mmSeries")];if(!s)return;
- const r=EC.modelMonitor(s.history,{asOf:D.as_of});lastLab39.monitor={series:s.series_id,...r};
+ const r=EC.modelMonitor(s.history,{requireAvail:true,asOf:D.as_of});lastLab39.monitor={series:s.series_id,...r};
  const lvl={red:T("أحمر — خطأ تضاعف تقريبًا","Red — error roughly doubled"),amber:T("أصفر — تدهور معلن","Amber — declared degradation"),
   green:T("أخضر — أداء مستقر بالعتبة","Green — stable by threshold"),grey:T("رمادي — لا دليل","Grey — no evidence")};
  $("#mmOut").innerHTML=(r.abstained
@@ -3884,7 +3919,7 @@ function calcMonitor(){const s=ALL()[val39("mmSeries")];if(!s)return;
    ${T("أحدث فترة","Latest period")} ${esc(r.lastPeriod)}${r.stale?" · "+T("تنبيه: بيانات قديمة نسبة لخطوة السلسلة","Warning: stale vs series step"):""}.
    ${T("مراقبة قاعدة بحثية، بلا تبديل تلقائي وبلا اعتماد.","Monitoring a research rule; no auto-switching, no approval.")}</p>`
    +lineChart(s.history.slice(-90)))+src39(s);}
-function calcResearch(){const r=EC.autoResearch(Object.values(ALL()),{keyword:val39("arKw")});
+function calcResearch(){const r=EC.autoResearch(Object.values(ALL()),{requireAvail:true,asOf:D.as_of,keyword:val39("arKw")});
  lastLab39.research=r;
  $("#arOut").innerHTML=(r.abstained
   ?`<div class="notice err">${T("امتناع: لا سلسلة موثقة محلية تطابق الكلمة — لا حقيقة مختلقة.","Abstention: no local sourced series matches — no invented fact.")}</div>`
@@ -3974,7 +4009,7 @@ function sectorDefs39(){const pick=frags=>frags.map(f=>find39(f)).filter(Boolean
   {id:"governance",label_ar:"الحوكمة",label_en:"Governance",
    indicators:pick(["wgi_political_stability"]),
    gaps:[]}];}
-function calcSectors(){const r=EC.sectorDashboard(sectorDefs39(),{asOf:D.as_of});
+function calcSectors(){const r=EC.sectorDashboard(sectorDefs39(),{requireAvail:true,asOf:D.as_of});
  lastLab39.sectors=r;
  const cov={covered:T("مغطى","Covered"),stale:T("قديم","Stale"),gap:T("فجوة","Gap")};
  $("#seOut").innerHTML=kpi39([[r.covered+" / "+r.sectorCount,T("قطاعات مغطاة","Covered sectors")],
@@ -4805,6 +4840,8 @@ function act59(kind){
   if(r.ok){state.workspaces=r.list;save();calcWorkspaces();}
   else alert(T("حفظ مرفوض: ","Save refused: ")+r.reason);}
  else if(kind==="ws-import"){const txt=val59("wsImport");
+  if(txt.length>5*1024*1024){alert(T("تجاوز حد 5MB","Exceeds 5MB limit"));return}
+  if(!confirm(T("استبدال مساحة العمل الحالية؟","Replace current workspace?")))return;
   const ws=EC.parseWorkspace(txt);
   if(ws){state=ws.state;save();calcWorkspaces();
    alert(T("استُوردت مساحة العمل","Workspace imported"));}
@@ -4814,7 +4851,7 @@ function act59(kind){
     text:val59("cmText"),at:nowISO59()});
   if(r.ok){state.comments=r.list;save();calcCollab();}
   else alert(T("تعليق مرفوض: ","Comment refused: ")+r.reason);}
- else if(kind==="cm-import"){let parsed=null;
+ else if(kind==="cm-import"){if(val59("cmImport").length>5*1024*1024){alert(T("تجاوز حد 5MB","Exceeds 5MB limit"));return}let parsed=null;
   try{parsed=JSON.parse(val59("cmImport"))}catch(e){}
   const arr=Array.isArray(parsed)?parsed
    :(parsed&&Array.isArray(parsed.comments)?parsed.comments:null);
@@ -5744,7 +5781,7 @@ EC.renderBuiltReport=(blocks,ctx={},fmt="md")=>{ctx=ctx&&typeof ctx==="object"?c
    L("الفجوة ","Gap ")+EC.fmt(fx.gap)+" | "+L("التمويل ","Financing ")+EC.fmt(fx.fin)
    +" | "+L("المتبقي ","Residual ")+EC.fmt(fx.residual)+" | "+L("الذروة ","Peak ")+EC.fmt(fx.peak)],
   items:[L("عناصر أضفتها","Your added items"),
-   ...(items.length?items.map(x=>"- "+String(x)):[L("(لا عناصر مضافة)","(no added items)")])],
+   ...(items.length?items.map(x=>"- "+EC.mdEscape(x)):[L("(لا عناصر مضافة)","(no added items)")])],
   series:[L("جدول السلاسل المرخصة","Licensed series table"),
    ...(rows.length?rows.slice(0,50).map(r=>[r.label_ar||r.label_en||r.id||"",r.value,r.unit||"",
      r.period_start||"",r.source||""].join(" | "))
@@ -5759,7 +5796,7 @@ EC.renderBuiltReport=(blocks,ctx={},fmt="md")=>{ctx=ctx&&typeof ctx==="object"?c
    +p.slice(1).map(l=>"<p>"+EC.esc(l)+"</p>").join("")+"</section>").join("");
   return{ok:true,abstained:false,blocks:sel,format:"html",
    text:"<!doctype html><html lang=\""+(lang==="en"?"en\" dir=\"ltr":"ar\" dir=\"rtl")
-    +"\"><head><meta charset=utf-8><title>"+EC.esc(sec.title[0])+"</title></head><body>"+body+"</body></html>"};}
+    +"\"><head><meta charset=utf-8><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\"><title>"+EC.esc(sec.title[0])+"</title></head><body>"+body+"</body></html>"};}
  return{ok:true,abstained:false,blocks:sel,format:"md",
   text:parts.map(p=>"## "+p[0]+"\n"+p.slice(1).join("\n")).join("\n\n")+"\n"};};
 
@@ -6122,7 +6159,7 @@ EC.bilingualReport=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "الفجوة المتبقية: "+EC.fmt(fx.residual)+" مليار دولار",
   "ذروة الاحتياج: "+EC.fmt(fx.peak)+" مليار دولار (شهر "+(fx.peakMonth||"-")+")",
   "صفر توقعات معتمدة. أرقام افتراضية ليست حكومية فعلية، ولا اعتماد تشغيلي/حكومي.",
-  ...(items.length?["عناصر مضافة:",...items.map(x=>"- "+x)]:[])];
+  ...(items.length?["عناصر مضافة:",...items.map(x=>"- "+EC.mdEscape(x))]:[])];
  const en=["# Economic Compass — Bilingual Report","Decision Compass Team | Snapshot "+(ctx.snapshot||"")
    +" | As of "+(ctx.as_of||""),
   "Gap before financing: "+EC.fmt(fx.gap)+" USD bn (hypothetical)",
@@ -6130,7 +6167,7 @@ EC.bilingualReport=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "Residual gap: "+EC.fmt(fx.residual)+" USD bn",
   "Peak need: "+EC.fmt(fx.peak)+" USD bn (month "+(fx.peakMonth||"-")+")",
   "Zero approved forecasts. Hypothetical figures, not actual government data, no operational/government approval.",
-  ...(items.length?["Added items:",...items.map(x=>"- "+x)]:[])];
+  ...(items.length?["Added items:",...items.map(x=>"- "+EC.mdEscape(x))]:[])];
  const extract=t=>(t.match(/-?\d[\d,]*(?:\.\d+)?/g)||[]).map(x=>Number(x.replace(/,/g,"")));
  const arText=ar.join("\n"),enText=en.join("\n");
  const na=extract(arText),ne=extract(enText);
@@ -6902,9 +6939,9 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "FROM nginx:alpine",
   "COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf",
   "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE /usr/share/nginx/html/",
-  "COPY assets/app.js assets/style.css assets/logo.jpg /usr/share/nginx/html/assets/",
+  "COPY assets/app.js assets/style.css assets/logo.jpg assets/icon-192.png assets/icon-512.png assets/icon-maskable-512.png assets/apple-touch-icon.png /usr/share/nginx/html/assets/",
   "COPY data/data.json data/licensed-history-embedded.csv /usr/share/nginx/html/data/",
-  "COPY python/economic_compass.py python/README-AR.md /usr/share/nginx/html/python/",
+  "COPY python/economic_compass.py python/test_economic_compass.py python/README-AR.md /usr/share/nginx/html/python/",
   "EXPOSE 80",""].join("\n");
  files["deploy/docker-compose.yml"]=[
   "# تشغيل داخلي ثابت — المشغّل مسؤول عن TLS والمصادقة أمامه",
@@ -6941,7 +6978,7 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "        add_header Referrer-Policy no-referrer always;",
   "        add_header X-Frame-Options DENY always;",
   "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'\" always;",
-  "        add_header Cache-Control \"public, max-age=604800\" always;",
+  "        add_header Cache-Control \"no-cache\" always;",
   "        try_files $uri =404;","    }","}",""].join("\n");
  files["deploy/.env.example"]=[
   "# منفذ المضيف فقط — لا أسرار في هذه الحزمة الثابتة",

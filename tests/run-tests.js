@@ -1406,3 +1406,20 @@ console.log(`V2 TOTAL ${n} tests passed`);
  ok(src.includes("Memo!$A$2")&&!src.includes("Sheet1!$A$2"),"V70.1 PPTX chart refs Memo sheet");
  ok(src.includes("calcPr fullCalcOnLoad"),"V70.1 Excel fullCalcOnLoad");
  console.log(`V70.1 TOTAL ${n} tests passed`);}
+// V70.2 independent acceptance regressions
+{const src=fs.readFileSync("assets/app.js","utf8");
+ ok(EC.whatif().fx.gap>0&&EC.whatif(null).fx.gap>0,"V70.2 whatif null/default parity");
+ const deg=Array.from({length:100},(_,i)=>[`2020-01-${String(i%28+1).padStart(2,"0")}`,i<2?1:0,"2020-02-01"]);
+ // unique periods for degenerate check
+ const degPts=Array.from({length:100},(_,i)=>{const d=new Date(Date.UTC(2020,0,1+i));return[d.toISOString().slice(0,10),i<2?1:0,"2027-01-01"]});
+ ok(EC._degenerate(degPts).degenerate&&EC.anomalies(degPts,{window:24}).abstained,"V70.2 near-zero degenerate abstains");
+ ok(src.includes("Central directory is authoritative")&&src.includes("xlsx decompressed size cap"),"V70.2 XLSX central directory + caps");
+ ok(src.includes("world-bank-egypt-gdp-growth.json"),"V70.2 public-updates wired");
+ const man=JSON.parse(fs.readFileSync("manifest.webmanifest","utf8"));
+ ok(man.icons.length===3&&man.icons.some(i=>i.purpose==="maskable")&&fs.existsSync("assets/icon-512.png"),"V70.2 PWA icons");
+ ok(Object.values(D.series).every(s=>s.unit===s.latest.unit&&s.caveat_en),"V70.2 canonical units + caveat_en");
+ ok(D.sections.every(s=>s.gaps_en&&s.gaps_en.length)&&D.additions.every(a=>a.name_en&&a.status_en),"V70.2 EN gaps/additions");
+ const bts=Object.values(D.series).find(s=>s.series_id.includes("bts"));
+ ok(bts.quarantined_history.length===3&&!bts.history.some(h=>h[1]===3||h[1]===5),"V70.2 BTS fragments quarantined");
+ ok(D.counters.model_competition.windows.every(w=>w.lowest_documented&&!("best" in w)),"V70.2 Brent lowest-documented labelling");
+ console.log(`V70.2 TOTAL ${n} tests passed`);}

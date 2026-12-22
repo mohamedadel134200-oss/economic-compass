@@ -1,7 +1,7 @@
 # بوصلة الاقتصاد | Economic Compass
 **نقرأ المؤشرات، ونستشرف المستقبل** — فريق بوصلة القرار
 
-نسخة GitHub تفاعلية ثابتة V70 (V19 تجربة مستخدم مبسطة: سؤال واحد وسبعة اختيارات، ثلاثة أوضاع، ربط مؤشرات صريح؛ V20–V70 مختبرات بحثية) — (بلا خادم أو مفاتيح) من منصة بوصلة الاقتصاد البحثية V18.2.1.
+نسخة GitHub تفاعلية ثابتة V70.2 (V19 تجربة مستخدم مبسطة: سؤال واحد وسبعة اختيارات، ثلاثة أوضاع، ربط مؤشرات صريح؛ V20–V70 مختبرات بحثية) — (بلا خادم أو مفاتيح) من منصة بوصلة الاقتصاد البحثية V18.2.1.
 بيانات مرخصة قابلة لإعادة التوزيع بإسنادها + أمثلة افتراضية موسومة فقط.
 **صفر توقعات معتمدة. لا اعتماد تشغيلي/حكومي. الأرقام الافتراضية ليست أرقامًا حكومية فعلية.**
 
@@ -134,7 +134,7 @@ Docker/nginx في `deploy/` **ملفات مولدة لم تُنشر هنا** وT
 ملفات استيراد وتعليمات فقط — ليست PBIX ولا موصّلًا حيًا (V47). 8 تعريفات P0 محجوبة بلا مالكين. مدخلات الزائر محلية بالمتصفح فقط
 وتُطهَّر عند البدء؛ لا تُرفع للخارج.
 
-الاختبارات: محركات JS ‏545، شاشات DOM ‏230، تدقيق جودة مستقل 57،
+الاختبارات: محركات JS ‏559، شاشات DOM ‏230، تدقيق جودة مستقل 57،
 دوال Python ‏17 — كلها ناجحة في المراجعة الشاملة النهائية.
 
 ## English
@@ -226,6 +226,6 @@ and the 58 addition names/statuses/rationales remain Arabic-source and are
 labelled as such in English mode. Run: `python3 -m http.server 8000` then
 open http://localhost:8000 — tests: `node tests/run-tests.js`,
 `node tests/dom-smoke.js`, `node tests/run-quality-audit.js`,
-`python3 python/test_economic_compass.py`. Tests: JS engines 545,
+`python3 python/test_economic_compass.py`. Tests: JS engines 559,
 DOM screens 230, independent quality audit 57, Python functions 17 —
 all passing in the final comprehensive review.

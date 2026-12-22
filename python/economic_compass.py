@@ -50,6 +50,9 @@ def whatif(oil_shock=20.0, gas_shock=40.0, fx_shock=10.0, fin=2.0, fin_month=5):
     """ماذا لو بلا ازدواج: الإضافة = فاتورة سيناريو المستخدم بالدولار − 3.144.
     عند الصدمات المرجعية (نفط +26.667%، غاز +40%) الفجوة 2.744. صدمة الصرف
     تغيّر العبء بالجنيه لا الاحتياج بالدولار."""
+    for _v in (oil_shock, gas_shock, fx_shock, fin, fin_month):
+        if isinstance(_v, bool) or not isinstance(_v, (int, float)) or not math.isfinite(_v):
+            raise TypeError("whatif inputs must be finite numbers")
     oil = decompose(30,75,50,30,75*(1+oil_shock/100),50*(1+fx_shock/100))
     gas = decompose(21,10,50,21,10*(1+gas_shock/100),50*(1+fx_shock/100))
     bill_usd = (30*75*(1+oil_shock/100) + 21*10*(1+gas_shock/100)) / 1000
@@ -2791,9 +2794,9 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         "FROM nginx:alpine",
         "COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf",
         "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE /usr/share/nginx/html/",
-        "COPY assets/app.js assets/style.css assets/logo.jpg /usr/share/nginx/html/assets/",
+        "COPY assets/app.js assets/style.css assets/logo.jpg assets/icon-192.png assets/icon-512.png assets/icon-maskable-512.png assets/apple-touch-icon.png /usr/share/nginx/html/assets/",
         "COPY data/data.json data/licensed-history-embedded.csv /usr/share/nginx/html/data/",
-        "COPY python/economic_compass.py python/README-AR.md /usr/share/nginx/html/python/",
+        "COPY python/economic_compass.py python/test_economic_compass.py python/README-AR.md /usr/share/nginx/html/python/",
         "EXPOSE 80", ""])
     files["deploy/docker-compose.yml"] = "\n".join([
         "# تشغيل داخلي ثابت — المشغّل مسؤول عن TLS والمصادقة أمامه",
@@ -2832,7 +2835,7 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         "        add_header Referrer-Policy no-referrer always;",
         "        add_header X-Frame-Options DENY always;",
         "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'\" always;",
-        '        add_header Cache-Control "public, max-age=604800" always;',
+        '        add_header Cache-Control "no-cache" always;',
         "        try_files $uri =404;", "    }", "}", ""])
     files["deploy/.env.example"] = "\n".join([
         "# منفذ المضيف فقط — لا أسرار في هذه الحزمة الثابتة",
