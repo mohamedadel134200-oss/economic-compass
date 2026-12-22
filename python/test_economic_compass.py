@@ -9,7 +9,8 @@ from economic_compass import (oil_ref, gas_ref, fx_ref, rank_alternatives, ml_ba
     update_cycle_75, rollback_update_75, data_ledger_76, additions_ledger_77,
     sections_ledger_77, plain_term_78, executive_report_79, decision_room_80,
     acceptance_80, scenario_result_81, executive_sheets_81,
-    executive_slides_81, parse_question_81)
+    executive_slides_81, parse_question_81, scenario_question_812,
+    question_for_state_812, forecast_board_812)
 
 def approx(a, b): return abs(a-b) < 1e-9
 def test_oil(): o=oil_ref(); assert approx(o["delta"],44.25) and approx(o["price"],30) and approx(o["fx"],11.25) and approx(o["inter"],3)
@@ -794,7 +795,7 @@ def test_v81_audit_fixes():
     dl = data_ledger_76(D)
     assert dl["usable_ok_rows"] == 12136 and dl["quarantined_fragment_rows"] == 3
     assert dl["gdelt_attention_rows"] == 6086 and dl["gdelt_zero_rows"] == 5932
-    assert len(dl["blocked_candidates"]) == 6
+    assert len(dl["blocked_candidates"]) == 8
     assert plain_term_78("clean")["known"] and plain_term_78("Ridge λ")["meaning_ar"]
     rep = executive_report_79(fx_ref(2, 2, -0.15))
     keys = [r[0] for r in rep["rows"]]
@@ -838,6 +839,35 @@ def test_v811_review_fixes():
     b = hybrid_lab_74(ml_backtest_horizons(mk(True), min_train=24, horizons=(1,)))
     assert a["horizons"][0]["predictions"] == b["horizons"][0]["predictions"]
     assert a["horizons"][0]["weight_history"] == b["horizons"][0]["weight_history"]
+
+def test_v812_review_fixes():
+    import json as _json
+    D = _json.load(open("data/data.json"))
+    sc40 = {"oilShock": 40, "gasShock": 40, "fxShock": 10, "fin": 2,
+            "finMonth": 1, "delayMonths": 0}
+    st = {"scenario": sc40, "decisionQuestion": "سؤالي المؤكد",
+          "decisionQuestionScenario": dict(sc40)}
+    assert question_for_state_812(st) == "سؤالي المؤكد"
+    st2 = {"scenario": dict(sc40, oilShock=20, finMonth=2),
+           "decisionQuestion": "سؤال قديم 40%",
+           "decisionQuestionScenario": dict(sc40)}
+    q2 = question_for_state_812(st2)
+    assert "النفط 20%" in q2 and "الشهر 2" in q2 and "النفط 40%" not in q2
+    assert "النفط 40%" in scenario_question_812(sc40)
+    pq = parse_question_81("النفط 50%")
+    assert "صدمة الغاز" in pq["message_ar"]
+    assert "gasShock" not in pq["message_ar"]
+    dr = decision_room_80(40, 40, 10, 2, 1, 0)
+    assert "بيانات قطاعية مرخصة" in " ".join(dr["gaps"])
+    assert "sector_impacts" not in " ".join(dr["gaps"])
+    b = forecast_board_812(D)
+    assert abs(b["rows"][0]["estimate"] - 92.15) < 1e-9
+    assert abs(b["rows"][1]["estimate"] - 16.83) < 1e-9
+    assert b["rows"][0]["backtest_n"] == 227
+    assert abs(b["rows"][0]["backtest_mae"] - 5.107048458149779) < 1e-9
+    assert b["rows"][2]["abstained"] and b["rows"][2]["estimate"] is None
+    assert b["rows"][3]["abstained"] and b["rows"][3]["estimate"] is None
+    assert b["approved_forecasts"] == 0 and b["issued_at"] == D["as_of"]
 
 if __name__=="__main__":
     for name,fn in sorted(list(globals().items())):

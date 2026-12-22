@@ -570,9 +570,9 @@ function makeWorld(storage, opts) { opts = opts || {};
   ok(fc24.includes("بطاقات النماذج") && fc24.includes("SARIMA")
      && fc24.includes("فجوة برنت") && fc24.includes("GBT_stumps"),
     "V73 forecast view renders model cards, Brent gap, GBT label");
-  ok(fc24.includes("مختبر هجين V74") && fc24.includes("حكم الاعتماد")
+  ok(fc24.includes("مختبر هجين — بحثي") && fc24.includes("حكم الاعتماد")
      && fc24.includes("معايرة امتثالية") && !fc24.includes("NaN"),
-    "V74 forecast view renders hybrid lab, verdict, conformal calibration, no NaN");
+    "forecast view renders hybrid lab, verdict, conformal calibration, no NaN");
   for (const [scr, needle] of [["update75","اعتماد بشري"],["data76","264"],
       ["ledger77","12"],["doors78","سبعة أبواب"],["exec79","تقرير تنفيذي"],
       ["decisionroom80","غرفة القرار"],["accept80","VERIFIED WITH LIMITATIONS"]]) {
@@ -580,5 +580,21 @@ function makeWorld(storage, opts) { opts = opts || {};
     ok((w.main()+w.pool()).includes(needle) && !(w.main()+w.pool()).includes("NaN"),
       "V75-V80 screen " + scr + " renders");
   }
+  // V81.2: question persists with scenario; unified estimate board
+  const w25 = makeWorld({ "ec-state": JSON.stringify({
+    scenario: {oilShock:40,gasShock:40,fxShock:10,fin:2,finMonth:1,delayMonths:0},
+    decisionQuestion: "سؤالي المؤكد نفط 40% شهر 1",
+    decisionQuestionScenario: {oilShock:40,gasShock:40,fxShock:10,fin:2,finMonth:1,delayMonths:0}}) });
+  await w25.start(); w25.go("exec79"); w25.go("decisionroom80");
+  const dr25 = w25.main() + w25.pool();
+  ok(dr25.includes("سؤالي المؤكد نفط 40% شهر 1")
+     && !dr25.includes("النفط 20% والغاز 40% والصرف 10% ووصل تمويل 2 مليار دولار في الشهر الثاني"),
+    "V81.2 decision-room question survives exec79 navigation, no stale default");
+  const w26 = makeWorld({}); await w26.start(); w26.go("forecast");
+  const fc26 = w26.main() + w26.pool();
+  ok(fc26.includes("التقديرات البحثية الموحدة") && fc26.includes("92.15")
+     && fc26.includes("16.83") && fc26.includes("الذهب المباشر")
+     && fc26.includes("امتناع") && !fc26.includes("NaN"),
+    "V81.2 forecast board Dubai/LNG estimates + gold/USD abstention");
   console.log("\nDOM SMOKE TOTAL " + n + " passed");
 })().catch(e => { console.error("DOM SMOKE FAILED:", e.message); process.exit(1); });

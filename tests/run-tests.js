@@ -612,8 +612,9 @@ console.log(`V2 TOTAL ${n} tests passed`);
   {series:D.series,snapshot:D.snapshot_id,asOf:D.as_of,lang:"ar"});
  A(!aSeries.abstained&&aSeries.citations[0].source.includes("World Bank"),
    "V26 assistant series answer cites source/licence");
- A(EC.sourcedAnswer("ما التوأم الرقمي؟",{lang:"ar"}).text.includes("V23"),
-   "V26 assistant glossary twin");
+ A(EC.sourcedAnswer("ما التوأم الرقمي؟",{lang:"ar"}).text.includes("التوأم الرقمي:")
+   &&!EC.sourcedAnswer("ما التوأم الرقمي؟",{lang:"ar"}).text.includes("V23"),
+   "assistant glossary twin, no internal version number (V81.2)");
  A(EC.sourcedAnswer("سؤال بلا دليل إطلاقًا zzz",{series:D.series,lang:"ar"}).abstained,
    "V26 assistant abstains without evidence");
  A(EC.sourcedAnswer("هل توجد توقعات معتمدة؟",{lang:"ar"}).text.includes("صفر"),
@@ -1389,7 +1390,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  A(appSrc70.includes("V70_NAV")&&appSrc70.includes("مختبرات V65–V70")
   &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v81")
   &&EC.openApiStatic({snapshot:D.snapshot_id,as_of:D.as_of})
-    .openapi.info.version==="V81.1",
+    .openapi.info.version==="V81.2",
   "V65-V70 UI wired: nav group, 6 engines, SW cache, OpenAPI current");
  A([EC.compositeIndex,EC.costOfInaction,EC.policyConflict,
     EC.decisionEvaluation,EC.economicMemory].every(f=>f(null).abstained)
@@ -1497,7 +1498,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&src.includes("EC.CHART_HEX")&&!src.includes("var(--chart"),
   "V71.4 svg direction=ltr attribute + explicit hex, no chart CSS vars");
  {const idx714=fs.readFileSync("index.html","utf8"),sw714=fs.readFileSync("sw.js","utf8");
-  ok(idx714.includes("assets/app.js?v=81.1")&&idx714.includes("assets/style.css?v=81.1")
+  ok(idx714.includes("assets/app.js?v=81.2")&&idx714.includes("assets/style.css?v=81.2")
    &&sw714.includes("economic-compass-v81"),
    "V71.7 cache-bust ?v=71.7 + SW cache v71.7");}
  // V71.4 geometry regression: every section chart path multi-point,
@@ -1551,10 +1552,10 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&sw715.includes('cache: "reload"')&&sw715.includes('"no-cache"')
    &&sw715.includes("public-updates")&&sw715.includes("navigationPreload"),
    "V71.5 SW per-item reload install, revalidated shell, no-store updates");
-  ok(idx715.includes('name="ec-build" content="81.1"')
-   &&idx715.includes("manifest.webmanifest?v=81.1")
-   &&idx715.includes("assets/logo.jpg?v=81.1")
-   &&man715.includes("icon-192.png?v=81.1")
+  ok(idx715.includes('name="ec-build" content="81.2"')
+   &&idx715.includes("manifest.webmanifest?v=81.2")
+   &&idx715.includes("assets/logo.jpg?v=81.2")
+   &&man715.includes("icon-192.png?v=81.2")
    &&!src.includes('src="assets/logo.jpg"'),
    "V71.5 every shell asset versioned (manifest/icons/logo/build meta)");
   ok(ng715.includes('location = /sw.js')&&ng715.includes('"no-store"')
@@ -1567,8 +1568,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&!svg716.includes('role=img"')&&svg716.includes('width="680" height="348"'),
   "V71.7 chart viewBox/preserveAspectRatio/intrinsic size, quoted role");
  const app716=fs.readFileSync("assets/app.js","utf8");
- ok(app716.includes('EC.BUILD="81.1"')&&app716.includes("ec-purged-81.1")
-  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="81.1"'),
+ ok(app716.includes('EC.BUILD="81.2"')&&app716.includes("ec-purged-81.2")
+  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="81.2"'),
   "V71.7 build stamp match + stale-shell purge once");}
 
 // V71.7: Canvas screen charts — every section paints coloured multi-point
@@ -1988,4 +1989,65 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&EC.DOORS78.length===7,
   "V81.1 seven doors are primary navigation");
  console.log(`V81.1 TOTAL ${n} tests passed`);
+}
+
+// V81.2 review fixes: question/scenario unity, Arabized messages,
+// unified research-estimate board, nowcast origin parity
+{
+ const sc40={oilShock:40,gasShock:40,fxShock:10,fin:2,finMonth:1,delayMonths:0};
+ const st=EC.sanitizeState({scenario:sc40,
+  decisionQuestion:"سؤالي المؤكد نفط 40% شهر 1",
+  decisionQuestionScenario:sc40});
+ ok(EC.questionForState(st,"ar")==="سؤالي المؤكد نفط 40% شهر 1",
+  "V81.2 confirmed question survives navigation (same scenario)");
+ const st2=EC.sanitizeState({scenario:{...sc40,oilShock:20,finMonth:2},
+  decisionQuestion:"سؤال قديم نفط 40% شهر 1",
+  decisionQuestionScenario:sc40});
+ const q2=EC.questionForState(st2,"ar");
+ ok(q2.includes("النفط 20%")&&q2.includes("الشهر 2")&&!q2.includes("النفط 40%"),
+  "V81.2 stale question regenerated from current scenario, never mixed");
+ ok(EC.scenarioQuestion(sc40,"ar").includes("النفط 40%")
+  &&EC.scenarioQuestion(sc40,"ar").includes("الشهر 1"),
+  "V81.2 canonical question matches mandatory case inputs");
+ const pq=EC.parseQuestion81("النفط 50%");
+ ok(pq.message_ar.includes("صدمة الغاز")&&!pq.message_ar.includes("gasShock")
+  &&!pq.message_ar.includes("finMonth"),
+  "V81.2 extraction message Arabized, no technical keys");
+ const miss=EC.decisionRoom80({oilShock:40});
+ ok(miss.message_ar.includes("صدمة الغاز")&&!miss.message_ar.includes("gasShock"),
+  "V81.2 missing-assumptions message Arabized");
+ const dr=EC.decisionRoom80({oilShock:40,gasShock:40,fxShock:10,
+  financing:2,finMonth:1,delayMonths:0});
+ ok(dr.gaps.join(" ").includes("بيانات قطاعية مرخصة")
+  &&!dr.gaps.join(" ").includes("sector_impacts"),
+  "V81.2 decision-room gaps Arabized");
+ const b=EC.forecastBoard812(D);
+ const dub=b.rows[0],lng=b.rows[1];
+ ok(Math.abs(dub.estimate-92.15)<1e-9&&Math.abs(lng.estimate-16.83)<1e-9
+  &&dub.nextPeriod==="2026-12-01"&&b.issuedAt===D.as_of
+  &&b.approvedForecasts===0,
+  "V81.2 unified board Dubai 92.15 LNG 16.83 Dec-2026, zero approved");
+ ok(dub.backtestN===227&&Math.abs(dub.backtestMae-5.107048458149778)<1e-9
+  &&Math.abs(dub.lo-84.65)<1e-9&&Math.abs(dub.hi-99.65)<1e-9,
+  "V81.2 nowcast backtest origin = availability date (Python parity)");
+ ok(b.rows[2].abstained&&b.rows[2].estimate===null
+  &&b.rows[3].abstained&&b.rows[3].estimate===null,
+  "V81.2 direct gold and USD/EGP abstain, no invented values");
+ const dl=EC.dataLedger76(D);
+ ok(dl.blockedCandidates.length===8
+  &&dl.blockedCandidates.some(x=>x.id==="gold_global_monthly"
+    &&x.status==="candidate_licensed_source_not_ingested"&&!x.valuesShown)
+  &&dl.blockedCandidates.some(x=>x.id==="usd_egp_annual_official"
+    &&!x.valuesShown),
+  "V81.2 gold/USD candidates split, named licence, no values shown");
+ const appSrc=fs.readFileSync("assets/app.js","utf8");
+ ok(!appSrc.includes('ارتفع النفط 20% والغاز 40% والصرف 10% ووصل تمويل 2 مليار دولار في الشهر الثاني'),
+  "V81.2 hardcoded default question removed from decision room");
+ ok((appSrc.match(/state\.mode==="pro"\?ver/g)||[]).length>=4,
+  "V81.2 version tags only in pro mode across lab heads");
+ const pages=fs.readFileSync(".github/workflows/pages.yml","utf8");
+ ok(pages.includes("workflow_run")
+  &&pages.includes("Update public data (World Bank)"),
+  "V81.2 pages redeploys after scheduled data update");
+ console.log(`V81.2 TOTAL ${n} tests passed`);
 }

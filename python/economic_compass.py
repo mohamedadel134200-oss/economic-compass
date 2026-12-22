@@ -3197,7 +3197,7 @@ def openapi_static(ctx=None):
     ctx = ctx or {}
     doc = {"openapi": "3.1.0",
            "info": {"title": "Economic Compass — static data & local engines",
-                    "version": "V81.1",
+                    "version": "V81.2",
                     "description": "Static demo. Only HTTP resources are "
                     "data files; V20-V71 engines run locally. NO live API "
                     "server, no authentication, no write endpoint. "
@@ -4686,6 +4686,8 @@ def data_ledger_76(data):
                 {"id": x, "status": "blocked_licence_unrecorded", "values_shown": False}
                 for x in ("cbe_policy_rate", "egypt_official_inflation",
                           "egypt_monthly_reserves", "egypt_t_bills")] + [
+                {"id": "gold_global_monthly", "status": "candidate_licensed_source_not_ingested", "values_shown": False},
+                {"id": "usd_egp_annual_official", "status": "candidate_licensed_source_not_ingested", "values_shown": False},
                 {"id": "daily_usd_local_gold", "status": "blocked_p0_definition_and_licence", "values_shown": False},
                 {"id": "brent_level", "status": "blocked_source_not_in_snapshot", "values_shown": False}]}
 def additions_ledger_77(data):
@@ -4787,8 +4789,12 @@ def decision_room_80(oil_shock=None, gas_shock=None, fx_shock=None, financing=No
             "scenario": {"oilShock": oil_shock, "gasShock": gas_shock,
                          "fxShock": fx_shock, "fin": financing,
                          "finMonth": fin_month, "delayMonths": delay},
-            "gaps": ["sector_impacts_require_licensed_sector_data_not_in_snapshot",
-                     "actual_government_figures_not_available"]}
+            "gaps": ["الآثار القطاعية تحتاج بيانات قطاعية مرخصة غير موجودة في اللقطة",
+                     "الآثار غير المباشرة لا تُدّعى بلا نموذج مُتحقق منه",
+                     "الأرقام الحكومية الفعلية غير متاحة"],
+            "gaps_en": ["Sector impacts need licensed sector data not in the snapshot",
+                        "Indirect effects are not claimed without a validated model",
+                        "Actual government figures are not available"]}
 def acceptance_80(data, checks=None):
     checks = checks if isinstance(checks, dict) else {}
     d, a, s = data_ledger_76(data), additions_ledger_77(data), sections_ledger_77(data)
@@ -4944,6 +4950,98 @@ def parse_question_81(question):
     required = ["oilShock", "gasShock", "fxShock", "financing",
                 "finMonth", "delayMonths"]
     missing = [k for k in required if k not in out]
+    labels_ar = {"oilShock": "صدمة النفط", "gasShock": "صدمة الغاز",
+                 "fxShock": "صدمة الصرف", "financing": "التمويل",
+                 "finMonth": "شهر وصول التمويل", "delayMonths": "التأخير بالأشهر"}
+    labels_en = {"oilShock": "oil shock", "gasShock": "gas shock",
+                 "fxShock": "FX shock", "financing": "financing",
+                 "finMonth": "financing month", "delayMonths": "delay months"}
+    if conflicts:
+        msg_ar = "تعارض في السؤال يحتاج حسمًا قبل الحساب: " + "، ".join(
+            f"{labels_ar[c['key']]}={'/'.join(str(v) for v in c['values'])}"
+            for c in conflicts)
+        msg_en = "Conflicting values need resolving before calculation"
+    elif missing:
+        msg_ar = "استُخرج ما وُجد؛ الناقص يحتاج تأكيدك: " + "، ".join(
+            labels_ar[k] for k in missing)
+        msg_en = ("Extracted what was found; missing needs your confirmation: "
+                  + ", ".join(labels_en[k] for k in missing))
+    else:
+        msg_ar = "استُخرجت كل الافتراضات — راجعها وأكّد قبل الحساب"
+        msg_en = "All assumptions extracted — review and confirm before calculating"
     return {"question": raw, "extracted": out, "found": found,
             "conflicts": conflicts, "missing": missing,
+            "labels_ar": labels_ar, "labels_en": labels_en,
+            "message_ar": msg_ar, "message_en": msg_en,
             "needs_confirmation": True, "ok": not conflicts}
+
+# V81.2 سؤال موحّد مع بصمة السيناريو (مرآة JS): لا سؤال قديم فوق حسابات جديدة
+def scenario_question_812(scenario=None, lang="ar"):
+    sc = scenario if isinstance(scenario, dict) else {}
+    delay = sc.get("delayMonths", 0) or 0
+    if lang == "en":
+        return (f"What if oil rises {sc.get('oilShock')}%, gas {sc.get('gasShock')}%, "
+                f"FX {sc.get('fxShock')}%, and ${sc.get('fin')}bn financing arrives "
+                f"in month {sc.get('finMonth')}"
+                + (f" with {delay} extra delay month(s)" if delay else "") + "?")
+    return (f"ماذا يحدث إذا ارتفع النفط {sc.get('oilShock')}% والغاز "
+            f"{sc.get('gasShock')}% والصرف {sc.get('fxShock')}% ووصل تمويل "
+            f"{sc.get('fin')} مليار دولار في الشهر {sc.get('finMonth')}"
+            + (f" مع تأخير إضافي {delay} شهر" if delay else "") + "؟")
+
+def question_for_state_812(state=None, lang="ar"):
+    st = state if isinstance(state, dict) else {}
+    sc = st.get("scenario") or {}
+    fp = st.get("decisionQuestionScenario")
+    q = st.get("decisionQuestion")
+    keys = ("oilShock", "gasShock", "fxShock", "fin", "finMonth", "delayMonths")
+    same = isinstance(fp, dict) and all(
+        float(fp.get(k) or 0) == float(sc.get(k) or 0) for k in keys)
+    if same and isinstance(q, str) and q.strip():
+        return q
+    return scenario_question_812(sc, lang)
+
+
+def forecast_board_812(data):
+    """V81.2 لوحة تقديرات بحثية موحدة (مرآة JS): نموذج ودقة ونطاق
+    وتاريخ إصدار وسبب عدم اعتماد؛ ذهب مباشر ودولار/جنيه امتناع."""
+    data = data if isinstance(data, dict) else {}
+    series = data.get("series") or {}
+    def find(frag):
+        for sr in series.values():
+            if frag in str(sr.get("series_id", "")):
+                return sr
+        return None
+    def row(frag, ar, en):
+        sr = find(frag)
+        if not sr:
+            return {"id": frag, "label_ar": ar, "label_en": en, "ok": False,
+                    "abstained": True, "estimate": None,
+                    "reason_ar": "السلسلة غير موجودة في اللقطة المرخصة"}
+        r = nowcast(sr.get("history") or [], as_of=data.get("as_of"))
+        return {"id": sr.get("series_id"), "label_ar": ar, "label_en": en,
+                "unit": sr.get("unit"), "source": sr.get("source"),
+                "licence": sr.get("licence"), "ok": bool(r.get("ok")),
+                "abstained": not r.get("ok"),
+                "last_period": r.get("last_period"),
+                "last_value": r.get("last_value"),
+                "last_available": r.get("last_available"),
+                "next_period": r.get("next_period"),
+                "estimate": r.get("estimate"), "lo": r.get("lo"),
+                "hi": r.get("hi"), "backtest_mae": r.get("backtest_mae"),
+                "backtest_n": r.get("backtest_n", 0),
+                "method_ar": "آخر قيمة متاحة + وسيط آخر 12 تغيرًا",
+                "status_ar": "بحثي غير معتمد",
+                "reason_ar": "لا تفوق عام مثبت على آخر قيمة، والنطاق غير معاير"}
+    return {"ok": True, "approved_forecasts": 0,
+            "issued_at": data.get("as_of"), "snapshot": data.get("snapshot_id"),
+            "rows": [row("dubai_usd_bbl", "نفط دبي", "Dubai oil"),
+                     row("lng_japan", "غاز مسال اليابان", "Japan LNG"),
+                     {"id": "gold_direct", "label_ar": "الذهب المباشر",
+                      "label_en": "Direct gold", "ok": False,
+                      "abstained": True, "estimate": None,
+                      "reason_ar": "لا سلسلة ذهب مباشرة مرخصة في اللقطة — النسبة المشتقة ليست سعر ذهب"},
+                     {"id": "usd_egp", "label_ar": "الدولار مقابل الجنيه",
+                      "label_en": "USD/EGP", "ok": False, "abstained": True,
+                      "estimate": None,
+                      "reason_ar": "لا سلسلة دولار/جنيه مرخصة معرّفة (يومي/محلي) في اللقطة"}]}
