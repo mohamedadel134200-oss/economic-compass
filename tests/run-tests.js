@@ -1390,7 +1390,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  A(appSrc70.includes("V70_NAV")&&appSrc70.includes("مختبرات V65–V70")
   &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v81")
   &&EC.openApiStatic({snapshot:D.snapshot_id,as_of:D.as_of})
-    .openapi.info.version==="V81.4",
+    .openapi.info.version==="V81.5",
   "V65-V70 UI wired: nav group, 6 engines, SW cache, OpenAPI current");
  A([EC.compositeIndex,EC.costOfInaction,EC.policyConflict,
     EC.decisionEvaluation,EC.economicMemory].every(f=>f(null).abstained)
@@ -1498,7 +1498,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&src.includes("EC.CHART_HEX")&&!src.includes("var(--chart"),
   "V71.4 svg direction=ltr attribute + explicit hex, no chart CSS vars");
  {const idx714=fs.readFileSync("index.html","utf8"),sw714=fs.readFileSync("sw.js","utf8");
-  ok(idx714.includes("assets/app.js?v=81.4")&&idx714.includes("assets/style.css?v=81.4")
+  ok(idx714.includes("assets/app.js?v=81.5")&&idx714.includes("assets/style.css?v=81.5")
    &&sw714.includes("economic-compass-v81"),
    "V71.7 cache-bust ?v=71.7 + SW cache v71.7");}
  // V71.4 geometry regression: every section chart path multi-point,
@@ -1552,10 +1552,10 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&sw715.includes('cache: "reload"')&&sw715.includes('"no-cache"')
    &&sw715.includes("public-updates")&&sw715.includes("navigationPreload"),
    "V71.5 SW per-item reload install, revalidated shell, no-store updates");
-  ok(idx715.includes('name="ec-build" content="81.4"')
-   &&idx715.includes("manifest.webmanifest?v=81.4")
-   &&idx715.includes("assets/logo.jpg?v=81.4")
-   &&man715.includes("icon-192.png?v=81.4")
+  ok(idx715.includes('name="ec-build" content="81.5"')
+   &&idx715.includes("manifest.webmanifest?v=81.5")
+   &&idx715.includes("assets/logo.jpg?v=81.5")
+   &&man715.includes("icon-192.png?v=81.5")
    &&!src.includes('src="assets/logo.jpg"'),
    "V71.5 every shell asset versioned (manifest/icons/logo/build meta)");
   ok(ng715.includes('location = /sw.js')&&ng715.includes('"no-store"')
@@ -1568,8 +1568,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&!svg716.includes('role=img"')&&svg716.includes('width="680" height="348"'),
   "V71.7 chart viewBox/preserveAspectRatio/intrinsic size, quoted role");
  const app716=fs.readFileSync("assets/app.js","utf8");
- ok(app716.includes('EC.BUILD="81.4"')&&app716.includes("ec-purged-81.4")
-  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="81.4"'),
+ ok(app716.includes('EC.BUILD="81.5"')&&app716.includes("ec-purged-81.5")
+  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="81.5"'),
   "V71.7 build stamp match + stale-shell purge once");}
 
 // V71.7: Canvas screen charts — every section paints coloured multi-point
@@ -2250,12 +2250,39 @@ console.log(`V2 TOTAL ${n} tests passed`);
   "V81.4 search results override ivory header button colour");
  ok(css814.includes(".search input::placeholder{color:#4A5A6E;opacity:1}"),
   "V81.4 search placeholder dark on white in both themes (7.05:1, was 1.73 dark)");
- ok(css814.includes("table.ex-table{min-width:680px}")
+ ok(css814.includes("table.ex-table{table-layout:fixed;width:100%;min-width:820px}")
    &&css814.includes("body.dark td button{background:var(--surface3)"),
-  "V81.4 explorer table min-width scroll + visible dark row buttons");
+  "V81.5 explorer fixed-layout table + visible dark row buttons");
  ok(app814.includes("<table class=ex-table>")
    &&app814.includes("<thead><tr><th scope=col>")
    &&app814.includes("</tbody></table>"),
   "V81.4 explorer table thead/scope/tbody semantics");
  console.log(`V81.4 search/explorer TOTAL ${n} tests passed`);
+}
+
+// V81.5 explorer table root fix: fixed column shares + mobile cards.
+// Regression for live compression: auto layout let source/licence eat the
+// width, squeezing series name and wrapping the Open button vertically.
+{
+ const css815=fs.readFileSync("assets/style.css","utf8");
+ const app815=fs.readFileSync("assets/app.js","utf8");
+ ok(css815.includes("table.ex-table{table-layout:fixed;width:100%;min-width:820px}")
+   &&css815.includes("table.ex-table col.ex-c-name{width:29%}")
+   &&css815.includes("table.ex-table col.ex-c-source{width:28%}")
+   &&css815.includes("table.ex-table col.ex-c-action{width:12%}"),
+  "V81.5 explorer fixed layout with explicit column shares");
+ ok(css815.includes("table.ex-table td.ex-action button{")
+   &&css815.includes("white-space:nowrap;overflow-wrap:normal"),
+  "V81.5 Open button never wraps vertically");
+ ok(css815.includes("@media screen and (max-width:760px)")
+   &&css815.includes("table.ex-table colgroup,table.ex-table thead{display:none}")
+   &&css815.includes("content:attr(data-label)")
+   &&css815.includes("table.ex-table td.ex-action button{width:100%;min-height:48px}"),
+  "V81.5 narrow screens: labelled card per series, no horizontal crush");
+ ok(app815.includes("<colgroup><col class=ex-c-name>")
+   &&app815.includes('class=ex-name data-label=')
+   &&app815.includes('class="muted ex-source" data-label=')
+   &&app815.includes("class=ex-action><button data-series="),
+  "V81.5 explorer markup carries colgroup, cell classes and data-labels");
+ console.log(`V81.5 explorer table TOTAL ${n} tests passed`);
 }

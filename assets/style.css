@@ -365,13 +365,66 @@ th{background:var(--surface2);color:var(--text);font-weight:700}
 tbody tr:nth-child(even) td,tr:nth-child(even) td{background:var(--bg)}
 body.dark tbody tr:nth-child(even) td,body.dark tr:nth-child(even) td{background:var(--surface2)}
 tbody tr:hover td{background:var(--surface2)}
-/* V81.4 explorer table: scroll inside wrap instead of crushing columns
-   on mobile; dark-mode row buttons must not blend into the card. */
-table.ex-table{min-width:680px}
+/* V81.5 explorer table — root fix for the live compression Mohamed saw.
+   V81.4 only set min-width:680px, but auto table layout still let the
+   long source/licence column eat the width and squeezed the series name
+   and the Open button into a sliver (button text wrapped vertically).
+   Now: fixed layout with explicit column shares on wide screens, and a
+   labelled card per series on narrow screens — no crushed columns and
+   no horizontal scrolling on a phone. */
+#exList{min-width:0;max-width:100%}
+.ex-wrap{max-width:100%;min-width:0}
+table.ex-table{table-layout:fixed;width:100%;min-width:820px}
+table.ex-table col.ex-c-name{width:29%}
+table.ex-table col.ex-c-latest{width:17%}
+table.ex-table col.ex-c-period{width:14%}
+table.ex-table col.ex-c-source{width:28%}
+table.ex-table col.ex-c-action{width:12%}
 table.ex-table th[scope=col]{white-space:nowrap}
-table.ex-table td:nth-child(2),table.ex-table td:nth-child(3),
-table.ex-table td:nth-child(5){white-space:nowrap}
-table.ex-table td:nth-child(4){min-width:220px}
+table.ex-table td{overflow-wrap:break-word;vertical-align:top}
+table.ex-table td.ex-name{font-weight:600;line-height:1.7}
+table.ex-table td.ex-period{white-space:nowrap;font-size:.88rem}
+table.ex-table td.ex-source{overflow-wrap:anywhere;line-height:1.7}
+table.ex-table td.ex-action button{
+  width:100%;min-width:76px;margin:0;white-space:nowrap;overflow-wrap:normal;
+}
+@media screen and (max-width:760px){
+  .ex-wrap{
+    overflow-x:hidden;overflow-y:auto;max-height:72dvh;
+    background:transparent;border:0;border-radius:0;
+  }
+  table.ex-table{
+    min-width:0;width:100%;table-layout:auto;
+    border-collapse:separate;border-spacing:0 .75rem;
+  }
+  table.ex-table colgroup,table.ex-table thead{display:none}
+  table.ex-table tbody,table.ex-table tr,table.ex-table td{display:block;width:100%}
+  table.ex-table tr{
+    padding:.9rem 1rem;border:1px solid var(--border);border-radius:14px;
+    background:var(--card);box-shadow:var(--shadow);
+  }
+  table.ex-table td{
+    display:flex;gap:1rem;justify-content:space-between;align-items:baseline;
+    padding:.35rem 0;border:0;background:transparent!important;
+  }
+  table.ex-table td::before{
+    content:attr(data-label);flex:0 0 34%;
+    font-weight:700;color:var(--muted);font-size:.86rem;line-height:1.6;
+  }
+  table.ex-table td.ex-name{
+    display:block;padding:0 0 .55rem;margin-bottom:.35rem;
+    border-bottom:1px solid var(--border);
+    font-size:1.02rem;font-weight:700;line-height:1.7;
+  }
+  table.ex-table td.ex-name::before{display:none}
+  table.ex-table td.ex-latest,table.ex-table td.ex-period{text-align:end}
+  table.ex-table td.ex-source{display:block}
+  table.ex-table td.ex-source::before{display:block;margin-bottom:.15rem}
+  table.ex-table td.ex-action{display:block;padding-top:.65rem}
+  table.ex-table td.ex-action::before{display:none}
+  table.ex-table td.ex-action button{width:100%;min-height:48px}
+}
+@media print{table.ex-table{min-width:0}}
 body.dark td button{background:var(--surface3);border-color:var(--border-strong);color:var(--text)}
 body.dark td button:hover{background:var(--accent);border-color:var(--accent);color:#081D35}
 body.dark tbody tr:hover td{background:var(--surface3)}
