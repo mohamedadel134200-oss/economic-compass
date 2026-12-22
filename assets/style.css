@@ -902,3 +902,5 @@ body.dark .gov-b4{background:#4A1420;color:#FFD7DB}
 .okmsg{color:#0a6b4f;font-weight:600}
 body.dark .okmsg{color:#7fe3c0}
 @media print{.v59-strip{display:none!important}}
+
+@media print{.v49-strip,.v64-strip,.v70-strip,.v2-asst-fab,.v2-asst-drawer{display:none!important}}

@@ -798,7 +798,7 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
  $("#app").innerHTML=`
  <a class=skiplink href="#main" id=skipLink>${T("تخطَّ إلى المحتوى","Skip to content")}</a>
  <div id=storeWarn class="notice err" role=alert hidden></div>
- <header class=top><button class=ghost id=menuBtn aria-label="${T("القائمة","Menu")}" aria-expanded="false" aria-controls="side" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+ <header class=top><button class=ghost id=menuBtn aria-label="${T("القائمة","Menu")}" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
  <img class=brand-logo width=48 height=48 src="assets/logo.jpg" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=brand><h1>${T("بوصلة الاقتصاد","Economic Compass")}</h1>
  <p>${T("افهم الحاضر، اختبر المستقبل، وقارن قراراتك قبل تنفيذها","Reading indicators, anticipating the future")}</p>
@@ -890,7 +890,7 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
   alert(savedOk?T("استُوردت مساحة العمل مع اللغة والخط والوضع الليلي","Workspace imported with language, font and dark mode")
    :T("استُوردت لكن الحفظ المحلي فشل — صدّر نسخة احتياطية","Imported but local save failed — export a backup"))};
  $("#clearWs").onclick=()=>{if(confirm(T("مسح مساحة العمل المحلية؟","Clear local workspace?"))){state=EC.sanitizeState({});alts=state.alts;save();
-  [LS+"font",LS+"lang",LS+"dark","ec-font","ec-lang","ec-dark"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+  [LS+"font",LS+"lang",LS+"dark",LS+"backup",LS+"state","ec-font","ec-lang","ec-dark","ec-state"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
   fontScale=1;lang="ar";document.body.classList.remove("dark");shell();render()}};
  const gs=$("#globalSearch");gs.oninput=()=>{const q=gs.value.trim().toLowerCase();const box=$("#searchRes");
   if(!q){box.hidden=true;gs.setAttribute("aria-expanded","false");return}
@@ -997,7 +997,7 @@ VIEWS.home=()=>{const fx=EC.fxRef(2,5);
 VIEWS.ops=()=>{const picks=Object.values(D.series).filter(s=>s.latest).slice(0,6);
  return `<h2>${T("غرفة العمليات — لوحة متابعة لقطة (ليست حية)","Operations Room — snapshot board (not live)")}</h2><p class=muted>${T("اختيار: أول 6 سلاسل منشورة بترتيب اللقطة، مع شارة حداثة لكل بطاقة؛ ليست أولوية اقتصادية معتمدة.","Selection: first 6 published series in snapshot order, freshness badge per card; not an approved economic priority.")}</p>${summary3(T("أحدث قيم مرخصة متاحة","Latest licensed values"),T("مؤشرات للمتابعة لا توقعات","Monitoring, not forecasts"),T("تاريخ الإتاحة والمصدر لكل قيمة","Availability date & source per value"))}
  <div class=grid>${picks.map(s=>`<div class=card data-hk="ops-${esc(s.series_id)}"><h3>${esc(sLabel(s))}</h3><div class=kpi>${EC.fmt(s.latest.value,2)} <small>${esc(s.unit)}</small></div>
- <p><span class="tag ${s.latest.period_start>="2025"?"res":"hyp"}">${s.latest.period_start>="2025"?T("حديثة نسبيًا","relatively fresh"):T("قديمة — تحقق من الحداثة","stale — check freshness")}</span></p><p class=muted>${esc(s.latest.period_start)} | ${T("متاح","available")} ${esc(s.latest.available_date)}<br>${esc(s.source)} | ${esc(s.licence)}</p>
+ <p>${(()=>{const age=Math.round((Date.parse(D.as_of)-Date.parse(s.latest.available_date))/864e5);const fresh=age<=180;return `<span class="tag ${fresh?"res":"hyp"}">${fresh?T("حديثة نسبيًا","relatively fresh"):T("قديمة — تحقق من الحداثة","stale — check freshness")} (${age} ${T("يوم منذ الإتاحة","days since available")})</span>`})()}</p><p class=muted>${esc(s.latest.period_start)} | ${T("متاح","available")} ${esc(s.latest.available_date)}<br>${esc(s.source)} | ${esc(s.licence)}</p>
  <button data-series="${esc(s.series_id)}">${T("التعريف والتاريخ والمصدر","Definition & history")}</button></div>`).join("")}</div>
  <div id=opsDetail aria-live=polite></div>`};
 
@@ -1807,9 +1807,7 @@ async function init(){try{const r=await fetch("data/data.json",{cache:"no-cache"
  shell();render();
  addEventListener("hashchange",()=>{const v=location.hash.replace("#","");
   if(v&&v!==view&&NAV.some(n=>n[0]===v)&&!hiddenNav().includes(v)){view=v;shell();render();const m=$("#main");if(m)m.focus();return}
-  if(false){
-   if(v!=="home"&&hiddenNav().includes(v)){view="home";location.hash="home";shell();render();return}
-   view=v;shell();render()}});}
+  if(v&&v!==view){view="home";if(location.hash!=="#home")location.hash="home";shell();render()}});}
 if(typeof document!=="undefined")document.addEventListener("DOMContentLoaded",init);
 
 /* ================= V2.0 — تكامل وتصميم (21 ديسمبر 2026) =================
@@ -1913,7 +1911,7 @@ EC.ooxml=(fmt,lines,title)=>{const escX=EC.esc;
   return EC.zipStore([["[Content_Types].xml",
    `<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`],
    ["_rels/.rels",`<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
-   ["xl/workbook.xml",`<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Memo" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+   ["xl/workbook.xml",`<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Memo" sheetId="1" r:id="rId1"/></sheets><calcPr fullCalcOnLoad="1"/></workbook>`],
    ["xl/_rels/workbook.xml.rels",`<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`],
    ["xl/worksheets/sheet1.xml",`<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rows}</sheetData></worksheet>`]]);}
  /* pptx: شريحة عنوان + شريحة محتوى */
@@ -3069,6 +3067,7 @@ render=function(){_origRender();bindXray($("#main"));
    try{$("#sbOut").innerHTML=`<div class="notice okn"><b>${EC.fmt(EC.safeFormula($("#sbExpr").value,vars),4)}</b></div>`}
    catch(e){$("#sbOut").innerHTML=`<div class="notice err">${T("معادلة غير صالحة أو متغير مجهول — المتاح: ","Invalid formula/unknown variable — available: ")}${esc(Object.keys(vars).join(", ")||"—")}</div>`}};}
  /* مساعد جانبي عائم */
+ {const _fab=$("#asstFab");if(_fab)_fab.textContent=T("المساعد الاقتصادي","Economic assistant");}
  if(!$("#asstFab")){const fab=document.createElement("button");fab.id="asstFab";
   fab.className="v2-asst-fab noprint";fab.textContent=T("المساعد الاقتصادي","Economic assistant");
   fab.onclick=()=>{let d=$("#asstDrawer");if(d){d.remove();return}
@@ -3126,11 +3125,13 @@ async function xlsxToCSV(buf){const files=await unzipTexts(buf);
     v=[...inner.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x=>x[1]).join("");
    cells[col]=String(v).replace(/&lt;/g,"<").replace(/&gt;/g,">")
     .replace(/&quot;/g,'"').replace(/&amp;/g,"&");}
-  const cols=Object.keys(cells).sort();if(cols.length)rows.push(cols.map(c=>cells[c]));}
+  const idx=c=>{let n=0;for(const ch of c)n=n*26+(ch.charCodeAt(0)-64);return n-1};
+  const cols=Object.keys(cells);if(cols.length){const w=Math.max(...cols.map(idx))+1;
+   const row=Array(w).fill("");cols.forEach(c=>row[idx(c)]=cells[c]);rows.push(row);}}
  if(rows.length<2)throw new Error("empty xlsx");
  const head=rows[0].map(x=>String(x).trim());
  const pi=head.indexOf("period_start");
- const body=rows.slice(1).map(r=>{const c=[...r];
+ const body=rows.slice(1).map(r=>{const c=[...r];while(c.length<head.length)c.push("");
   if(pi>=0&&/^\d+(\.\d+)?$/.test(String(c[pi]).trim())&&Number(c[pi])>20000){
    const d=new Date(Date.UTC(1899,11,30)+Number(c[pi])*86400000);
    c[pi]=d.toISOString().slice(0,10);}
@@ -3337,8 +3338,8 @@ VIEWS.home=()=>{const r=curR();
   <div id="xrayHost" aria-live="polite"></div>
   ${v19ScenarioFiveQ()}
   <section class="card"><h3>${T("متى نحتاج إلى التمويل؟ — جرّبها في دقيقة","When is financing needed? — try it in a minute")}</h3>
-  <p>${T("تمويل افتراضي قدره ${EC.fmt(r.s.fin)} مليار دولار: غيّر شهر وصوله وشاهد أكبر عجز يتغير فورًا، ثم نزّل ملخص قرارك.",
-  "Hypothetical $${EC.fmt(r.s.fin)}bn financing: change its arrival month, watch the peak gap move instantly, then download your decision summary.")}</p>
+  <p>${T(`تمويل افتراضي قدره ${EC.fmt(r.s.fin)} مليار دولار: غيّر شهر وصوله وشاهد أكبر عجز يتغير فورًا، ثم نزّل ملخص قرارك.`,
+  `Hypothetical $${EC.fmt(r.s.fin)}bn financing: change its arrival month, watch the peak gap move instantly, then download your decision summary.`)}</p>
   <p><button class="gold btn-lg" data-go="lab">${T("جرّب توقيت التمويل","Try financing timing")}</button>
   <button class="btn-lg" data-go="whatif">${T("جرّب صدمة طاقة","Try an energy shock")}</button></p></section>`};
 /* أيقونات القائمة + وضع العرض + خمسة أسئلة في شاشات النتيجة */
@@ -5812,10 +5813,10 @@ EC.pptxEditableChart=(rows,ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   +"<c:autoTitleDeleted val=\"0\"/><c:plotArea><c:layout/><c:barChart><c:barDir val=\"col\"/>"
   +"<c:grouping val=\"clustered\"/><c:varyColors val=\"0\"/><c:ser><c:idx val=\"0\"/><c:order val=\"0\"/>"
   +"<c:tx><c:v>"+escX(ctx.seriesName||"value")+"</c:v></c:tx>"
-  +"<c:cat><c:strRef><c:f>Sheet1!$A$2:$A$"+(n+1)+"</c:f><c:strCache><c:ptCount val=\""+n+"\"/>"
+  +"<c:cat><c:strRef><c:f>Memo!$A$2:$A$"+(n+1)+"</c:f><c:strCache><c:ptCount val=\""+n+"\"/>"
   +cats.map((c,i)=>"<c:pt idx=\""+i+"\"><c:v>"+escX(c)+"</c:v></c:pt>").join("")
   +"</c:strCache></c:strRef></c:cat>"
-  +"<c:val><c:numRef><c:f>Sheet1!$B$2:$B$"+(n+1)+"</c:f><c:numCache><c:formatCode>General</c:formatCode>"
+  +"<c:val><c:numRef><c:f>Memo!$B$2:$B$"+(n+1)+"</c:f><c:numCache><c:formatCode>General</c:formatCode>"
   +"<c:ptCount val=\""+n+"\"/>"
   +vals.map((v,i)=>"<c:pt idx=\""+i+"\"><c:v>"+v+"</c:v></c:pt>").join("")
   +"</c:numCache></c:numRef></c:val></c:ser>"
@@ -5937,7 +5938,7 @@ EC.excelFormulas=(rows,ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
    +"<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" "
    +"xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheets>"
    +"<sheet name=\"Data\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"PowerQuery_M\" sheetId=\"2\" r:id=\"rId2\"/>"
-   +"<sheet name=\"Instructions\" sheetId=\"3\" r:id=\"rId3\"/></sheets></workbook>"],
+   +"<sheet name=\"Instructions\" sheetId=\"3\" r:id=\"rId3\"/></sheets><calcPr fullCalcOnLoad=\"1\"/></workbook>"],
   ["xl/_rels/workbook.xml.rels","<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
    +"<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
    +"<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/>"
@@ -6010,7 +6011,7 @@ EC.sdmxJson=(rows,ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
  if(!clean.length)return{ok:false,abstained:true,reason:"no_numeric_rows_for_sdmx",text:""};
  const series={};
  clean.forEach((r,i)=>{series[i]={attributes:[r.unit||"",r.source||"",r.licence||""],
-  observations:{"0":[r.value]}};});
+  observations:{[String(i)]:[r.value]}};});
  const doc={meta:{id:"economic-compass-"+(ctx.snapshot||"snapshot"),
    prepared:ctx.as_of||"",sender:{id:"ECONOMIC_COMPASS_RESEARCH"},
    note:"SDMX-JSON-style structure generated in browser; not validated against an official SDMX registry; zero approved forecasts"},

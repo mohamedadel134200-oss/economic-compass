@@ -2448,6 +2448,28 @@ def recovery_plan(failures=0, base_delay_ms=1000, max_attempts=5,
                           for i in range(max_attempts)],
                 note="exponential_backoff_capped_60s_local_retry_only")
 
+def _sanitize_state_py(v, depth=0):
+    """V70.1: تعقيم حالة مستعادة — إسقاط مفاتيح خطرة وحد عمق/حجم."""
+    if depth > 8:
+        return None
+    if isinstance(v, dict):
+        out = {}
+        for k, val in list(v.items())[:200]:
+            ks = str(k)[:80]
+            if ks in ("__proto__", "constructor", "prototype"):
+                continue
+            out[ks] = _sanitize_state_py(val, depth + 1)
+        return out
+    if isinstance(v, list):
+        return [_sanitize_state_py(x, depth + 1) for x in v[:500]]
+    if isinstance(v, str):
+        return v[:20000]
+    if isinstance(v, float):
+        return v if math.isfinite(v) else None
+    if isinstance(v, (int, bool)) or v is None:
+        return v
+    return None
+
 def recovery_restore(backup_text):
     try:
         parsed = json.loads(str(backup_text or ""))
@@ -2457,12 +2479,12 @@ def recovery_restore(backup_text):
     if isinstance(parsed, dict) and \
             parsed.get("schema") == "economic-compass-workspace/1" \
             and isinstance(parsed.get("state"), dict):
-        return dict(ok=True, state=parsed["state"],
+        return dict(ok=True, state=_sanitize_state_py(parsed["state"]),
                     lang=parsed.get("lang"),
                     note="restored_from_local_workspace_backup")
     if isinstance(parsed, dict) and ("scenario" in parsed
                                       or "reportItems" in parsed):
-        return dict(ok=True, state=parsed, lang=None,
+        return dict(ok=True, state=_sanitize_state_py(parsed), lang=None,
                     note="restored_from_local_state_backup")
     return dict(ok=False, abstained=True,
                 reason="backup_shape_unrecognized_current_state_kept")
@@ -2632,7 +2654,18 @@ def _canonical64(v):
     if isinstance(v, float):
         if not math.isfinite(v):
             return "null"
-        return str(int(v)) if v.is_integer() else repr(v)
+        if v.is_integer() and abs(v) < 1e21:
+            return str(int(v))
+        r = repr(v)
+        if "e" in r or "E" in r:
+            # JS String() uses decimal notation for 1e-6 <= |v| < 1e21
+            if 1e-6 <= abs(v) < 1e21:
+                r = ("%.15f" % v).rstrip("0").rstrip(".")
+            else:
+                mant, exp = r.lower().split("e")
+                r = mant + "e" + (("+" if int(exp) >= 0 else "-")
+                                  + str(abs(int(exp))))
+        return r
     if isinstance(v, int):
         return str(v)
     if isinstance(v, str):
@@ -3303,30 +3336,30 @@ def operations_room(snapshot="", as_of="", index=None, delay=None,
         and _fin49(idx.get("coverage_pct"), 70, 100)
         else "warn" if idx and _fin49(idx.get("value"), 0, 100)
         else "fail",
-        "%s/100 coverage %s%%" % (idx["value"], idx["coverage_pct"])
+        "%s/100 coverage %s%%" % (idx.get("value"), idx.get("coverage_pct"))
         if idx and _fin49(idx.get("value"), 0, 100)
         else "missing_or_abstained")
     dly = delay if isinstance(delay, dict) else None
     add("cost_of_inaction_panel",
         "pass" if dly and _fin49(dly.get("total6"), -1e9, 1e9)
         else "fail",
-        "6mo %s bn (hypothetical)" % dly["total6"]
+        "6mo %s bn (hypothetical)" % dly.get("total6")
         if dly and _fin49(dly.get("total6"), -1e9, 1e9)
         else "missing_or_abstained")
     conf = conflict if isinstance(conflict, dict) else None
     add("policy_conflict_panel",
-        ("warn" if conf["pairs_with_conflict"] > 0 else "pass")
+        ("warn" if (conf.get("pairs_with_conflict") or 0) > 0 else "pass")
         if conf and _int64(conf.get("total_pairs"), 1, 100) else "fail",
         "%s/%s pairs conflict"
-        % (conf["pairs_with_conflict"], conf["total_pairs"])
+        % (conf.get("pairs_with_conflict"), conf.get("total_pairs"))
         if conf and _int64(conf.get("total_pairs"), 1, 100)
         else "missing_or_abstained")
     ev = evaluation if isinstance(evaluation, dict) else None
     add("decision_evaluation_panel",
-        ("warn" if ev["missed"] > 0 or ev["missing"] > 0 else "pass")
+        ("warn" if (ev.get("missed") or 0) > 0 or (ev.get("missing") or 0) > 0 else "pass")
         if ev and _int64(ev.get("total"), 1, 100) else "fail",
         "missed %s missing %s of %s"
-        % (ev["missed"], ev["missing"], ev["total"])
+        % (ev.get("missed"), ev.get("missing"), ev.get("total"))
         if ev and _int64(ev.get("total"), 1, 100)
         else "missing_or_abstained")
     mem = memory if isinstance(memory, dict) else None
@@ -3335,7 +3368,7 @@ def operations_room(snapshot="", as_of="", index=None, delay=None,
         else "warn" if mem and _int64(mem.get("entries"), 1, 100000)
         else "fail",
         "%s entries, %s licensed"
-        % (mem["entries"], mem.get("licensed", 0))
+        % (mem.get("entries"), mem.get("licensed", 0))
         if mem and _int64(mem.get("entries"), 0, 100000)
         else "missing_or_empty")
     approved = approved_forecasts \

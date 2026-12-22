@@ -1396,3 +1396,13 @@ console.log(`V2 TOTAL ${n} tests passed`);
   "V65-V70 null/NaN inputs abstain, never crash or emit NaN");
  console.log(`V65-V70 TOTAL ${n} tests passed`);
 }
+// V70.1 regression: SDMX index, PPTX sheet ref, no placeholder/aria-hidden menu
+{const r=EC.sdmxJson([{id:"a",value:1,period_start:"2026-01-01"},{id:"b",value:2,period_start:"2026-02-01"}]);
+ const doc=JSON.parse(r.text);const ser=doc.data.dataSets[0].series;
+ ok(ser[0].observations["0"][0]===1&&ser[1].observations["1"][0]===2,"V70.1 SDMX obs index matches TIME_PERIOD");
+ const src=fs.readFileSync("assets/app.js","utf8");
+ ok(!src.includes('aria-controls="side" aria-hidden'),"V70.1 menu button not aria-hidden");
+ ok(!src.includes('T("تمويل افتراضي قدره ${'),"V70.1 no literal template placeholder");
+ ok(src.includes("Memo!$A$2")&&!src.includes("Sheet1!$A$2"),"V70.1 PPTX chart refs Memo sheet");
+ ok(src.includes("calcPr fullCalcOnLoad"),"V70.1 Excel fullCalcOnLoad");
+ console.log(`V70.1 TOTAL ${n} tests passed`);}
