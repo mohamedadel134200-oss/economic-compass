@@ -103,17 +103,17 @@ const wf=EC.whatif({oilShock:20,gasShock:40,fxShock:50,fin:2,finMonth:5});
 A(Math.abs(wf.fx.gap-wd.fx.gap)<1e-9&&wf.oil.delta>wd.oil.delta,"FX shock: EGP burden up, USD gap same");
 // 3) sanitizer coerces/drops corrupted state
 const st=EC.sanitizeState({reportItems:["a","a",5,"<x>"],hiddenNav:"tools",
- scenario:{oilShock:"<script>",fin:"9"},alts:[{name:5,amount:"2",month:99,cost:"z"},"junk"],
+ scenario:{oilShock:"<script>",fin:"900"},alts:[{name:5,amount:"2",month:99,cost:"z"},"junk"],
  alerts:[{label:"x",threshold:"<img>"},{label:"y",threshold:"3"}],
  calendar:[{date:"2026-02-30",title:"bad"},{date:"2026-12-22",title:"ok",kind:"<x>",confirmed:"yes"}],
  savedScenarios:[{oilShock:"20"}],versions:[{rows:"9",data:[{series_id:"a",period_start:"2026-01-01",value:1}],at:5}],
  currentImport:{data:"nope"},hiddenCards:[1,"k"]});
-A(st.reportItems.length===2&&st.scenario.oilShock===20&&st.scenario.fin===5,"sanitizer scenario/items");
+A(st.reportItems.length===2&&st.scenario.oilShock===20&&st.scenario.fin===100,"sanitizer scenario/items (V81.1 fin bound 100)");
 A(st.alts.length===1&&st.alts[0].month===12&&st.alts[0].cost===null,"sanitizer alts");
 A(st.alerts.length===1&&st.alerts[0].threshold===3,"sanitizer alerts");
 A(st.calendar.length===1&&st.calendar[0].kind==="other"&&st.calendar[0].confirmed===false,"sanitizer calendar");
 A(st.versions.length===1&&st.versions[0].rows===1&&st.currentImport===null,"sanitizer versions/import");
-A(JSON.stringify(EC.sanitizeState(null).scenario)==='{"oilShock":20,"gasShock":40,"fxShock":10,"fin":2,"finMonth":5}',
+A(JSON.stringify(EC.sanitizeState(null).scenario)==='{"oilShock":20,"gasShock":40,"fxShock":10,"fin":2,"finMonth":5,"delayMonths":0}',
  "sanitizer null defaults");
 // 6) csvCell + ICS escaping
 for(const v of ["=1+1","+x","-x","@x","\t=x","\r=x","  =x","|x"])
@@ -1389,7 +1389,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  A(appSrc70.includes("V70_NAV")&&appSrc70.includes("مختبرات V65–V70")
   &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v81")
   &&EC.openApiStatic({snapshot:D.snapshot_id,as_of:D.as_of})
-    .openapi.info.version==="V81",
+    .openapi.info.version==="V81.1",
   "V65-V70 UI wired: nav group, 6 engines, SW cache, OpenAPI current");
  A([EC.compositeIndex,EC.costOfInaction,EC.policyConflict,
     EC.decisionEvaluation,EC.economicMemory].every(f=>f(null).abstained)
@@ -1497,7 +1497,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&src.includes("EC.CHART_HEX")&&!src.includes("var(--chart"),
   "V71.4 svg direction=ltr attribute + explicit hex, no chart CSS vars");
  {const idx714=fs.readFileSync("index.html","utf8"),sw714=fs.readFileSync("sw.js","utf8");
-  ok(idx714.includes("assets/app.js?v=81")&&idx714.includes("assets/style.css?v=81")
+  ok(idx714.includes("assets/app.js?v=81.1")&&idx714.includes("assets/style.css?v=81.1")
    &&sw714.includes("economic-compass-v81"),
    "V71.7 cache-bust ?v=71.7 + SW cache v71.7");}
  // V71.4 geometry regression: every section chart path multi-point,
@@ -1551,10 +1551,10 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&sw715.includes('cache: "reload"')&&sw715.includes('"no-cache"')
    &&sw715.includes("public-updates")&&sw715.includes("navigationPreload"),
    "V71.5 SW per-item reload install, revalidated shell, no-store updates");
-  ok(idx715.includes('name="ec-build" content="81"')
-   &&idx715.includes("manifest.webmanifest?v=81")
-   &&idx715.includes("assets/logo.jpg?v=81")
-   &&man715.includes("icon-192.png?v=81")
+  ok(idx715.includes('name="ec-build" content="81.1"')
+   &&idx715.includes("manifest.webmanifest?v=81.1")
+   &&idx715.includes("assets/logo.jpg?v=81.1")
+   &&man715.includes("icon-192.png?v=81.1")
    &&!src.includes('src="assets/logo.jpg"'),
    "V71.5 every shell asset versioned (manifest/icons/logo/build meta)");
   ok(ng715.includes('location = /sw.js')&&ng715.includes('"no-store"')
@@ -1567,8 +1567,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&!svg716.includes('role=img"')&&svg716.includes('width="680" height="348"'),
   "V71.7 chart viewBox/preserveAspectRatio/intrinsic size, quoted role");
  const app716=fs.readFileSync("assets/app.js","utf8");
- ok(app716.includes('EC.BUILD="81"')&&app716.includes("ec-purged-81")
-  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="81"'),
+ ok(app716.includes('EC.BUILD="81.1"')&&app716.includes("ec-purged-81.1")
+  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="81.1"'),
   "V71.7 build stamp match + stale-shell purge once");}
 
 // V71.7: Canvas screen charts — every section paints coloured multi-point
@@ -1935,4 +1935,57 @@ console.log(`V2 TOTAL ${n} tests passed`);
  const acc=EC.acceptance80(D,{});
  assert(acc.open.includes("update_cycle_tested")&&acc.open.includes("mobile_charts_checked"),"V81 acceptance no hardcoded passes");n++;console.log("✓ V81 acceptance flags not hardcoded");
  console.log(`V81 TOTAL ${n} tests passed`);
+}
+
+// V81.1 mandatory review fixes
+{
+ const dr=EC.decisionRoom80({oilShock:40,gasShock:40,fxShock:10,financing:2,finMonth:1,delayMonths:0});
+ const near=(a,b)=>Math.abs(a-b)<1e-9;
+ ok(near(dr.result.gap,3.044)&&near(dr.result.residual,1.044)
+  &&near(dr.result.peakBefore,7.164)&&near(dr.result.peakAfter,5.164)
+  &&near(dr.result.peakImprovement,2),"V81.1 mandatory case 3.044/1.044/7.164/5.164/2.000");
+ const r=EC.scenarioResult({scenario:dr.scenario});
+ ok(near(r.fx.gap,3.044)&&near(r.fx.residual,1.044)&&near(r.fx.peakAfter,5.164),
+  "V81.1 executive scenario = decision-room scenario, no default fallback");
+ const m=EC.memoFor(dr.whatif,"ar",D);
+ ok(EC.verifyScenarioMemo(m.text,dr.whatif,"ar",D).ok
+  &&m.text.includes("3.044")&&m.text.includes("5.164"),
+  "V81.1 decision-room memo verifies and downloads (gate intact)");
+ ok(!EC.verifyScenarioMemo(m.text,dr.fx,"ar",D).ok,
+  "V81.1 wrong structure refused, not thrown (no gap TypeError)");
+ ok(!EC.verifyScenarioMemo(m.text.replace("5.164","9.999"),dr.whatif,"ar",D).ok,
+  "V81.1 memo tamper still refused");
+ const meta={snapshot:D.snapshot_id,as_of:D.as_of,lang:"ar"};
+ const sheets=EC.executiveSheets81(r,meta),slides=EC.executiveSlides81(r,meta);
+ const xl=new TextDecoder().decode(EC.ooxml("xlsx",[],"T",{sheets}));
+ const ppt=new TextDecoder().decode(EC.ooxml("pptx",[],"T",{slides}));
+ ok(sheets.length===7&&(xl.match(/<sheet name=/g)||[]).length===7
+  &&xl.includes("3.044")&&xl.includes("5.164"),
+  "V81.1 Excel really 7 sheets with mandatory values");
+ ok(slides.length===6&&(ppt.match(/ppt\/slides\/slide\d+\.xml/g)||[]).length>=6
+  &&ppt.includes("5.164"),"V81.1 PowerPoint really 6 slides with peak after");
+ const pq=EC.parseQuestion81("ماذا لو ارتفع النفط 50% وتأخر التمويل 3 أشهر؟");
+ ok(pq.extracted.oilShock===50&&pq.extracted.delayMonths===3
+  &&pq.missing.includes("gasShock")&&pq.needsConfirmation,
+  "V81.1 Arabic question extraction oil 50 delay 3 + missing declared");
+ ok(EC.parseQuestion81("النفط 50% والنفط 20%").conflicts.length===1,
+  "V81.1 conflicting question values detected");
+ // hybrid future-revision leakage: 107 original, 999 revision available 2030
+ const mk=rev=>{const pts=[];let y=2012,mo=1;
+  for(let i=0;i<120;i++){const ay=mo===12?y+1:y,am=mo===12?1:mo+1;
+   pts.push([y+"-"+String(mo).padStart(2,"0")+"-01",100+i*0.5+((i*7)%5),
+    ay+"-"+String(am).padStart(2,"0")+"-01"]);
+   if(mo===12){y++;mo=1}else mo++}
+  pts.find(x=>x[0]==="2018-06-01")[1]=107;
+  if(rev)pts.push(["2018-06-01",999,"2030-03-01"]);return pts};
+ const hyA=EC.hybridLab74(EC.mlBacktestHorizons(mk(false),{minTrain:24,horizons:[1]}));
+ const hyB=EC.hybridLab74(EC.mlBacktestHorizons(mk(true),{minTrain:24,horizons:[1]}));
+ ok(JSON.stringify(hyA.horizons[0].predictions)===JSON.stringify(hyB.horizons[0].predictions)
+  &&JSON.stringify(hyA.horizons[0].weightHistory)===JSON.stringify(hyB.horizons[0].weightHistory),
+  "V81.1 future revision 999@2030 changes no historical hybrid preds/weights");
+ const appSrc=fs.readFileSync("assets/app.js","utf8");
+ ok(appSrc.includes("NAVGROUPS.length=0;\nEC.DOORS78.forEach")
+  &&EC.DOORS78.length===7,
+  "V81.1 seven doors are primary navigation");
+ console.log(`V81.1 TOTAL ${n} tests passed`);
 }

@@ -8,7 +8,8 @@ from economic_compass import (oil_ref, gas_ref, fx_ref, rank_alternatives, ml_ba
     model_cards_73, hybrid_lab_74, adoption_criteria_74,
     update_cycle_75, rollback_update_75, data_ledger_76, additions_ledger_77,
     sections_ledger_77, plain_term_78, executive_report_79, decision_room_80,
-    acceptance_80)
+    acceptance_80, scenario_result_81, executive_sheets_81,
+    executive_slides_81, parse_question_81)
 
 def approx(a, b): return abs(a-b) < 1e-9
 def test_oil(): o=oil_ref(); assert approx(o["delta"],44.25) and approx(o["price"],30) and approx(o["fx"],11.25) and approx(o["inter"],3)
@@ -802,6 +803,41 @@ def test_v81_audit_fixes():
     assert decision_room_80(-60, 40, 10, 2, 2)["abstained"]
     assert decision_room_80(20, 40, 10, 2, 2, delay_months="x")["abstained"]
     assert decision_room_80(20, 40, 10, 200, 2)["abstained"]
+
+
+def test_v811_review_fixes():
+    dr = decision_room_80(40, 40, 10, 2, 1, 0)
+    assert abs(dr["result"]["gap"] - 3.044) < 1e-9
+    assert abs(dr["result"]["residual"] - 1.044) < 1e-9
+    assert abs(dr["result"]["peak_before"] - 7.164) < 1e-9
+    assert abs(dr["result"]["peak_after"] - 5.164) < 1e-9
+    r = scenario_result_81(dr["scenario"])
+    assert abs(r["fx"]["gap"] - 3.044) < 1e-9
+    assert abs(r["fx"]["peak_after"] - 5.164) < 1e-9
+    assert len(executive_sheets_81(r)) == 7
+    assert len(executive_slides_81(r)) == 6
+    pq = parse_question_81("ماذا لو ارتفع النفط 50% وتأخر التمويل 3 أشهر؟")
+    assert pq["extracted"]["oilShock"] == 50
+    assert pq["extracted"]["delayMonths"] == 3
+    assert "gasShock" in pq["missing"] and pq["needs_confirmation"]
+    assert parse_question_81("النفط 50% والنفط 20%")["conflicts"]
+    def mk(rev):
+        pts, y, mo = [], 2012, 1
+        for i in range(120):
+            ay, am = (y + 1, 1) if mo == 12 else (y, mo + 1)
+            pts.append([f"{y}-{mo:02d}-01", 100 + i * 0.5 + ((i * 7) % 5),
+                        f"{ay}-{am:02d}-01"])
+            y, mo = (y + 1, 1) if mo == 12 else (y, mo + 1)
+        for x in pts:
+            if x[0] == "2018-06-01":
+                x[1] = 107
+        if rev:
+            pts.append(["2018-06-01", 999, "2030-03-01"])
+        return pts
+    a = hybrid_lab_74(ml_backtest_horizons(mk(False), min_train=24, horizons=(1,)))
+    b = hybrid_lab_74(ml_backtest_horizons(mk(True), min_train=24, horizons=(1,)))
+    assert a["horizons"][0]["predictions"] == b["horizons"][0]["predictions"]
+    assert a["horizons"][0]["weight_history"] == b["horizons"][0]["weight_history"]
 
 if __name__=="__main__":
     for name,fn in sorted(list(globals().items())):

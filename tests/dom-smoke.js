@@ -281,7 +281,7 @@ function makeWorld(storage, opts) { opts = opts || {};
   w8.go("assistant");
   ok(w8.main().includes("مساعد بمصادر"), "V26 sourced assistant card present");
   w8.go("home");
-  ok(w8.pool().includes("مختبرات بحثية"), "V20-V29 home labs strip present");
+  ok(w8.pool().includes("المؤشرات الاقتصادية")&&w8.pool().includes("إدارة البيانات"), "V81.1 seven doors primary nav present");
   w8.go("trust");
   ok(w8.main().includes("من أين جاءت الأرقام؟"),
     "V19 simplified term: trust heading");
@@ -328,7 +328,7 @@ function makeWorld(storage, opts) { opts = opts || {};
   ok(w8.el("niOut").innerHTML.includes("GDELT") && w8.main().includes("بلا عناوين مختلقة"),
      "V30 news screen sourced GDELT, no invented headlines");
   w8.go("home");
-  ok(w8.pool().includes("مختبرات V30"), "V30-V39 home labs strip present");
+  ok(w8.pool().includes("التوقعات")&&w8.pool().includes("السيناريوهات"), "V81.1 doors forecasts/scenarios present");
   const w11 = makeWorld({ "ec-lang": JSON.stringify("en") });
   await w11.start();
   for (const v of ["news","explain","peers","govmap","few","labor"]) {
@@ -377,7 +377,7 @@ function makeWorld(storage, opts) { opts = opts || {};
   ok(w8.el("biOut").innerHTML.includes("متطابقة"),
      "V49 bilingual parity shown on screen");
   w8.go("home");
-  ok(w8.pool().includes("مختبرات V40"), "V40-V49 home labs strip present");
+  ok(w8.pool().includes("المؤشرات الاقتصادية")&&w8.pool().includes("التقارير"), "V81.1 doors indicators/reports in nav");
   const w14 = makeWorld({ "ec-lang": JSON.stringify("en") });
   await w14.start();
   for (const v of ["debt","builder","exports48","bilingual"]) {
@@ -412,7 +412,7 @@ function makeWorld(storage, opts) { opts = opts || {};
      && w8.main().includes("لا استبدال صامت"),
      "V59 fallback chains with labelled snapshot last resort");
   w8.go("home");
-  ok(w8.pool().includes("مختبرات V50"), "V50-V59 home labs strip present");
+  ok(w8.pool().includes("إدارة البيانات"), "V81.1 door data management in nav");
   for (const v of ["verify50","schedule51","apidocs53","approval56","fallback59"]) {
     w14.go(v);
     ok(w14.main().includes("Zero approved forecasts") && !w14.main().includes("NaN"),
@@ -447,7 +447,7 @@ function makeWorld(storage, opts) { opts = opts || {};
      && w8.el("qaOut").innerHTML.includes("approved_forecasts_zero"),
      "V64 screen declares no pentest/certification, checks shown");
   w8.go("home");
-  ok(w8.pool().includes("مختبرات V60"), "V60-V64 home labs strip present");
+  ok(w8.pool().includes("دعم القرار"), "V81.1 door decision support in nav");
   for (const v of ["load60","disaster61","mobile62","onprem63","quality64"]) {
     w14.go(v);
     ok(w14.main().includes("Zero approved forecasts")
@@ -492,7 +492,7 @@ function makeWorld(storage, opts) { opts = opts || {};
      && w8.main().includes("لا توصية قرار آلية"),
      "V70 screen shows panel checks and no-automated-recommendation label");
   w8.go("home");
-  ok(w8.pool().includes("مختبرات V65"), "V65-V70 home labs strip present");
+  ok(w8.pool().includes("السيناريوهات")&&w8.pool().includes("الرئيسية"), "V81.1 doors scenarios/home in nav");
   for (const v of ["index65", "inaction66", "conflict67", "evaluate68",
       "memory69", "opsroom70"]) {
     w14.go(v);

@@ -675,7 +675,12 @@ def _run_cases(cases):
     for c in cases:
         row = dict(actual=c["actual"], last_known=c["hist"][-1],
                    horizon=c["horizon"], target=c.get("target"),
-                   origin=c.get("origin"), preds={}, statuses={})
+                   origin=c.get("origin"),
+                   origin_moment=c.get("origin_moment"),
+                   actual_available=c.get("actual_available"),
+                   actual_first_available=c.get("actual_first_available"),
+                   actual_vintages=c.get("actual_vintages"),
+                   preds={}, statuses={})
         for name, fn in models.items():
             pred, status, reason = fn(
                 c["hist"], c["horizon"],
@@ -810,7 +815,10 @@ def ml_backtest_avail(points, min_train=40, horizons=None):
         gaps.append(gap)
         cases.append(dict(hist=[x[1] for x in run], actual=actual,
                           horizon=int(gap), target=target,
-                          origin=run[-1][0],
+                          origin=run[-1][0], origin_moment=target,
+                          actual_available=vintages[-1][2],
+                          actual_first_available=vintages[0][2],
+                          actual_vintages=[[v[2], v[1]] for v in vintages],
                           seasonal_period=_seasonal_period(step_months)))
     capped = cases[-1000:]
     out = _run_cases(capped)
@@ -884,6 +892,9 @@ def ml_backtest_horizons(points, min_train=40, horizons=(1, 3, 6, 12),
             cases.append(dict(hist=[x[1] for x in run], actual=tv[-1][1],
                               horizon=H, target=target, origin=origin,
                               origin_moment=origin_moment,
+                              actual_available=tv[-1][2],
+                              actual_first_available=tv[0][2],
+                              actual_vintages=[[v[2], v[1]] for v in tv],
                               seasonal_period=_seasonal_period(step_months)))
         capped = cases[-500:]
         models = _run_cases(capped)
@@ -959,16 +970,35 @@ def adoption_criteria_74():
         blending_adoption="frozen_unless_all_criteria_met")
 
 def _eligible_past(oos, i):
+    """V81.1 منع تسرب المراجعات المستقبلية (مرآة JS): لا تدخل حالة OOS
+    تدريب الهجين/أوزانه/معايرته إلا بعد تاريخ إتاحة نسخة قيمتها الفعلية
+    مقارنة بلحظة معرفة الحالة الحالية."""
     cur = oos[i]
     out = []
     for j in range(i):
         c = oos[j]
-        if cur.get("origin") and c.get("target"):
+        if cur.get("origin_moment") and (c.get("actual_first_available")
+                                         or c.get("actual_available")):
+            if (c.get("actual_first_available")
+                    or c["actual_available"]) <= cur["origin_moment"]:
+                out.append(j)
+        elif cur.get("origin") and c.get("target"):
             if c["target"] <= cur["origin"]:
                 out.append(j)
         elif j < i - max(1, cur.get("horizon") or 1):
             out.append(j)
     return out
+
+def _actual_as_of(c, moment):
+    """القيمة الفعلية كما عُرفت لحظة التدريب (أحدث نسخة متاحة وقتها)."""
+    vintages = (c or {}).get("actual_vintages")
+    if not vintages:
+        return (c or {}).get("actual")
+    v = None
+    for av, val in vintages:
+        if not moment or av <= moment:
+            v = val
+    return v
 
 def _dm_test(diffs, lag):
     n = len(diffs)
@@ -1031,9 +1061,14 @@ def hybrid_lab_74(backtest, min_past=24):
         weight_hist = {"InverseMAE": [], "DynamicInverseMAE2": []}
         stack = None; stack_at = -1
         resid_model = None; resid_at = -1
-        def past_mae(past, m):
-            vals = [abs(oos[j]["preds"][m] - oos[j]["actual"])
-                    for j in past if usable(oos[j], m)]
+        def past_mae(past, m, moment=None):
+            vals = []
+            for j in past:
+                if not usable(oos[j], m):
+                    continue
+                a = _actual_as_of(oos[j], moment)
+                if a is not None:
+                    vals.append(abs(oos[j]["preds"][m] - a))
             return sum(vals) / len(vals) if len(vals) >= 12 else None
         for i, r in enumerate(oos):
             act = [m for m in models if usable(r, m)]
@@ -1047,7 +1082,7 @@ def hybrid_lab_74(backtest, min_past=24):
                 win = past[-window:] if window else past
                 ws = {}
                 for m in act:
-                    mae = past_mae(win, m)
+                    mae = past_mae(win, m, r.get("origin_moment"))
                     if mae is not None:
                         ws[m] = 1 / (mae + 1e-9) ** power
                 tot = sum(ws.values())
@@ -1065,9 +1100,12 @@ def hybrid_lab_74(backtest, min_past=24):
                         c = oos[j]
                         if any(not usable(c, m) for m in feats):
                             continue
+                        a = _actual_as_of(c, r.get("origin_moment"))
+                        if a is None:
+                            continue
                         X.append([c["preds"][m] - c["preds"]["M0_last_value"]
                                   for m in feats])
-                        y.append(c["actual"] - c["preds"]["M0_last_value"])
+                        y.append(a - c["preds"]["M0_last_value"])
                     if len(X) >= 36:
                         mm = len(feats)
                         A = [[0.0]*mm for _ in range(mm)]; b = [0.0]*mm
@@ -1097,10 +1135,13 @@ def hybrid_lab_74(backtest, min_past=24):
                         c = oos[j]
                         if any(not usable(c, m) for m in feats):
                             continue
+                        a = _actual_as_of(c, r.get("origin_moment"))
+                        if a is None:
+                            continue
                         rows.append((
                             [c["preds"][m] - c["preds"]["M0_last_value"]
                              for m in feats],
-                            c["actual"] - c["preds"]["M0_last_value"]))
+                            a - c["preds"]["M0_last_value"]))
                     if len(rows) >= 48:
                         thr = []
                         for f in range(len(feats)):
@@ -1223,7 +1264,10 @@ def hybrid_lab_74(backtest, min_past=24):
                     if len(past) < 36:
                         continue
                     q = _conformal_q(
-                        [abs(oos[j]["actual"] - preds[j]) for j in past],
+                        [abs(a - preds[j]) for j in past
+                         for a in [_actual_as_of(
+                             oos[j], oos[i].get("origin_moment"))]
+                         if a is not None],
                         level)
                     if q is None:
                         continue
@@ -1245,7 +1289,7 @@ def hybrid_lab_74(backtest, min_past=24):
         if best:
             calibration[best["method"]] = conformal_for(P[best["method"]])
         results.append(dict(
-            horizon=hz.get("horizon"), n=len(oos), methods=methods,
+            horizon=hz.get("horizon"), n=len(oos), methods=methods, predictions=P, weight_history=weight_hist,
             stability=stability, regimes=regimes, calibration=calibration,
             best_descriptive=best["method"] if best else None,
             status="insufficient_data" if len(oos) < 36 else "evaluated"))
@@ -3153,7 +3197,7 @@ def openapi_static(ctx=None):
     ctx = ctx or {}
     doc = {"openapi": "3.1.0",
            "info": {"title": "Economic Compass — static data & local engines",
-                    "version": "V81",
+                    "version": "V81.1",
                     "description": "Static demo. Only HTTP resources are "
                     "data files; V20-V71 engines run locally. NO live API "
                     "server, no authentication, no write endpoint. "
@@ -4739,7 +4783,10 @@ def decision_room_80(oil_shock=None, gas_shock=None, fx_shock=None, financing=No
                             "financingAfterHorizon": eff > 6,
                             "billUsdBn": round(w["bill_usd"], 3),
                             "extraUsdBn": round(w["extra_usd"], 3)},
-            "result": f, "fx": w["fx"],
+            "result": f, "fx": w["fx"], "whatif": w,
+            "scenario": {"oilShock": oil_shock, "gasShock": gas_shock,
+                         "fxShock": fx_shock, "fin": financing,
+                         "finMonth": fin_month, "delayMonths": delay},
             "gaps": ["sector_impacts_require_licensed_sector_data_not_in_snapshot",
                      "actual_government_figures_not_available"]}
 def acceptance_80(data, checks=None):
@@ -4766,3 +4813,137 @@ V75_V80 = ["documented_update_cycle_quarantine_diff_approval_rollback",
            "data_264_licence_ledger_no_invented_egyptian_values",
            "sections_additions_honest_ledger", "seven_doors_plain_terms_mobile_first",
            "executive_report_pack_all_formats", "decision_room_and_independent_acceptance"]
+
+
+# V81.1 مرآة JS: سيناريو موحد، تقرير تنفيذي حقيقي 7/6، استخراج سؤال عربي
+def scenario_result_81(scenario=None):
+    sc = scenario if isinstance(scenario, dict) else {}
+    fin_month = max(1, round(sc.get("finMonth", 5)))
+    delay = max(0, round(sc.get("delayMonths", 0) or 0))
+    eff = fin_month + delay
+    w = whatif(sc.get("oilShock", 20), sc.get("gasShock", 40),
+               sc.get("fxShock", 10),
+               sc.get("fin", 2) if eff <= 6 else 0, min(6, eff),
+               sc.get("costRate"))
+    w["s"] = dict(oilShock=sc.get("oilShock", 20),
+                  gasShock=sc.get("gasShock", 40),
+                  fxShock=sc.get("fxShock", 10),
+                  fin=max(0, sc.get("fin", 2) or 0), finMonth=fin_month,
+                  delayMonths=delay, effectiveFinMonth=eff,
+                  financingAfterHorizon=eff > 6)
+    return w
+
+def executive_sheets_81(result, snapshot="", as_of=""):
+    rep = executive_report_79((result or {}).get("fx"), snapshot, as_of)
+    if not rep.get("ok"):
+        return []
+    f, sc = rep["financing"], (result or {}).get("s") or {}
+    def row(k, v, u):
+        return f"{k}\t{'' if v is None else round(v, 3)}\t{u}"
+    head = ["metric\tvalue\tunit"]
+    alt = [["finance_now", f["peak_after"], f["final_gap"]],
+           ["delay_1m", f["delays"][0]["peak_after"], f["delays"][0]["final_gap"]],
+           ["delay_3m", f["delays"][1]["peak_after"], f["delays"][1]["final_gap"]],
+           ["no_action", f["cost_of_inaction_peak"], f["cost_of_inaction_gap"]]]
+    return [
+        {"name": rep["sheets"][0], "lines": head + [
+            row("gap_before_financing", f["gap"], "USD_bn"),
+            row("residual_gap", f["residual"], "USD_bn"),
+            row("peak_before_decision", f["peak_before"], "USD_bn"),
+            row("peak_after_decision", f["peak_after"], "USD_bn"),
+            row("peak_improvement", f["peak_improvement"], "USD_bn"),
+            row("final_gap", f["final_gap"], "USD_bn"),
+            f"snapshot\t{snapshot}\ttext", f"as_of\t{as_of}\ttext",
+            "hypothetical\ttrue\tbool", "approved_forecasts\t0\tcount"]},
+        {"name": rep["sheets"][1], "lines": head + [
+            row("oil_shock", sc.get("oilShock"), "percent"),
+            row("gas_shock", sc.get("gasShock"), "percent"),
+            row("fx_shock", sc.get("fxShock"), "percent"),
+            row("financing", sc.get("fin"), "USD_bn"),
+            row("financing_month", sc.get("finMonth"), "month"),
+            row("delay_months", sc.get("delayMonths", 0), "month")]},
+        {"name": rep["sheets"][2], "lines": head + [
+            row(k, v, u) for k, v, u in rep["rows"]]},
+        {"name": rep["sheets"][3], "lines":
+            ["alternative\tpeak_after_usd_bn\tfinal_gap_usd_bn"] +
+            [f"{a}\t{round(b,3)}\t{round(c,3)}" for a, b, c in alt]},
+        {"name": rep["sheets"][4], "lines": head + [
+            row(f"delay_{d['months']}m_peak_after", d["peak_after"], "USD_bn")
+            for d in f["delays"]] + [
+            row("cost_of_inaction_gap", f["cost_of_inaction_gap"], "USD_bn"),
+            row("intervention_cost", f["intervention_cost"], "USD_bn_or_unknown")]},
+        {"name": rep["sheets"][5], "lines": [
+            "item\tvalue\tunit", f"snapshot\t{snapshot}\ttext",
+            f"as_of\t{as_of}\ttext"]},
+        {"name": rep["sheets"][6], "lines": [
+            "item\tvalue\tunit", "approved_forecasts\t0\tcount",
+            "government_operational_approval\tfalse\tbool",
+            "parity_gate\tverifyScenarioMemo\ttext"]}]
+
+def executive_slides_81(result, snapshot="", as_of=""):
+    rep = executive_report_79((result or {}).get("fx"), snapshot, as_of)
+    if not rep.get("ok"):
+        return []
+    f, sc = rep["financing"], (result or {}).get("s") or {}
+    def F(v):
+        return "—" if v is None else f"{v:,.3f}"
+    return [
+        {"title": rep["slides"][0], "lines": [
+            f"فجوة قبل التمويل: {F(f['gap'])} مليار دولار (افتراضي)",
+            f"ذروة قبل القرار: {F(f['peak_before'])} مليار دولار"]},
+        {"title": rep["slides"][1], "lines": [
+            "صفر توقعات معتمدة — لا اعتماد حكومي/تشغيلي"]},
+        {"title": rep["slides"][2], "lines": [
+            f"نفط {sc.get('oilShock')}% · غاز {sc.get('gasShock')}% · صرف {sc.get('fxShock')}%",
+            f"تمويل {sc.get('fin')} مليار دولار شهر {sc.get('finMonth')} تأخير {sc.get('delayMonths', 0)}"]},
+        {"title": rep["slides"][3], "lines": [
+            f"الفجوة المتبقية: {F(f['residual'])} مليار دولار",
+            f"ذروة بعد القرار: {F(f['peak_after'])} مليار دولار",
+            f"تحسن الذروة: {F(f['peak_improvement'])} مليار دولار"]},
+        {"title": rep["slides"][4], "lines": [
+            f"تأخير شهر: ذروة {F(f['delays'][0]['peak_after'])}",
+            f"عدم التدخل: فجوة {F(f['cost_of_inaction_gap'])}"]},
+        {"title": rep["slides"][5], "lines": [
+            "الاستنتاج مشروط بالافتراضات المؤكدة فقط"]}]
+
+def parse_question_81(question):
+    """استخراج افتراضات من سؤال عربي/إنجليزي للتأكيد قبل الحساب."""
+    import re as _re
+    raw = str(question or "")[:1000]
+    t = raw.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩٫٪", "0123456789.%")).lower()
+    out, conflicts, found = {}, [], {}
+    def grab(key, patterns):
+        vals = []
+        for pat in patterns:
+            for m in _re.finditer(pat, t):
+                v = float(m.group(1))
+                if v not in vals:
+                    vals.append(v)
+        if len(vals) > 1:
+            conflicts.append({"key": key, "values": vals})
+        if vals:
+            out[key] = vals[0]
+            found[key] = vals
+    def pct(words):
+        return [w + r"[^0-9%]{0,24}?(-?\d+(?:\.\d+)?)\s*%" for w in words] + \
+               [r"(-?\d+(?:\.\d+)?)\s*%[^0-9]{0,16}?" + w for w in words]
+    grab("oilShock", pct(["النفط", "oil"]))
+    grab("gasShock", pct(["الغاز", "gas"]))
+    grab("fxShock", pct(["الصرف", "الدولار", "fx", "exchange"]))
+    grab("financing", [r"تمويل[^0-9]{0,20}?(\d+(?:\.\d+)?)\s*(?:مليار|bn|billion)",
+                       r"financing[^0-9]{0,20}?(\d+(?:\.\d+)?)"])
+    grab("finMonth", [r"(?:في الشهر|شهر وصول التمويل|الشهر)\s*(\d{1,2})\b",
+                      r"month\s*(\d{1,2})\b"])
+    grab("delayMonths", [r"(?:تأخر|تأخير|يتأخر|delay(?:ed)?(?: by)?)[^0-9]{0,20}?(\d{1,2})\s*(?:أشهر|شهر|months?)"])
+    if "delayMonths" not in out and ("تأخر" in t or "تأخير" in t):
+        for w, v in {"شهرين": 2, "شهر واحد": 1, "ثلاثة أشهر": 3}.items():
+            if w in t:
+                out["delayMonths"] = v
+                found["delayMonths"] = [v]
+                break
+    required = ["oilShock", "gasShock", "fxShock", "financing",
+                "finMonth", "delayMonths"]
+    missing = [k for k in required if k not in out]
+    return {"question": raw, "extracted": out, "found": found,
+            "conflicts": conflicts, "missing": missing,
+            "needs_confirmation": True, "ok": not conflicts}
