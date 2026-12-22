@@ -281,7 +281,7 @@ def test_v40_v49_labs():
     xl=excel_formulas(rows, ctx)
     z=zipfile.ZipFile(io.BytesIO(xl["bytes"]))
     sheet=z.read("xl/worksheets/sheet1.xml").decode()
-    assert "<f>SUM(B2:B" in sheet and "AVERAGE(B2:B" in sheet
+    assert "<f>COUNT(B2:B" in sheet and "COUNTIF($D$2:$D$" in sheet and "AVERAGE(B2:B" not in sheet
     assert "Csv.Document" in power_query_m(ctx)
     assert excel_formulas([], ctx)["abstained"]
     pb=powerbi_pack(rows, ctx)

@@ -1464,6 +1464,9 @@ def pptx_editable_chart(rows, ctx=None):
     if len(clean) < 2:
         return dict(ok=False, abstained=True, bytes=None,
                     reason="need_at_least_2_numeric_rows_for_chart")
+    if len({r.get("unit") or "" for r in clean}) > 1:
+        return dict(ok=False, abstained=True, bytes=None,
+                    reason="mixed_units_not_charted_as_one_quantity")
     title = str(ctx.get("title") or
                 "بوصلة الاقتصاد — رسم قابل للتحرير / Economic Compass — editable chart")
     cats = [str(r.get("label_ar") or r.get("label_en") or r.get("id") or "")[:60]
@@ -1557,27 +1560,22 @@ def excel_formulas(rows, ctx=None):
     cn = lambda ref, v: f'<c r="{ref}"><v>{v}</v></c>'
     cf = lambda ref, f: f'<c r="{ref}"><f>{_xesc(f)}</f></c>'
     sheet = ('<row r="1">'+cs("A1", "label / المؤشر")+cs("B1", "value / القيمة")
-             +cs("C1", "share_of_total / الحصة")+cs("D1", "unit / الوحدة")
+             +cs("C1", "rows_with_same_unit / صفوف بنفس الوحدة")+cs("D1", "unit / الوحدة")
              +cs("E1", "period / الفترة")+cs("F1", "source / المصدر")+"</row>")
     for i, r in enumerate(clean):
         k = i+2
         sheet += (f'<row r="{k}">'
                   + cs(f"A{k}", r.get("label_ar") or r.get("label_en") or r.get("id") or "")
                   + cn(f"B{k}", r["value"])
-                  + cf(f"C{k}", f"IF($B${last+1}=0,NA(),B{k}/$B${last+1})")
+                  + cf(f"C{k}", f"COUNTIF($D$2:$D${last},D{k})")
                   + cs(f"D{k}", r.get("unit") or "")
                   + cs(f"E{k}", r.get("period_start") or "")
                   + cs(f"F{k}", r.get("source") or "") + "</row>")
     sr = last+1
-    sheet += (f'<row r="{sr}">'+cs(f"A{sr}", "TOTAL / الإجمالي (live formula)")
-              + cf(f"B{sr}", f"SUM(B2:B{last})")
-              + cf(f"C{sr}", f"SUM(C2:C{last})") + "</row>"
-              + f'<row r="{sr+1}">'+cs(f"A{sr+1}", "AVERAGE / المتوسط")
-              + cf(f"B{sr+1}", f"AVERAGE(B2:B{last})") + "</row>"
-              + f'<row r="{sr+2}">'+cs(f"A{sr+2}", "MAX / الأعلى")
-              + cf(f"B{sr+2}", f"MAX(B2:B{last})") + "</row>"
-              + f'<row r="{sr+3}">'+cs(f"A{sr+3}", "MIN / الأدنى")
-              + cf(f"B{sr+3}", f"MIN(B2:B{last})") + "</row>")
+    sheet += (f'<row r="{sr}">'+cs(f"A{sr}", "ROW COUNT / عدد الصفوف (no cross-unit total)")
+              + cf(f"B{sr}", f"COUNT(B2:B{last})") + "</row>"
+              + f'<row r="{sr+1}">'+cs(f"A{sr+1}", "DISTINCT UNITS / وحدات مميزة")
+              + cf(f"B{sr+1}", f"SUMPRODUCT(1/COUNTIF(D2:D{last},D2:D{last}))") + "</row>")
     pq = power_query_m(ctx)
     pq_sheet = "".join(f'<row r="{i+1}">'+cs(f"A{i+1}", l)+"</row>"
                        for i, l in enumerate(pq.split("\n")))
@@ -1601,7 +1599,7 @@ def excel_formulas(rows, ctx=None):
         ("xl/worksheets/sheet2.xml", ws(pq_sheet)),
         ("xl/worksheets/sheet3.xml", ws(ins_sheet))])
     return dict(ok=True, abstained=False, bytes=data, rows=n, live_formulas=True,
-                formulas=["SUM", "AVERAGE", "MAX", "MIN", "share IF/SUM"],
+                formulas=["COUNT", "COUNTIF same-unit", "SUMPRODUCT distinct units"],
                 power_query_m=pq, instructions="\n".join(instr),
                 gaps=["not_opened_in_real_excel_in_this_environment_structure_tested_only"])
 
@@ -1624,9 +1622,10 @@ def powerbi_pack(rows, ctx=None):
                r.get("source") or "", r.get("licence") or "",
                ctx.get("snapshot") or "", 0)) for r in clean) + "\n")
     dax = "\n".join(["// بوصلة الاقتصاد — مقاييس DAX / Economic Compass — DAX measures",
-                     "Total Value = SUM ( EconomicCompass[value] )",
-                     "Average Value = AVERAGE ( EconomicCompass[value] )",
+                     "// Rename the imported table to EconomicCompass first",
+                     "// No total/average across unlike units",
                      "Row Count = COUNTROWS ( EconomicCompass )",
+                     "Distinct Units = DISTINCTCOUNT ( EconomicCompass[unit] )",
                      "Approved Forecasts = 0"])
     theme = json.dumps(dict(name="Economic Compass",
                             dataColors=["#154586", "#087E83", "#C99A39",
@@ -1637,8 +1636,8 @@ def powerbi_pack(rows, ctx=None):
         "Power BI — تعليمات الاستيراد / Import instructions",
         "1) نزّل ملف economic-compass-powerbi.csv.",
         "   Download economic-compass-powerbi.csv.",
-        "2) في Power BI Desktop: الحصول على البيانات > نص/CSV واختر الملف.",
-        "   In Power BI Desktop: Get Data > Text/CSV and pick the file.",
+        "2) في Power BI Desktop: الحصول على البيانات > نص/CSV واختر الملف، ثم أعد تسمية الجدول إلى EconomicCompass.",
+        "   In Power BI Desktop: Get Data > Text/CSV, pick the file, then rename the table to EconomicCompass.",
         "3) أو الصق كود M (.pq) في استعلام فارغ وعدّل المسار.",
         "   Or paste the M code (.pq) into a blank query and set the path.",
         "4) أضف مقاييس DAX وطبّق سمة JSON من عرض > السمات.",

@@ -547,5 +547,11 @@ function makeWorld(storage, opts) { opts = opts || {};
   ok(w21.main().includes("سجل الفجوات المثبتة") && w21.main().includes("G71-10") &&
      w21.main().includes("3/10") && !w21.main().includes("NaN"),
     "V71 gap ledger screen renders 3/10 closed, no NaN");
+  const w22 = makeWorld({}); await w22.start();
+  ok(w22.main().includes("data-persona=") && w22.main().includes('id="presentBtn"'),
+    "V71.1 home personas + presentation buttons present");
+  w22.go("gaps71");
+  ok(!w22.main().includes("دي نقطة البداية") && w22.main().includes("سجل الفجوات المثبتة"),
+    "V71.1 gaps71 guide text is its own, not Home");
   console.log("\nDOM SMOKE TOTAL " + n + " passed");
 })().catch(e => { console.error("DOM SMOKE FAILED:", e.message); process.exit(1); });

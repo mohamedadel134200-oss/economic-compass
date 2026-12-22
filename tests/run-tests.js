@@ -208,7 +208,7 @@ A(EC.aggregateSources(D.sources).length<D.sources.length
  &&EC.aggregateSources(D.sources).reduce((a,x)=>a+x.series_count,0)===33,"sources aggregated, sum 33");
 const cmpR=EC.commonRebase([["2020-01-01",50],["2020-02-01",55]],[["2020-01-01",20],["2020-02-01",30]]);
 A(EC.compareCSV({label_ar:"أ"},{label_ar:"ب"},cmpR).includes("2020-02-01,110,150"),"compare CSV index values");
-A(EC.fmt("")==="غير معرّف"&&EC.fmt(null)==="غير معرّف","fmt blank/null undefined not zero");
+A(EC.fmt("")==="—"&&EC.fmt(null)==="—"&&EC.fmt(Infinity)==="—","fmt blank/null/infinity dash not undefined word");
 A(appSrc.includes("data-hk=\"tool-${a.id}\"")&&appSrc.includes("data-nohide"),
  "stable card keys tools + dynamic no-hide");
 console.log(`FINAL-FIX TOTAL ${n} tests passed`);
@@ -850,20 +850,21 @@ console.log(`V2 TOTAL ${n} tests passed`);
      .html.includes("<script>x"),
    "V44 empty abstains, labels escaped in embedded data");
  // V45 pptx editable chart: native chart part + embedded workbook
- const pp=EC.pptxEditableChart(rows49.slice(0,8),ctx49);
+ const _byU={};rows49.forEach(r=>{(_byU[r.unit]=_byU[r.unit]||[]).push(r)});const pp=EC.pptxEditableChart((Object.values(_byU).sort((a,b)=>b.length-a.length)[0]||[]).slice(0,8),ctx49);
  const ppTxt=Buffer.from(pp.bytes).toString("latin1");
  A(pp.ok&&pp.editableChart&&ppTxt.includes("ppt/charts/chart1.xml")
    &&ppTxt.includes("Microsoft_Excel_Worksheet1.xlsx")
    &&ppTxt.includes("c:barChart")&&ppTxt.includes("numCache"),
    "V45 PPTX native editable chart with embedded workbook");
+ A(EC.pptxEditableChart([{label_ar:"a",value:1,unit:"x"},{label_ar:"b",value:2,unit:"y"}],ctx49).abstained,"V71.1 PPTX mixed units abstains");
  A(EC.pptxEditableChart(rows49.slice(0,1),ctx49).abstained,
    "V45 fewer than 2 rows abstains");
  // V46 excel formulas + PowerQuery
  const xl=EC.excelFormulas(rows49,ctx49);
  const xlTxt=Buffer.from(xl.bytes).toString("latin1");
- A(xl.ok&&xl.liveFormulas&&xlTxt.includes("<f>SUM(B2:B")
-   &&xlTxt.includes("AVERAGE(B2:B")&&xlTxt.includes("PowerQuery_M"),
-   "V46 XLSX live SUM/AVERAGE formulas plus PowerQuery sheet");
+ A(xl.ok&&xl.liveFormulas&&xlTxt.includes("<f>COUNT(B2:B")
+   &&xlTxt.includes("COUNTIF($D$2:$D$")&&!xlTxt.includes("AVERAGE(B2:B")&&xlTxt.includes("PowerQuery_M"),
+   "V46 XLSX live count formulas, no cross-unit SUM/AVERAGE, plus PowerQuery sheet");
  A(xl.powerQueryM.includes("Csv.Document")&&xl.instructions.includes("Power Query")
    &&EC.excelFormulas([],ctx49).abstained,
    "V46 PowerQuery M code and instructions, empty abstains");
@@ -872,7 +873,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  A(pb.ok&&Object.keys(pb.files).length===5&&pb.liveConnector===false
    &&pb.pbix===false&&pb.instructions.includes("ليس ملف PBIX"),
    "V47 PowerBI import pack, no live connector or PBIX claimed");
- A(pb.files["economic-compass-measures.dax"].includes("SUM")
+ A(pb.files["economic-compass-measures.dax"].includes("COUNTROWS")&&!pb.files["economic-compass-measures.dax"].includes("Total Value")
    &&JSON.parse(pb.files["economic-compass-theme.json"]).name==="Economic Compass"
    &&EC.powerBIPack([],ctx49).abstained,
    "V47 DAX measures and theme JSON valid, empty abstains");
@@ -1229,7 +1230,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  A(appSrc64.includes("V64_NAV")&&appSrc64.includes("مختبرات V60–V64")
   &&EC.V60_V64.length===5
   &&!sw64.includes('addEventListener("push"')
-  &&sw64.includes("economic-compass-v71"),
+  &&sw64.includes("economic-compass-v71.2"),
   "V60-V64 UI wired: nav group, 5 engines, SW without push");
  console.log(`V60-V64 TOTAL ${n} tests passed`);
 }
@@ -1384,10 +1385,10 @@ console.log(`V2 TOTAL ${n} tests passed`);
  const appSrc70=require("fs").readFileSync("assets/app.js","utf8");
  const sw70=require("fs").readFileSync("sw.js","utf8");
  A(appSrc70.includes("V70_NAV")&&appSrc70.includes("مختبرات V65–V70")
-  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v71")
+  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v71.2")
   &&EC.openApiStatic({snapshot:D.snapshot_id,as_of:D.as_of})
-    .openapi.info.version==="V70",
-  "V65-V70 UI wired: nav group, 6 engines, SW cache v71, OpenAPI V70");
+    .openapi.info.version==="V71.1",
+  "V65-V70 UI wired: nav group, 6 engines, SW cache, OpenAPI current");
  A([EC.compositeIndex,EC.costOfInaction,EC.policyConflict,
     EC.decisionEvaluation,EC.economicMemory].every(f=>f(null).abstained)
   &&EC.operationsRoom(null).counts.fail>=5
@@ -1452,3 +1453,42 @@ console.log(`V2 TOTAL ${n} tests passed`);
   gl.every(x=>x.ar&&x.en&&x.next_ar&&x.next_en),"V71 gap ledger 10 items, 3 closed, bilingual next steps");
  ok(src.includes("xl/workbook.xml")&&src.includes("xlsx sheet cap 50"),"V71 XLSX workbook order + sheet cap");
  console.log(`V71 TOTAL ${n} tests passed`);}
+// V71.1 comprehensive manual-trial regressions (73 screens, 4 batches)
+{const src=fs.readFileSync("assets/app.js","utf8");
+ ok(EC.fmt(null)==="—"&&EC.fmt(Infinity)==="—","V71.1 fmt dash never undefined word");
+ ok(src.includes('typeof a.amount!=="number"'),"V71.1 decision null amount guarded");
+ ok(src.includes('(a.name_ar+" "+(a.name_en||"")'),"V71.1 tools/global search English");
+ ok(src.includes('"reports","tools","method","gaps71"')&&src.includes("gaps71:["),"V71.1 gaps71 in nav + intro");
+ ok(src.includes('data-persona="${p[0]}"')&&src.includes('id="presentBtn"'),"V71.1 personas + presentation restored");
+ ok(src.includes("_hist=_asOf?s.history.filter"),"V71.1 nowcast chart/source as-of filtered");
+ ok(src.includes("lastLab.policy=null"),"V71.1 stale lab download cleared on invalid");
+ ok(EC.pptxEditableChart([{label_ar:"a",value:1,unit:"x"},{label_ar:"b",value:2,unit:"y"}],{}).abstained,
+  "V71.1 PPTX mixed units abstains (engine)");
+ const xl2=EC.excelFormulas([{label_ar:"a",value:1,unit:"x"},{label_ar:"b",value:2,unit:"y"}],{});
+ ok(xl2.ok&&!xl2.formulas.some(f=>/SUM|AVERAGE/.test(f)&&!/SUMPRODUCT/.test(f)),"V71.1 Excel no cross-unit aggregates");
+ const pb2=EC.powerBIPack([{label_ar:"a",value:1,unit:"x"}],{});
+ ok(!pb2.files["economic-compass-measures.dax"].includes("Total Value"),"V71.1 DAX no cross-unit total");
+ ok(src.includes("esc(label(h.action))"),"V71.1 approval history XSS escaped");
+ ok(src.includes("plan.planMarkdown)download"),"V71.1 DR plan downloads despite failed checks");
+ ok(src.includes("r.incomplete.map(polLabel)"),"V71.1 conflict incomplete policies shown");
+ const fp1=EC.reportFingerprint({snapshot:"s",as_of:"2026-01-01",fx:{gap:1,fin:1,residual:0,peak:2,peakMonth:3},items:["a;b"]});
+ const fp2=EC.reportFingerprint({snapshot:"s",as_of:"2026-01-01",fx:{gap:1,fin:1,residual:0,peak:2,peakMonth:3},items:["a","b"]});
+ ok(fp1.hash!==fp2.hash,"V71.1 fingerprint items unambiguous");
+ ok(EC.approvalOp({status:"approved_local",history:[]},{type:"verify"}).ok===false,
+  "V71.1 approval status must match history");
+ const md=EC.buildReport("md",EC.fxRef(2,5),{snapshot:D.snapshot_id,as_of:D.as_of,lang:"ar",
+  memo:EC.memoFor(EC.scenarioResult({scenario:{oilShock:20,gasShock:40,fxShock:10,fin:2,finMonth:5}}),"ar",D,[]).text,items:[]});
+ ok(EC.verifyScenarioMemo(md.replace(/\\([\\`*_{}[\]()#+!|<>])/g,"$1"),
+  EC.scenarioResult({scenario:{oilShock:20,gasShock:40,fxShock:10,fin:2,finMonth:5}}),"ar",D).ok,
+  "V71.1 MD report parity gate passes after unescape");
+ console.log(`V71.1 TOTAL ${n} tests passed`);}
+// V71.2 visible animated charts + tidy buttons
+{const src=fs.readFileSync("assets/app.js","utf8"),css=fs.readFileSync("assets/style.css","utf8");
+ ok(css.includes("@keyframes ec-draw")&&css.includes("stroke-dasharray:none;opacity:.65"),
+  "V71.2 gridlines solid visible, line draw animation");
+ ok(src.includes("class=chart-line pathLength=1")&&src.includes("class=chart-bar")&&src.includes("class=chart-col"),
+  "V71.2 chart lines/bars/columns animated classes");
+ ok(css.includes("prefers-reduced-motion")&&css.includes("@media print"),
+  "V71.2 reduced-motion and print final state");
+ ok(!src.includes(".slice(0,4))}</text>"),"V71.2 bar category labels not 4-char truncated");
+ console.log(`V71.2 TOTAL ${n} tests passed`);}

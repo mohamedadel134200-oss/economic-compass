@@ -2,7 +2,7 @@
 /* بوصلة الاقتصاد — نسخة GitHub تفاعلية ثابتة. بيانات مرخصة/افتراضية موسومة فقط.
    صفر توقعات معتمدة. لا اعتماد تشغيلي/حكومي. */
 const EC={};
-EC.lang="ar";EC.fmt=(v,d=3)=>v==null||v===""||typeof v==="boolean"||!Number.isFinite(Number(v))?(EC.lang==="en"?"undefined":"غير معرّف"):Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+EC.lang="ar";EC.fmt=(v,d=3)=>v==null||v===""||typeof v==="boolean"||!Number.isFinite(Number(v))?"—":Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
 EC.energyBill=(q,p,fx)=>q*p*fx;
 EC.decompose=(q0,p0,fx0,q1,p1,fx1)=>{for(const v of[q0,p0,fx0,q1,p1,fx1])if(typeof v!=="number"||!isFinite(v)||v<0)throw new RangeError("decompose: finite >= 0 inputs");const base=q0*p0*fx0,scen=q1*p1*fx1;
  const price=q0*(p1-p0)*fx0,fx=q0*p0*(fx1-fx0),qty=(q1-q0)*p0*fx0;
@@ -690,9 +690,9 @@ EC.chartSVG=(ch,lang)=>{const L=(a,e)=>lang==="ar"?a:e,esc=EC.esc;
     const d=xy.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
     const lab=L(s.label_ar,s.label_en),last=s.pts[s.pts.length-1];
     return `<rect class=panelbox x=${pad.l-58} y=${y0-4} width=${W-pad.l+58-pad.r} height=${ph-6} rx=8/>`+
-     `<path d="${d}" fill=none style="stroke:var(--chart${si%8+1})" stroke-width=3.4 stroke-linejoin=round stroke-linecap=round/>`+
-     `<circle cx=${xy[xy.length-1][0].toFixed(1)} cy=${xy[xy.length-1][1].toFixed(1)} r=4.5 style="fill:var(--chart${si%8+1})"/>`+
-     `<text class=panel-title x=${pad.l-50} y=${y0+13}>${esc(lab.length>52?lab.slice(0,52)+"…":lab)} (${esc(s.unit)})</text>`+
+     `<path class=chart-line pathLength=1 d="${d}" fill=none style="stroke:var(--chart${si%8+1})" stroke-width=3.8 stroke-linejoin=round stroke-linecap=round/>`+
+     `<circle class=chart-dot cx=${xy[xy.length-1][0].toFixed(1)} cy=${xy[xy.length-1][1].toFixed(1)} r=5.5 style="fill:var(--chart${si%8+1})"/>`+
+     `<text class=panel-title x=${pad.l-50} y=${y0+13}>${esc(lab.length>34?lab.slice(0,34)+"…":lab)} (${esc(s.unit)})</text>`+
      `<text class=tick x=${pad.l-50} y=${y1+17}>${L("الأدنى","Min")} ${tick(mn)} | ${L("الأعلى","Max")} ${tick(mx)} | ${esc(short(s.pts[0][0]))} – ${esc(short(last[0]))}</text>`+
      `<text class=val-label x=${W-pad.r-4} y=${y0+13} text-anchor=end>${L("آخر قيمة","Last")} ${tick(last[1])}</text>`;}).join("");
    return frame(inner,null,null,"","",L("كل لوحة بمقياسها ووحدتها","Each panel has its own scale and unit"));}
@@ -702,14 +702,15 @@ EC.chartSVG=(ch,lang)=>{const L=(a,e)=>lang==="ar"?a:e,esc=EC.esc;
   const rg=(mx-mn)||1,Y=v=>H-pad.b-((v-mn)/rg)*(H-pad.t-pad.b),X=dateX(ch.series);
   const ends=ch.series.map((s,si)=>({si,y:Y(s.pts[s.pts.length-1][1]),v:s.pts[s.pts.length-1][1]}))
    .sort((a,b)=>a.y-b.y);
-  for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<17)ends[i].y=ends[i-1].y+17;
+  for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<19)ends[i].y=ends[i-1].y+19;
+  for(let i=ends.length-1;i>=0;i--){const cap=H-pad.b-6-(ends.length-1-i)*19;if(ends[i].y>cap)ends[i].y=cap;if(ends[i].y<pad.t+14)ends[i].y=pad.t+14+i*19;}
   const inner=(mn<0&&mx>0?`<line class=zeroline x1=${pad.l} y1=${Y(0)} x2=${W-pad.r} y2=${Y(0)}/>`+
     `<text class=tick x=${W-pad.r-4} y=${Y(0)-5} text-anchor=end>0</text>`:"")+
    ch.series.map((s,si)=>{const pts=_down(s.pts);
     const xy=pts.map(p=>[X(p[0]),Y(p[1])]);
     const d=xy.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
-    return `<path d="${d}" fill=none style="stroke:var(--chart${si%8+1})" stroke-width=3.4 stroke-linejoin=round stroke-linecap=round/>`+
-     `<circle cx=${xy[xy.length-1][0].toFixed(1)} cy=${xy[xy.length-1][1].toFixed(1)} r=4.5 style="fill:var(--chart${si%8+1})"/>`;}).join("")+
+    return `<path class=chart-line pathLength=1 d="${d}" fill=none style="stroke:var(--chart${si%8+1})" stroke-width=3.8 stroke-linejoin=round stroke-linecap=round/>`+
+     `<circle class=chart-dot cx=${xy[xy.length-1][0].toFixed(1)} cy=${xy[xy.length-1][1].toFixed(1)} r=5.5 style="fill:var(--chart${si%8+1})"/>`;}).join("")+
    ends.map(e=>`<text class=val-label x=${W-pad.r-8} y=${Math.min(H-pad.b-4,Math.max(pad.t+12,e.y-7)).toFixed(1)} text-anchor=end>${tick(e.v)}</text>`).join("");
   const dates=ch.series.flatMap(s=>s.pts.map(p=>p[0])).sort();
   return frame(inner,mn,mx,dates[0],dates[dates.length-1]);}
@@ -723,7 +724,7 @@ EC.chartSVG=(ch,lang)=>{const L=(a,e)=>lang==="ar"?a:e,esc=EC.esc;
    const d=top.map((p,i)=>(i?"L":"M")+X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1)).join(" ")+
     bot.map(p=>"L"+X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1)).join(" ")+" Z";
    lower=upper;
-   return `<path d="${d}" fill-opacity=.82 style="fill:var(--chart${si%8+1});stroke:var(--chart${si%8+1})" stroke-width=2/>`;}).join("")+
+   return `<path class=chart-area d="${d}" fill-opacity=.82 style="fill:var(--chart${si%8+1});stroke:var(--chart${si%8+1})" stroke-width=2/>`;}).join("")+
    `<text class=val-label x=${W-pad.r-8} y=${(Y(totals[n-1])-8).toFixed(1)} text-anchor=end>${L("الإجمالي الأخير","Latest total")} ${tick(totals[n-1])}</text>`;
   return frame(inner,0,mx,dates0[0],dates0[dates0.length-1]);}
  if(ch.kind==="bars"){const items=ch.items,mx=Math.max(...items.map(i=>i.value),1);
@@ -732,9 +733,9 @@ EC.chartSVG=(ch,lang)=>{const L=(a,e)=>lang==="ar"?a:e,esc=EC.esc;
    return `<line class=gridline x1=${x.toFixed(1)} y1=${pad.t} x2=${x.toFixed(1)} y2=${H-pad.b}/>`+
     `<text class=tick x=${x.toFixed(1)} y=${H-32} text-anchor=middle>${tick(f*mx)}</text>`}).join("");
   const inner=grid+items.map((it,i)=>{const y=pad.t+i*bh,w=xw*(it.value/mx);
-   return `<text class=cat-label x=${pad.l-8} y=${y+bh/2+4} text-anchor=end>${esc(L(it.label_ar,it.label_en).slice(0,4))}</text>`+
-    `<rect x=${pad.l} y=${y+3} width=${Math.max(0,w)} height=${Math.max(5,bh-7)} rx=3 style="fill:${EC.chartVar(it.color)}"/>`+
-    `<text class=val-label x=${pad.l+Math.max(0,w)+7} y=${y+bh/2+4}>${EC.fmt(it.value,0)}</text>`;}).join("");
+   return `<text class=cat-label x=${pad.l} y=${y+12}>${esc(L(it.label_ar,it.label_en).slice(0,34))}</text>`+
+    `<rect class=chart-bar x=${pad.l} y=${y+16} width=${Math.max(0,w)} height=${Math.max(5,bh-20)} rx=3 style="fill:${EC.chartVar(it.color)}"/>`+
+    `<text class=val-label x=${pad.l+Math.max(0,w)+7} y=${y+16+Math.max(5,bh-20)/2+4}>${EC.fmt(it.value,0)}</text>`;}).join("");
   return frame(inner,null,null,"","",L("عدد السلاسل المرخصة لكل قسم","Licensed series per section"));}
  if(ch.kind==="grouped"){const vals=ch.groups.flatMap(g=>g.values.map(v=>v.value)).filter(v=>v!=null);
   const mx=Math.max(...vals,1),Y=v=>H-pad.b-(v/mx)*(H-pad.t-pad.b);
@@ -744,7 +745,7 @@ EC.chartSVG=(ch,lang)=>{const L=(a,e)=>lang==="ar"?a:e,esc=EC.esc;
     g.values.map((v,vi)=>{const x=pad.l+gi*gw+17+vi*bw;
     if(v.value==null)return `<text class=tick x=${x+bw/2} y=${H-pad.b-8} text-anchor=middle>${L("لم يُشغّل","not run")}</text>`+
      `<text class=cat-label x=${x+bw/2} y=${H-pad.b+17} text-anchor=middle>${esc(L(v.label_ar||v.label,v.label_en||v.label))}</text>`;
-    return `<rect x=${x} y=${Y(v.value)} width=${bw-5} height=${H-pad.b-Y(v.value)} rx=3 style="fill:${EC.chartVar(v.color)}"/>`+
+    return `<rect class=chart-col x=${x} y=${Y(v.value)} width=${bw-5} height=${H-pad.b-Y(v.value)} rx=3 style="fill:${EC.chartVar(v.color)}"/>`+
      `<text class=val-label x=${x+(bw-5)/2} y=${Y(v.value)-6} text-anchor=middle>${EC.fmt(v.value,v.value<20?2:0)}</text>`+
      `<text class=cat-label x=${x+(bw-5)/2} y=${H-pad.b+17} text-anchor=middle>${esc(L(v.label_ar||v.label,v.label_en||v.label))}</text>`;}).join("")+
     `<text class=group-label x=${pad.l+gi*gw+gw/2} y=${H-32} text-anchor=middle>${esc(L(g.label_ar,g.label_en))}</text>`;}).join("");
@@ -758,9 +759,9 @@ EC.chartSVG=(ch,lang)=>{const L=(a,e)=>lang==="ar"?a:e,esc=EC.esc;
   const inner=steps.map((s,i)=>{const x=pad.l+i*bw+20,w=bw-40;
    const col=s.kind==="delta"?"var(--pos)":s.kind==="total"?"var(--chart3)":"var(--chart1)";
    const conn=i<steps.length-1?`<line class=connector x1=${x+w} y1=${Y(s.to)} x2=${pad.l+(i+1)*bw+20} y2=${Y(s.to)}/>`:"";
-   return conn+`<rect x=${x} y=${Y(Math.max(s.from,s.to))} width=${w} height=${Math.max(3,Math.abs(Y(s.from)-Y(s.to)))} rx=4 style="fill:${col}"/>`+
+   return conn+`<rect class=chart-col x=${x} y=${Y(Math.max(s.from,s.to))} width=${w} height=${Math.max(3,Math.abs(Y(s.from)-Y(s.to)))} rx=4 style="fill:${col}"/>`+
     `<text class=val-label big x=${x+w/2} y=${Y(Math.max(s.from,s.to))-8} text-anchor=middle>${EC.fmt(s.kind==="delta"?s.value:s.to)}</text>`+
-    `<text class=cat-label x=${x+w/2} y=${H-pad.b+19} text-anchor=middle>${esc(L(s.label_ar,s.label_en))}</text>`;}).join("");
+    `<text class=cat-label x=${x+w/2} y=${H-pad.b+19} text-anchor=middle>${esc(L(s.label_ar,s.label_en).slice(0,16))}</text>`;}).join("");
   return frame(inner,0,mx,"","",L("خطوات السيناريو الافتراضي","Hypothetical scenario steps"));}
  return "";};
 EC.chartTableRows=ch=>{if(ch.series.length)return ch.series.map(s=>{
@@ -824,9 +825,9 @@ function lineChart(pts,w=760,h=270){if(pts.length<2)return`<p class=muted>${T("�
  const mid=pts[Math.floor(pts.length/2)][0];
  return `<svg class=chart viewBox="0 0 ${w} ${h}" role=img aria-label="${T("رسم خطي","Line chart")}">${grid}
  <line class=axisline x1=64 y1=30 x2=64 y2=${h-48}/><line class=axisline x1=64 y1=${h-48} x2=${w-28} y2=${h-48}/>
- <path d="${area}" style="fill:var(--chart1)" opacity=.12/><path d="${d}" fill=none style="stroke:var(--chart1)" stroke-width=3.4 stroke-linejoin=round stroke-linecap=round/>
- <circle cx=${xy[0][0].toFixed(1)} cy=${xy[0][1].toFixed(1)} r=4 style="fill:var(--chart2)"/>
- <circle cx=${xy[xy.length-1][0].toFixed(1)} cy=${xy[xy.length-1][1].toFixed(1)} r=5 style="fill:var(--chart1)"/>
+ <path class=chart-area d="${area}" style="fill:var(--chart1)" opacity=.16/><path class=chart-line pathLength=1 d="${d}" fill=none style="stroke:var(--chart1)" stroke-width=3.8 stroke-linejoin=round stroke-linecap=round/>
+ <circle class=chart-dot cx=${xy[0][0].toFixed(1)} cy=${xy[0][1].toFixed(1)} r=4 style="fill:var(--chart2)"/>
+ <circle class=chart-dot cx=${xy[xy.length-1][0].toFixed(1)} cy=${xy[xy.length-1][1].toFixed(1)} r=6 style="fill:var(--chart1)"/>
  <text class=val-label x=${xy[xy.length-1][0]-6} y=${Math.max(18,xy[xy.length-1][1]-10)} text-anchor=end>${T("آخر قيمة","Last")} ${EC.fmt(pts[pts.length-1][1],2)}</text>
  <text class=tick x=64 y=${h-28}>${esc(String(pts[0][0]).slice(0,7))}</text>
  <text class=tick x=${w/2} y=${h-28} text-anchor=middle>${esc(String(mid).slice(0,7))}</text>
@@ -937,12 +938,12 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
   fontScale=1;lang="ar";document.body.classList.remove("dark");shell();render()}};
  const gs=$("#globalSearch");gs.oninput=()=>{const q=gs.value.trim().toLowerCase();const box=$("#searchRes");
   if(!q){box.hidden=true;gs.setAttribute("aria-expanded","false");return}
-  const hits=[...NAV.filter(n=>!hiddenNav().includes(n[0])&&(n[1]+n[2]).toLowerCase().includes(q)).map(n=>[T(n[1],n[2]),n[0]]),
+  const hits=[...NAV.filter(n=>!hiddenNav().includes(n[0])&&(n[1]+" "+n[2]).toLowerCase().includes(q)).map(n=>[T(n[1],n[2]),n[0]]),
    ...(hiddenNav().includes("explorer")?[]:Object.values(D.series)
      .filter(x=>(x.label_ar+" "+(x.label_en||"")+" "+x.series_id).toLowerCase().includes(q))
      .slice(0,6).map(x=>[sLabel(x),"explorer"])),
    ...(hiddenNav().includes("tools")?[]:D.additions
-     .filter(a=>a.name_ar.toLowerCase().includes(q)).slice(0,6)
+     .filter(a=>(a.name_ar+" "+(a.name_en||"")).toLowerCase().includes(q)).slice(0,6)
      .map(a=>[`A${a.id} ${lang==="en"?(a.name_en||a.name_ar):a.name_ar}`,"tools"]))];
   box.hidden=false;gs.setAttribute("aria-expanded","true");
   box.innerHTML=hits.length?hits.map(h=>`<button data-go="${esc(h[1])}">${esc(h[0])}</button>`).join("")
@@ -1122,9 +1123,9 @@ VIEWS.energy=()=>{const o=EC.oilRef(),g=EC.gasRef();
  return `<h2>${T("الطاقة","Energy")} ${hyp()}</h2>${summary3(T("تفكيك مغلق لأثر السعر والصرف","Closed price/FX decomposition"),
  T("نفط +44.25 وغاز +5.67 مليار جنيه في المثال المرجعي","Oil +44.25, gas +5.67 EGP bn reference"),T("كميات وأسعار افتراضية لا فاتورة فعلية","Hypothetical, not actual bill"))}
  <div class=grid><div class=card><h3>${T("نفط مرجعي","Oil reference")}</h3>${bars([[T("سعر","Price"),o.price],[T("صرف","FX"),o.fx],[T("كمية","Qty"),o.qty],[T("تفاعل","Interaction"),o.inter],[T("إجمالي","Total"),o.delta]])}
- <p class=muted>5M bbl/شهر × 6 أشهر × (75→95$) × (50→55 EGP) | ${EC.fmt(o.base,2)} – ${EC.fmt(o.scen,2)} ${T("مليار جنيه","EGP bn")}</p></div>
+ <p class=muted>5M bbl/${T("شهر","month")} × 6 ${T("أشهر","months")} × (75→95$) × (50→55 EGP) | ${EC.fmt(o.base,2)} – ${EC.fmt(o.scen,2)} ${T("مليار جنيه","EGP bn")}</p></div>
  <div class=card><h3>${T("غاز مرجعي","Gas reference")}</h3>${bars([[T("سعر","Price"),g.price],[T("صرف","FX"),g.fx],[T("تفاعل","Interaction"),g.inter],[T("إجمالي","Total"),g.delta]])}
- <p class=muted>3.5M MMBtu/شهر × 6 أشهر × (10→14$) × (50→55 EGP)</p></div></div>
+ <p class=muted>3.5M MMBtu/${T("شهر","month")} × 6 ${T("أشهر","months")} × (10→14$) × (50→55 EGP)</p></div></div>
  <div class=card><h3>T06 — ${T("مثال اصطناعي","Synthetic example")} ${hyp()}</h3>
  <div class=row><div><label for=t06q>${T("كمية (مليون برميل)","Quantity (M bbl)")}</label><input id=t06q type=number value=10></div>
  <div><label for=t06p>${T("سعر أساس $","Base price $")}</label><input id=t06p type=number value=80></div>
@@ -1335,8 +1336,8 @@ VIEWS.tools=()=>`<h2>${T("الإضافات الـ58 والأدوات","58 Additi
  <div id=toolList aria-live=polite></div><div id=toolDetail aria-live=polite></div>`;
 const GATED=[10,16,26,33,42,43,44];
 const COMPUTED=[1,4,5,8,20,24,31,36,49,50,51,58];
-function renderTools(){const q=($("#toolQ").value||"").trim(),cls=$("#toolCls").value;
- const list=D.additions.filter(a=>(!q||a.name_ar.includes(q))&&(!cls||a.classification===cls));
+function renderTools(){const q=($("#toolQ").value||"").trim().toLowerCase(),cls=$("#toolCls").value;
+ const list=D.additions.filter(a=>(!q||(a.name_ar+" "+(a.name_en||"")+" "+(a.status_ar||"")+" "+(a.status_en||"")).toLowerCase().includes(q))&&(!cls||a.classification===cls));
  $("#toolList").innerHTML=`<p class=muted>${list.length}/58</p><div class=grid>${list.map(a=>
  `<div class=card data-hk="tool-${a.id}"><h3>A${String(a.id).padStart(2,"0")} — ${esc(T(a.name_ar,a.name_en||a.name_ar))}${lang==="en"&&!a.name_en?' <span class=tag>Arabic source</span>':""}</h3>
  <span class=tag>${esc(a.layer)}</span><span class=tag>${esc(a.classification)}</span>
@@ -1407,7 +1408,7 @@ VIEWS.method=()=>`<h2>${T("المنهجية والحدود وفهرس الوظا
  .map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("")}</table></div>
  <p class=muted>${T("قوتنا: عربي أولًا، امتناع مبرمج، افتراضي موسوم، بوابة تطابق، سلسلة قرار محلية كاملة، خصوصية بلا حساب.","Our edge: Arabic-first, programmed abstention, labelled hypotheticals, parity gate, full local decision chain, no-account privacy.")}</p>
  <p><button id=copyCite class=gold>${T("نسخ استشهاد باللقطة","Copy snapshot citation")}</button></p>
- <h3>${T("الإنجازات والعدّادات","Achievements & counters")}</h3><p>${T("بنود تنفيذ","Execution items")}: <b>118</b> · ${T("إضافات","Additions")}: <b>58</b> · ${T("أقسام","Sections")}: <b>12</b> · ${T("سلاسل مرخصة","Licensed series")}: <b>33</b> · ${T("توقعات معتمدة","Approved forecasts")}: <b>0</b></p><h3>${T("فهرس الشاشات الـ22","22 screens index")}</h3>
+ <h3>${T("الإنجازات والعدّادات","Achievements & counters")}</h3><p>${T("بنود تنفيذ","Execution items")}: <b>${D.counters.execution_items}</b> · ${T("إضافات","Additions")}: <b>${D.additions.length}</b> · ${T("أقسام","Sections")}: <b>${D.sections.length}</b> · ${T("سلاسل مرخصة","Licensed series")}: <b>${Object.keys(D.series).length}</b> · ${T("توقعات معتمدة","Approved forecasts")}: <b>${D.counters.approved_forecasts}</b></p><h3>${T("فهرس الشاشات","Screens index")} (${NAV.length})</h3>
  <p>${NAV.filter(n=>!hiddenNav().includes(n[0])).map(n=>`<button data-go="${n[0]}">${T(n[1],n[2])}</button>`).join(" ")}</p>
  <p class=muted>V18.2.1 | ${D.counters.tests_v1821}/${D.counters.tests_v1821} ${T("اختبارًا في النسخة الأصلية","tests in source version")} | ${T("اختبارات هذه النسخة تغطي T01 (قيم مذكرة) وT02 وT03 وT04 وT06 حسابيًا؛ T05 رحلة متصفح كاملة تحتاج تحققًا على الجهاز/المتصفح الفعلي.","Static tests cover T01/T02/T03/T04/T06 arithmetically; T05 full browser journey needs a real device/browser.")}</p></div>`;
 
@@ -1536,6 +1537,7 @@ const INTRO={
   "بعد ما تتصفح الأدوات، كمّل لـ«التقارير والتنزيل» عشان تنزّل نتيجتك.",
   "All 58 additions and tools in one place, each with its honest status: working example, abstaining, or explanation only.",
   "Then continue to Reports.","decision",["abstain"]],
+ gaps71:["هنا سجل الفجوات المثبتة: ايه اتقفل برمجيًا، وايه محجوب بمصدر أو ترخيص أو صلاحية أو جهاز فعلي، والخطوة الجاية لكل فجوة بلا اختلاق.","بعد ما تشوف الفجوات، ارجع للطريقة والحدود أو كمّل لشاشة تانية من القائمة.","The proven-gap ledger: what is closed in code, what is blocked by source, licence, permission or a real device, and the next step for each — nothing invented.","Then return to Method & limits or pick another screen.","method",["abstain","snapshot"]],
  method:["هنا شرح بسيط لطريقة شغل المنصة وحدودها: ايه اللي تقدر تعمله، وايه اللي متقدرش، وليه مفيش توقعات معتمدة.",
   "بعد ما تفهم الطريقة، ابدأ الرحلة من «غرفة العمليات».",
   "A simple explanation of how the platform works and its limits, and why there are no approved forecasts.",
@@ -1634,13 +1636,14 @@ function render(){document.body.classList.toggle("has-bottomnav",!!document.quer
     <span class=leg><span class=sw style="background:var(--chart2)"></span>${esc(sLabel(b))}</span></div>`)};
   $("#cmpBtn").onclick=run;run();
   $("#cmpCsv").onclick=()=>{const a=EC.allSeries(D,state)[$("#cmpA").value],b=EC.allSeries(D,state)[$("#cmpB").value];
+   if(!a||!b){alert(T("اختر سلسلتين صالحتين","Pick two valid series"));return}
    const r=EC.commonRebase(a.history,b.history);
    if(r.common.length<2){alert(T("لا فترة مشتركة كافية","Insufficient common period"));return}
    download("compare-index.csv",EC.compareCSV(a,b,r),"text/csv;charset=utf-8")};}
  if(view==="energy"){const upd=()=>{const qRaw=$("#t06q").value.trim(),pRaw=$("#t06p").value.trim(),
    q=Number(qRaw),p=Number(pRaw),sh=Number($("#t06s").value);
    $("#t06sv").textContent=sh+"%";
-   if(qRaw===""||pRaw===""||!isFinite(q)||!isFinite(p)||q<0||p<0||!isFinite(sh)||sh<=-100){
+   if(qRaw===""||pRaw===""||!isFinite(q)||!isFinite(p)||q<0||p<0||q>1e9||p>1e9||!isFinite(sh)||sh<=-100||!isFinite(q*p*(1+sh/100))){
     $("#t06out").innerHTML=`<div class="notice err">${T("مدخلات غير صالحة: الكمية والسعر رقميان غير سالبين، والصدمة أكبر من −100%. الفارغ لا يصبح صفرًا.","Invalid: quantity and price must be non-negative numbers, shock above −100%. Blank is not zero.")}</div>`;return}
    const p2=p*(1+sh/100);
    $("#t06out").innerHTML=`<p>${T("سعر بعد الصدمة","Price after shock")} <b>${EC.fmt(p2,2)}$</b> | ${T("فاتورة","Bill")} ${EC.fmt(q*p,0)} – <b>${EC.fmt(q*p2,0)}</b> ${T("مليون $","M$")} | Δ <b>${EC.fmt(q*p2-q*p,0)}</b></p>`};
@@ -1674,7 +1677,7 @@ function render(){document.body.classList.toggle("has-bottomnav",!!document.quer
   $("#chainOut").textContent=b.dataset.chain+" — "+T("دليل مضاد: لا مقدار سببي بلا نموذج وبيانات مؤيدين.","No causal magnitude without model/data.")});
  if(view==="decision"){renderAlts();
   $("#altAdd").onclick=()=>{alts.push({name:"بديل جديد",amount:1,month:3,cost:null});state.alts=alts;save();renderAlts()};
-  $("#altRank").onclick=()=>{if(!alts.length||alts.some(a=>!isFinite(a.amount)||!isFinite(a.month)||a.amount<0||!Number.isInteger(a.month)||a.month<1||a.month>12||(a.cost!=null&&(!isFinite(a.cost)||a.cost<0)))){
+  $("#altRank").onclick=()=>{if(!alts.length||alts.some(a=>typeof a.amount!=="number"||!isFinite(a.amount)||typeof a.month!=="number"||!isFinite(a.month)||a.amount<0||!Number.isInteger(a.month)||a.month<1||a.month>12||(a.cost!=null&&(!isFinite(a.cost)||a.cost<0)))){
     $("#altOut").innerHTML=`<div class="notice err">${T("مدخلات غير صالحة: مبلغ ≥0، شهر صحيح 1–12، تكلفة ≥0 أو فارغة=مجهولة (السالب مرفوض)؛ الفارغ لا يصبح صفرًا. شهر >6 = بعد أفق الستة أشهر فلا يخفض فجوة/ذروة داخل الأفق.","Invalid: amount ≥0, integer month 1–12, cost ≥0 or blank=unknown (negative rejected). Month >6 is after the 6-month horizon and cannot reduce gap/peak inside it.")}</div>`;return}
    const r=EC.rankAlternatives(alts);
    $("#altOut").innerHTML=`<div class="notice ${r.choice?"okn":""}">${r.choice?
@@ -1733,6 +1736,7 @@ function render(){document.body.classList.toggle("has-bottomnav",!!document.quer
    state.reportItems=(state.reportItems||[]).filter((_,i)=>i!==+b.dataset.delitem);save();render()});
   $("#printBtn").onclick=()=>window.print();}
  if(view==="forecast"){const runML=()=>{const s=EC.allSeries(D,state)[$("#mlSeries").value];
+   if(!s||!s.history||!s.history.length){$("#mlOut").innerHTML=`<div class="notice err">${T("اختر سلسلة صالحة","Pick a valid series")}</div>`;return}
    const vals=s.history.map(h=>h[1]).filter(isFinite);
    const t0=performance.now();const res2=EC.mlBacktestAvail(s.history,40);const ms=Math.round(performance.now()-t0);
    $("#mlOut").innerHTML=`<div class=tblwrap><table><tr><th>${T("النموذج","Model")}</th><th>n</th><th>MAE</th></tr>
@@ -2382,6 +2386,7 @@ const _pctChange=(a,b)=>_fin(a,-1e18,1e18)&&_fin(b,-1e18,1e18)&&b!==0
  ?(a/b-1)*100:null;
 
 /* ---- V30 News Intelligence: حجم أخبار محلي موثق، بلا عناوين مختلقة ---- */
+EC._kwAliases=kw=>{const m={"ذهب":["ذهب","gold"],"دولار":["دولار","dollar","usd"],"نفط":["نفط","oil","dubai","brent","crude"],"oil":["oil","dubai","brent","crude","نفط"],"gold":["gold","ذهب"],"dollar":["dollar","usd","دولار"],"دين":["دين","debt"],"debt":["debt","دين"],"مصر":["مصر","egypt"],"egypt":["egypt","مصر"]};return m[kw]||[kw]};
 EC.newsIntel=(items,opts={})=>{opts=opts&&typeof opts==="object"?opts:{};
  const list=Array.isArray(items)?items:[];
  const kw=String(opts.keyword||"").trim().toLowerCase();
@@ -2404,8 +2409,7 @@ EC.newsIntel=(items,opts={})=>{opts=opts&&typeof opts==="object"?opts:{};
    medianPrev30:med30,robustZ,percentile,
    ...EC._degenerate(pts),spike:!EC._degenerate(pts).degenerate&&robustZ!=null&&Math.abs(robustZ)>=3.5,
    zeroLatest:!!last&&last[1]===0};})
-  .filter(r=>!kw||(r.label_ar+" "+r.label_en+" "+r.query+" "+r.id)
-   .toLowerCase().includes(kw));
+  .filter(r=>!kw||EC._kwAliases(kw).some(a=>(r.label_ar+" "+r.label_en+" "+r.query+" "+r.id).toLowerCase().includes(a)));
  const evaluated=rows.filter(r=>r.latest);
  return{ok:evaluated.length>0,abstained:evaluated.length===0,
   reason:evaluated.length?"":"no_sourced_local_news_series",
@@ -2511,7 +2515,7 @@ EC.autoResearch=(seriesList,opts={})=>{opts=opts&&typeof opts==="object"?opts:{}
   const z=mad>0?0.6745*(last[1]-med)/mad:null;
   const prev=pts[pts.length-2];
   const hay=((s.label_ar||"")+" "+(s.label_en||"")+" "+(s.series_id||"")).toLowerCase();
-  const kwHit=kw?hay.includes(kw):false;
+  const kwHit=kw?EC._kwAliases(kw).some(a=>hay.includes(a)):false;
   if(kw&&!kwHit)return null;
   return{series_id:s.series_id||"",label_ar:s.label_ar||"",label_en:s.label_en||"",
    value:last[1],unit:s.unit||"",period_start:last[0],
@@ -2756,11 +2760,11 @@ NAVGROUPS.length=0;NAVGROUPS.push(
  ["الطاقة والدولار","Energy & dollar",["energy","liquidity","chain"]],
  ["جرّب وقرّر","Try & decide",["whatif","lab","decision","sandbox"]],
  ["المخاطر والمواعيد","Risks & dates",["alerts","calendar","time"]],
- ["اسأل ونزّل","Ask & download",["assistant","trust","updates","reports","tools","method"]]);
+ ["اسأل ونزّل","Ask & download",["assistant","trust","updates","reports","tools","method","gaps71"]]);
 const spark=(pts,w=120,h=36)=>{const v=pts.slice(-24).map(p=>p[1]).filter(isFinite);
  if(v.length<2)return"";const mn=Math.min(...v),mx=Math.max(...v),rg=(mx-mn)||1;
  const d=v.map((x,i)=>(i?"L":"M")+(4+i*(w-8)/(v.length-1)).toFixed(1)+" "+(h-4-(x-mn)/rg*(h-8)).toFixed(1)).join(" ");
- return`<svg class="v2-spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--chart2)" stroke-width="2.4" stroke-linejoin="round"/></svg>`};
+ return`<svg class="v2-spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path pathLength="1" d="${d}" fill="none" stroke="var(--chart2)" stroke-width="3.2" stroke-linejoin="round"/></svg>`};
 const scenBanner=()=>{const r=curR();return`<div class="notice v2-scenbar">${T("السيناريو الحالي","Current scenario")}:
  ${T("نفط","oil")} ${r.s.oilShock}% · ${T("غاز","gas")} ${r.s.gasShock}% · ${T("صرف","FX")} ${r.s.fxShock}% ·
  ${T("تمويل","financing")} ${r.s.fin} ${T("شهر","month")} ${r.s.finMonth} —
@@ -2805,7 +2809,7 @@ VIEWS.home=()=>{const r=curR();const all=Object.values(ALL());
  <p class="hero-actions"><button class="ghost-light btn-lg" id="presentBtn">${T("وضع العرض","Presentation mode")}</button></p>
  <details class="persona-details"><summary>${T("اختر دورك (اختياري) — حاليًا: ","Choose your role (optional) — now: ")}${T(persona[1],persona[2])}</summary>
  <div class="v2-persona" role="group" aria-label="${T("اختر شخصية الاستخدام","Choose persona")}">
- ${PERSONAS.map(p=>`<button data-persona="${p[0]}" class="${state.persona===p[0]?"gold":""}" aria-pressed="${state.persona===p[0]}">${T(p[1],p[2])}</button>`).join("")}
+ ${[["decision","صانع قرار","Decision maker"],["analyst","محلل اقتصادي","Analyst"],["researcher","باحث","Researcher"],["investor","مستثمر","Investor"],["journalist","صحفي اقتصادي","Journalist"],["student","طالب","Student"],["jury","لجنة تقييم — جولة 3 دقائق","Jury — 3-min tour"]].map(p=>`<button data-persona="${p[0]}" class="${state.persona===p[0]?"gold":""}" aria-pressed="${state.persona===p[0]}">${T(p[1],p[2])}</button>`).join("")}
  </div><p class="muted">${T("تجربتك مضبوطة كـ","Your experience is set as")} <b>${T(persona[1],persona[2])}</b> —
  <button data-go="${persona[3]}">${T("ابدأ من الشاشة الأنسب","Start at the best screen")}</button></p></details></div>
  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
@@ -2908,11 +2912,11 @@ VIEWS.explorer=()=>_origExplorer().replace("</select></div></div>",
  <button data-go="updates">${T("استورد","Import")}</button></p>`);
 const _origCompare=VIEWS.compare;
 VIEWS.compare=()=>{const opts=Object.values(ALL()).map(s=>
- `<option value="${esc(s.series_id)}">${esc(sLabel(s))}${s.personal?" (شخصي)":""}</option>`).join("");
+ `<option value="${esc(s.series_id)}">${esc(sLabel(s))}${s.personal?" ("+T("شخصي","personal")+")":""}</option>`).join("");
  const optsB=Object.values(ALL()).map((s,i)=>
- `<option value="${esc(s.series_id)}" ${i===1?"selected":""}>${esc(sLabel(s))}${s.personal?" (شخصي)":""}</option>`).join("");
+ `<option value="${esc(s.series_id)}" ${i===1?"selected":""}>${esc(sLabel(s))}${s.personal?" ("+T("شخصي","personal")+")":""}</option>`).join("");
  return`<h2>${T("المقارنة العالمية","Global Comparison")}</h2><div class="card">
- <p class="muted">${T("سلاسل مرخصة وشخصية بأساس 100 لفترة مشتركة. خريطة جغرافية تحتاج حدودًا مرخصة غير متاحة — لا خريطة مختلقة؛ بدلًا منها بلاطات أقسام تخطيطية معلنة.","Licensed + personal (شخصي) base-100. A geographic map needs licensed boundaries (unavailable) — schematic section tiles instead, labelled.")}</p>
+ <p class="muted">${T("سلاسل مرخصة وشخصية بأساس 100 لفترة مشتركة. خريطة جغرافية تحتاج حدودًا مرخصة غير متاحة — لا خريطة مختلقة؛ بدلًا منها بلاطات أقسام تخطيطية معلنة.","Licensed + personal base-100. A geographic map needs licensed boundaries (unavailable) — schematic section tiles instead, labelled.")}</p>
  <div class="v2-tiles">${D.sections.map((sec,i)=>`<button data-go="sections" title="${esc(secName(sec))}">S${String(i+1).padStart(2,"0")}<br>${esc(secName(sec))}<br><b>${sec.series_ok}</b></button>`).join("")}</div>
  <div class="row"><div><label for="cmpA">${T("سلسلة أ","Series A")}</label><select id="cmpA">${opts}</select></div>
  <div><label for="cmpB">${T("سلسلة ب","Series B")}</label><select id="cmpB">${optsB}</select></div></div>
@@ -2981,7 +2985,7 @@ makeReport=function(fmt){const{fx,text}=memoText();
   c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name+".png";a.click()});return}
  const content=EC.buildReport(fmt,fx,{snapshot:D.snapshot_id,as_of:D.as_of,memo:text,lang,
   items:state.reportItems||[]});
- const v=EC.verifyScenarioMemo(content.includes("Scenario residual")||content.includes("بسيناريوك")?content:text,r,lang);
+ const v=EC.verifyScenarioMemo(content.includes("Scenario residual")||content.includes("بسيناريوك")?content.replace(/\\([\\`*_{}[\]()#+!|<>])/g,"$1"):text,r,lang);
  const v2=fmt==="csv"||fmt==="json"||fmt==="svg"
   ?[[fx.gap,["gap"]],[fx.residual,["residual"]],[fx.peak,["peak"]]]
     .map(([x,lb])=>EC.verifyMemo(content,x,lb)).find(x=>!x.ok)||{ok:true}:v;
@@ -3092,7 +3096,7 @@ VIEWS.sandbox=()=>{const mine=Object.values(EC.importedSeries(state));
 const _origRender=render;
 render=function(){_origRender();bindXray($("#main"));
  document.querySelectorAll("[data-persona]").forEach(b=>b.onclick=()=>{
-  state.persona=b.dataset.persona;save();render()});
+  state.persona=b.dataset.persona;save();const _p=PERSONAS.find(x=>x[0]===state.persona);if(_p)go(_p[3]);else render()});
  const pb=$("#presentBtn");if(pb)pb.onclick=()=>{document.body.classList.add("v2-presenting");
   document.documentElement.requestFullscreen?.();
   let bar=$("#presentBar");if(!bar){bar=document.createElement("div");bar.id="presentBar";
@@ -3108,8 +3112,9 @@ render=function(){_origRender();bindXray($("#main"));
   if(a)a.onclick=()=>{state.reportSource="scenario";save();render()};
   if(b)b.onclick=()=>{state.reportSource="reference";save();render()};}
  if(view==="decision"){const btn=$("#rv2Btn");if(btn)btn.onclick=()=>{const r=curR();
-   const target=Number($("#rv2Target").value),month=Number($("#rv2Month").value),
-    rate=Number($("#rv2Cost").value);
+   const _rv2raw=[$("#rv2Target").value,$("#rv2Month").value,$("#rv2Cost").value];
+   const target=_rv2raw[0].trim()===""?NaN:Number(_rv2raw[0]),month=_rv2raw[1].trim()===""?NaN:Number(_rv2raw[1]),
+    rate=_rv2raw[2].trim()===""?NaN:Number(_rv2raw[2]);
    if(!isFinite(target)||target<0||!Number.isInteger(month)||month<1||month>6||!isFinite(rate)||rate<0){
     $("#rv2Out").textContent=T("مدخلات غير صالحة","Invalid inputs");return}
    const p=EC.reversePlan(r.fx.gap,target,month,r.fx.peak,r.fx.peakMonth,rate);
@@ -3118,7 +3123,7 @@ render=function(){_origRender();bindXray($("#main"));
     :T("غير مجدٍ: ","Infeasible: ")+p.reason};}
   const rank=$("#altRank");
   if(rank&&!rank.dataset.v2){rank.dataset.v2="1";const old=rank.onclick;
-   rank.onclick=()=>{if(!alts.length||alts.some(a=>!isFinite(a.amount)||a.amount<0
+   rank.onclick=()=>{if(!alts.length||alts.some(a=>typeof a.amount!=="number"||!isFinite(a.amount)||a.amount<0
      ||!Number.isInteger(a.month)||a.month<1||a.month>12
      ||(a.cost!=null&&(!isFinite(a.cost)||a.cost<0)))){old&&old();return}
     const r=curR();const res=EC.rankAlternatives(alts,r.fx.gap,r.fx.peak,r.fx.peakMonth,6);
@@ -3339,7 +3344,7 @@ const ALL=()=>EC.allSeries(D,state);
 const spark=(pts,w=120,h=36)=>{const v=pts.slice(-24).map(p=>p[1]).filter(isFinite);
  if(v.length<2)return"";const mn=Math.min(...v),mx=Math.max(...v),rg=(mx-mn)||1;
  const d=v.map((x,j)=>(j?"L":"M")+(4+j*(w-8)/(v.length-1)).toFixed(1)+" "+(h-4-(x-mn)/rg*(h-8)).toFixed(1)).join(" ");
- return`<svg class="v2-spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--chart2)" stroke-width="2.4" stroke-linejoin="round"/></svg>`};
+ return`<svg class="v2-spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path pathLength="1" d="${d}" fill="none" stroke="var(--chart2)" stroke-width="3.2" stroke-linejoin="round"/></svg>`};
 const xrayBtn=(id,label)=>`<button class="v2-xray-btn" data-xray="${esc(id)}" aria-label="${T("تفاصيل المؤشر: ","Indicator details: ")}${esc(label)}">${T("التفاصيل","Details")}</button>`;
 
 state.mode=["simple","pro","executive"].includes(state.mode)?state.mode:"simple";
@@ -3456,6 +3461,7 @@ VIEWS.home=()=>{const r=curR();
    +(rest.length?`<details class="more-choices"><summary>${T("أسئلة أخرى (4): الأسعار، المقارنة العالمية، بياناتي، تقرير جاهز","More questions (4): prices, global comparison, my data, ready report")}</summary><section class="v19-choices">${rest.map(card).join("")}</section></details>`:"")
    +`<p class=muted>${T("مستوى العرض (اختياري — الافتراضي مبسّط):","Display level (optional — simple by default):")}</p>`+v19ModeBar()})()}
   ${execStrip}
+  <details class="more-choices"><summary>${T("ابدأ حسب دورك أو وضع العرض","Start by role or presentation mode")}</summary><p>${[["decision","صانع قرار","Decision maker"],["analyst","محلل اقتصادي","Analyst"],["researcher","باحث","Researcher"],["investor","مستثمر","Investor"],["journalist","صحفي اقتصادي","Journalist"],["student","طالب","Student"],["jury","لجنة تقييم — جولة 3 دقائق","Jury — 3-min tour"]].map(p=>`<button data-persona="${p[0]}" class="${state.persona===p[0]?"gold":""}" aria-pressed="${state.persona===p[0]}">${T(p[1],p[2])}</button>`).join(" ")} <button id="presentBtn">${T("وضع العرض","Presentation mode")}</button></p></details>
   <div class="sechead"><h3>${T("مؤشرات مختارة — كل بطاقة باسمها الحقيقي وتاريخها ومصدرها","Selected indicators — each card named for what it actually is, with its date")}</h3>
   <p>${T("لا نلصق عنوانًا عامًا بأول رقم متاح: ما لا نملك سلسلة مرخصة له يظهر فجوة معلنة.",
   "We never stick a generic title on the first available number: what we lack a licensed series for shows as a disclosed gap.")}</p></div>
@@ -3654,20 +3660,22 @@ const num=id=>{const v=val(id);return v===""?NaN:Number(v)};
 function calcNowcast(){const s=ALL()[val("ncSeries")];if(!s)return;
  const asOfRaw=val("ncAsof").trim();
  const asOfBad=asOfRaw&&!EC.validDate(asOfRaw);
- const r=EC.nowcast(s.history,{asOf:EC.validDate(asOfRaw)?asOfRaw:undefined});
+ const _asOf=EC.validDate(asOfRaw)?asOfRaw:undefined;
+ const _hist=_asOf?s.history.filter(h=>h[2]&&h[2]<=_asOf):s.history;
+ const r=EC.nowcast(s.history,{asOf:_asOf});
  lastLab.nowcast={series:s.series_id,...r};
  $("#ncOut").innerHTML=(asOfBad?`<div class="notice err">${T("تاريخ معرفة غير صالح — استُخدمت أحدث إتاحة بدلًا منه. الصيغة YYYY-MM-DD.","Invalid knowledge date — latest availability used instead. Format YYYY-MM-DD.")}</div>`:"")
   +(r.abstained
   ?`<div class="notice err">${T("امتناع: نقاط مؤرخة بالإتاحة أقل من 13 في هذه السلسلة/التاريخ — لا تقدير مختلق.","Abstention: fewer than 13 availability-dated points — no invented estimate.")} (n=${r.n})</div>`
   :kpiCards([[EC.fmt(r.estimate,2)+" "+esc(s.unit),T("تقدير الفترة التالية","Next-period estimate")+" ("+esc(r.nextPeriod||"-")+")"],
-    [EC.fmt(r.lo,2)+" – "+EC.fmt(r.hi,2),T("نطاق وصفي غير معاير","Descriptive uncalibrated interval")],
+    [r.lo==null?T("غير متاح (لا أخطاء خلفية)","Unavailable (no backtest errors)"):EC.fmt(r.lo,2)+" – "+EC.fmt(r.hi,2),T("نطاق وصفي غير معاير","Descriptive uncalibrated interval")],
     [EC.fmt(r.lastValue,2)+" "+esc(s.unit),T("آخر قيمة متاحة","Last available")+" ("+esc(r.lastPeriod)+")"],
     [r.backtest.mae==null?"-":EC.fmt(r.backtest.mae,3),T("MAE خلفي خطوة واحدة","One-step backtest MAE")+" (n="+r.backtest.n+")"]])
    +`<p class="muted">${T("المنهج: آخر متاح + وسيط آخر 12 تغيرًا","Method: last available + median of last 12 changes")} (${EC.fmt(r.drift,3)}).
    ${r.stale?T("تنبيه: البيانات قديمة نسبة لخطوة السلسلة.","Warning: data are stale relative to the series step."):""}
    ${r.degenerate?T("سلسلة شبه ثابتة — النطاق ضيق بلا معنى تنبؤي.","Near-constant series — narrow interval has no predictive meaning."):""}</p>`
-   +lineChart(s.history.slice(-60)))
-  +srcLine(s);}
+   +(_hist.length>=2?lineChart(_hist.slice(-60)):""))
+  +(_asOf?`<p class="muted">${T("المصدر","Source")}: ${esc(s.source)} | ${T("الترخيص","Licence")}: ${esc(s.licence)} | ${T("آخر فترة معروفة عند تاريخ المعرفة","Last period known at knowledge date")}: ${esc(_hist.length?_hist[_hist.length-1][0]:"-")} | ${T("متاح","Available")}: ${esc(_hist.length?_hist[_hist.length-1][2]:"-")}</p>`:srcLine(s));}
 function ewSignals(){const find=frag=>Object.values(ALL()).find(s=>s.series_id.includes(frag));
  const mk=(id,frag,thr,dir)=>{const s=find(frag);return{id,
   label_ar:s?s.label_ar:id,label_en:s?(s.label_en||s.label_ar):id,
@@ -3695,7 +3703,7 @@ function calcStress(){const oilMax=Number(val("stOilMax"))||60;
  const oil=[...new Set([0,20,40,oilMax])].sort((a,b)=>a-b);
  let r;try{r=EC.stressGrid(state.scenario,{oil,gas:[0,40,80],fx:[0,10,30],
   residualLimit:num("stLimit")});}
- catch(e){$("#stOut").innerHTML=`<div class="notice err">${T("مدخلات غير صالحة","Invalid inputs")}</div>`;return}
+ catch(e){lastLab.stress=null;$("#stOut").innerHTML=`<div class="notice err">${T("مدخلات غير صالحة","Invalid inputs")}</div>`;return}
  lastLab.stress=r;
  $("#stOut").innerHTML=kpiCards([
    [EC.fmt(r.worst.residual),T("أسوأ متبقٍ (مليار $ افتراضي)","Worst residual ($bn hypothetical)")],
@@ -3727,7 +3735,7 @@ function calcPolicy(){const custom={name:T("سياستك","Your policy"),fin:num
    {name:T("خفض طلب 10٪","Demand cut 10%"),demandCutPct:10,costBn:0.2},
    {name:T("تعزيز صادرات 0.5","Export boost 0.5"),exportBoostBn:0.5,costBn:0.1},
    custom]);}
- catch(e){$("#poOut").innerHTML=`<div class="notice err">${T("مدخلات غير صالحة: راجع المبلغ والشهر والتكلفة وخفض الطلب.","Invalid inputs: check amount, month, cost, demand cut.")}</div>`;return}
+ catch(e){lastLab.policy=null;$("#poOut").innerHTML=`<div class="notice err">${T("مدخلات غير صالحة: راجع المبلغ والشهر والتكلفة وخفض الطلب.","Invalid inputs: check amount, month, cost, demand cut.")}</div>`;return}
  lastLab.policy=r;
  $("#poOut").innerHTML=`<div class="notice ${r.choice?"okn":""}">${r.choice
    ?T("الأفضل بمعايير معلنة: ","Best by declared criteria: ")+"<b>"+esc(r.choice.name)+"</b>"
@@ -3739,7 +3747,7 @@ function calcPolicy(){const custom={name:T("سياستك","Your policy"),fin:num
   <p class="muted">${T("تكاليف السياسات الجاهزة افتراضية توضيحية. الترتيب: متبقٍ ثم ذروة ثم تكلفة معلومة ثم توقيت.","Preset policy costs are illustrative hypotheticals. Order: residual, peak, known cost, timing.")}</p>`;}
 function calcReverse(){let r;try{r=EC.reverseSolve(state.scenario,
   {residualTarget:num("rvRes"),peakTarget:num("rvPeak"),finMonth:Math.round(num("rvMonth"))});}
- catch(e){$("#rvOut").innerHTML=`<div class="notice err">${T("مدخلات غير صالحة","Invalid inputs")}</div>`;return}
+ catch(e){lastLab.reverse=null;$("#rvOut").innerHTML=`<div class="notice err">${T("مدخلات غير صالحة","Invalid inputs")}</div>`;return}
  lastLab.reverse=r;
  $("#rvOut").innerHTML=(r.feasible
   ?kpiCards([[EC.fmt(r.amount),T("أقل تمويل مطلوب (مليار $)","Minimum financing required ($bn)")],
@@ -3767,7 +3775,7 @@ function calcEDA(){const s=ALL()[val("edaSeries")];if(!s)return;
   +srcLine(s);}
 function calcAnomaly(){const s=ALL()[val("anSeries")];if(!s)return;
  let r;try{r=EC.anomalies(s.history,{requireAvail:true,asOf:D.as_of,window:Math.round(num("anWindow")),z:num("anZ")});}
- catch(e){$("#anOut").innerHTML=`<div class="notice err">${T("نافذة غير صالحة (8–240).","Invalid window (8–240).")}</div>`;return}
+ catch(e){lastLab.anomaly=null;$("#anOut").innerHTML=`<div class="notice err">${T("نافذة غير صالحة (8–240).","Invalid window (8–240).")}</div>`;return}
  lastLab.anomaly={series:s.series_id,...r};
  $("#anOut").innerHTML=(r.abstained
   ?`<div class="notice err">${T("امتناع: النقاط لا تتجاوز نافذة المقارنة.","Abstention: points do not exceed the trailing window.")} (n=${r.n})</div>`
@@ -3985,7 +3993,7 @@ function calcNews(){const items=Object.values(ALL()).filter(s=>s.series_id.inclu
    <td>${x.robustZ==null?"-":EC.fmt(x.robustZ,1)}${x.spike?" ("+T("قفزة","spike")+")":""}</td>
    <td class="muted">${esc(x.source)} | ${esc(x.licence)}</td></tr>`).join("")}</table></div>
    <p class="muted">${T("حجم الأخبار مؤشر انتباه لا إثبات حدث ولا مشاعر. لا عناوين في اللقطة المحلية.","News volume is an attention proxy, not event proof or sentiment. No headlines in the local snapshot.")}</p>`
-   +(items[0]?lineChart(items[0].history.slice(-90)):""));}
+   +(()=>{const _f=r.rows.length?items.find(x=>x.series_id===r.rows[0].id):null;return _f?lineChart(_f.history.slice(-90)):""})());}
 function calcExplain(){const s=ALL()[val39("xiSeries")];if(!s)return;
  const r=EC.explainRidge(s.history,{requireAvail:true,asOf:D.as_of});lastLab39.explain={series:s.series_id,...r};
  $("#xiOut").innerHTML=(r.abstained
@@ -3997,7 +4005,7 @@ function calcExplain(){const s=ALL()[val39("xiSeries")];if(!s)return;
    +r.parts.map(p=>`<div class="row barrow"><span class="barlabel">${T(p.label_ar,p.label_en)}</span>
     <span class="bartrack"><span class="barfill" style="width:${p.shareOfMovement==null?0:p.shareOfMovement*100}%;background:${p.contribution<0?"var(--neg)":"var(--chart2)"}"></span></span>
     <b class="barval">${EC.fmt(p.contribution,3)}${p.shareOfMovement!=null?" ("+EC.fmt(p.shareOfMovement*100,0)+"%)":""}</b></div>`).join("")
-   +`<p class="muted">${T("الثابت","Intercept")} ${EC.fmt(r.intercept,3)} · ${T("معاملات الإبطاء","Lag coefficients")}: ${r.parts.map(p=>EC.fmt(p.coefficient,3)).join("، ")}.
+   +`<p class="muted">${T("الثابت","Intercept")} ${EC.fmt(r.intercept,3)} · ${T("معاملات الإبطاء","Lag coefficients")}: ${r.parts.map(p=>EC.fmt(p.coefficient,3)).join(T("، ", ", "))}.
    ${T("تفكيك خطي دقيق، ليس SHAP ولا سببية. المقابل الافتراضي بصفر تغير في تنزيل JSON.","Exact linear decomposition, not SHAP or causality. Zero-change counterfactuals in the JSON download.")}</p>`
    +lineChart(s.history.slice(-60)))+src39(s);}
 function calcMonitor(){const s=ALL()[val39("mmSeries")];if(!s)return;
@@ -4014,7 +4022,7 @@ function calcMonitor(){const s=ALL()[val39("mmSeries")];if(!s)return;
     [r.driftBeatsM0?T("نعم","Yes"):T("لا","No"),T("الانجراف يتفوق على M0؟","Drift beats M0?")]])
    +`<p class="muted">${T("نقاط مقيّمة","Evaluated points")} ${r.evaluated} · ${T("انحياز متوسط (تنبؤ−فعلي)","Mean bias (pred−actual)")} ${EC.fmt(r.biasMean,3)} ·
    ${T("أحدث فترة","Latest period")} ${esc(r.lastPeriod)}${r.stale?" · "+T("تنبيه: بيانات قديمة نسبة لخطوة السلسلة","Warning: stale vs series step"):""}.
-   ${T("مراقبة قاعدة بحثية، بلا تبديل تلقائي وبلا اعتماد.","Monitoring a research rule; no auto-switching, no approval.")}</p>`
+   ${T("مراقبة قاعدة بحثية على القيم النهائية المراجعة (ليست إعادة بناء بتاريخ الإتاحة لكل أصل)، بلا تبديل تلقائي وبلا اعتماد.","Monitoring a research rule on final revised values (not per-origin availability rebuild); no auto-switching, no approval.")}</p>`
    +lineChart(s.history.slice(-90)))+src39(s);}
 function calcResearch(){const r=EC.autoResearch(Object.values(ALL()),{requireAvail:true,asOf:D.as_of,keyword:val39("arKw")});
  lastLab39.research=r;
@@ -4055,9 +4063,9 @@ function calcPeers(){const r=EC.peerCompare(peerRows39());lastLab39.peers=r;
  const abst=r.indicators.filter(x=>!x.comparable);
  $("#prOut").innerHTML=kpi39([[r.usableCount,T("مؤشرات قابلة للمقارنة (≥3 أقران)","Comparable indicators (≥3 peers)")],
    [r.indicators.length,T("مؤشرات أقران في اللقطة","Peer indicators in snapshot")],
-   [r.egyptPresent?T("حاضرة في بعضها","Present in some"):T("غائبة","Absent"),T("مصر في مؤشرات الأقران","Egypt in peer indicators")]])
+   [usable.filter(x=>x.egypt).length+" / "+usable.length,T("مصر في المؤشرات القابلة للمقارنة","Egypt in comparable indicators")]])
   +usable.map(x=>`<h3>${T(x.label_ar,x.label_en)} (${esc(x.units[0]||"")})</h3>
-   <div class="tblwrap"><table><tr><th>#</th><th>${T("الدولة","Country")}</th><th>${T("القيمة","Value")}</th><th>${T("الفترة","Period")}</th><th>${T("المصدر","Source")}</th></tr>
+   <div class="tblwrap"><table><tr><th>${T("# (الأعلى أولًا، لا الأفضل)","# (highest first, not best)")}</th><th>${T("الدولة","Country")}</th><th>${T("القيمة","Value")}</th><th>${T("الفترة","Period")}</th><th>${T("المصدر","Source")}</th></tr>
    ${x.peers.map(p=>`<tr><td>${p.rank}</td><td>${esc(T(p.label_ar,p.label_en))}${p.isEgypt?" ("+T("مصر","Egypt")+")":""}</td>
    <td>${EC.fmt(p.value,2)}</td><td>${esc(p.period)}</td><td class="muted">${esc(p.source)}</td></tr>`).join("")}</table></div>
    <p class="muted">${T("وسيط الأقران","Peer median")} ${EC.fmt(x.median,2)}${x.egypt?" · "+T("فجوة مصر عن الوسيط","Egypt gap to median")+" "+EC.fmt(x.egyptGapToMedian,2)
@@ -4069,7 +4077,7 @@ function calcGovmap(){const gov=val39("gvGov");
  if(gov!==lastGov39){lastGov39=gov;const e=document.getElementById("gvVal");
   if(e)e.value=govValues39[gov]!=null?govValues39[gov]:"";}
  const v=num39("gvVal");
- if(gov&&isFinite(v))govValues39[gov]=v;
+ if(gov&&val39("gvVal").trim()==="")delete govValues39[gov];else if(gov&&isFinite(v))govValues39[gov]=v;
  const r=EC.governorateMap(govValues39);lastLab39.govmap=r;
  const maxRow=Math.max(...r.tiles.map(t=>t.row)),maxCol=Math.max(...r.tiles.map(t=>t.col));
  $("#gvOut").innerHTML=kpi39([[r.governorateCount,T("محافظة (بلاطات تخطيطية)","Governorates (schematic tiles)")],
@@ -4237,7 +4245,7 @@ const find49=frag=>Object.values(ALL()).find(s=>s.series_id.includes(frag));
 const rows49=()=>Object.values(ALL()).filter(s=>s.latest&&isFinite(s.latest.value))
  .map(s=>({id:s.series_id,label_ar:s.label_ar,label_en:s.label_en||"",
   value:s.latest.value,unit:s.unit,period_start:s.latest.period_start,
-  source:s.source,licence:s.licence||""}));
+  source:s.source,licence:s.licence||"",personal:!!s.personal}));
 const ctx49=()=>({snapshot:D.snapshot_id,as_of:D.as_of,lang,
  fx:EC.scenarioResult(state).fx,items:state.reportItems||[],rows:rows49()});
 const head49=(ver,ar,en,dAr,dEn)=>`<h2>${T(ar,en)} <span class="tag res">${ver} · ${T("بحثي","Research")}</span></h2>
@@ -4423,7 +4431,7 @@ function calcOffline(){const r=EC.offlineReport(rows49(),ctx49());
   [r.externalRefs?T("يوجد — عيب","Present — defect"):T("صفر","Zero"),
    T("مراجع خارجية في الملف","External references in file")]])
   +`<p class="muted">${T("داخل الملف: تصفية بالبحث، فرز بالقيمة، أعمدة نسبية، مصدر وترخيص كل صف — يعمل بلا إنترنت تمامًا.","Inside the file: search filter, value sort, relative bars, source and licence per row — fully offline.")}</p>`;}
-function calcPpt(){const rows=rows49().slice(0,12);
+function calcPpt(){const _all=rows49();const _byU={};_all.forEach(r=>{(_byU[r.unit]=_byU[r.unit]||[]).push(r)});const rows=(Object.values(_byU).sort((a,b)=>b.length-a.length)[0]||[]).slice(0,12);
  const r=EC.pptxEditableChart(rows,ctx49());
  lastLab49.pptchart={ok:r.ok,rows:r.rows,editableChart:r.editableChart,gaps:r.gaps};
  $("#ppOut").innerHTML=kpi49([[r.rows,T("أعمدة في الرسم القابل للتحرير","Columns in the editable chart")],
@@ -4469,37 +4477,37 @@ const LAB49_CALC={debt:calcDebt,fdi:calcFdi,georisk:calcGeorisk,
 const LAB49_INPUTS={debt:["dbD0","dbR","dbG","dbPb","dbYears"],fdi:["fdShock"],
  georisk:["grHeat","grRain","grNile"]};
 function dl49(kind){const rows=rows49(),ctx=ctx49();
- const bin=(name,bytes,type)=>download(name,bytes,type);
- if(kind==="builder-md")download("economic-compass-built-report.md",
+ const bin=(name,bytes,type)=>{if(!bytes||!bytes.length){alert(T("امتناع: لا ملف صالح للتنزيل بهذه المدخلات.","Abstention: no valid file to download with these inputs."));return}download(name,bytes,type)};
+ const txt=(name,text,type)=>{if(!text){alert(T("امتناع: لا محتوى صالح للتنزيل بهذه المدخلات.","Abstention: no valid content to download with these inputs."));return}download(name,text,type)};
+ if(kind==="builder-md")txt("economic-compass-built-report.md",
   EC.renderBuiltReport(state.reportBlocks,ctx,"md").text,"text/markdown;charset=utf-8");
- else if(kind==="builder-html")download("economic-compass-built-report.html",
+ else if(kind==="builder-html")txt("economic-compass-built-report.html",
   EC.renderBuiltReport(state.reportBlocks,ctx,"html").text,"text/html;charset=utf-8");
- else if(kind==="offline-html")download("economic-compass-offline-report.html",
+ else if(kind==="offline-html")txt("economic-compass-offline-report.html",
   EC.offlineReport(rows,ctx).html,"text/html;charset=utf-8");
  else if(kind==="pptx-chart")bin("economic-compass-editable-chart.pptx",
-  EC.pptxEditableChart(rows.slice(0,12),ctx).bytes,
+  EC.pptxEditableChart((()=>{const _b={};rows.forEach(r=>{(_b[r.unit]=_b[r.unit]||[]).push(r)});return (Object.values(_b).sort((a,b)=>b.length-a.length)[0]||[]).slice(0,12)})(),ctx).bytes,
   "application/vnd.openxmlformats-officedocument.presentationml.presentation");
  else if(kind==="xlsx-formulas")bin("economic-compass-formulas.xlsx",
   EC.excelFormulas(rows,ctx).bytes,
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
- else if(kind==="pq-m")download("economic-compass-powerquery.pq",
+ else if(kind==="pq-m")txt("economic-compass-powerquery.pq",
   EC.powerQueryM(ctx),"text/plain;charset=utf-8");
  else if(kind.startsWith("pbi:")){const f=kind.slice(4);
   const pack=EC.powerBIPack(rows,ctx);
-  if(pack.files&&pack.files[f])download(f,pack.files[f],"text/plain;charset=utf-8");}
+  if(pack.files&&pack.files[f])download(f,pack.files[f],"text/plain;charset=utf-8");else alert(T("امتناع: لا حزمة صالحة.","Abstention: no valid pack."));}
  else if(kind==="parquet")bin("economic-compass.parquet",
   EC.parquetExport([{name:"label",type:"string"},{name:"value",type:"double"},
    {name:"unit",type:"string"},{name:"period_start",type:"string"}],
    rows.map(r=>[r.label_en||r.label_ar,r.value,r.unit,r.period_start])).bytes,
   "application/octet-stream");
- else if(kind==="sdmx")download("economic-compass.sdmx.json",
+ else if(kind==="sdmx")txt("economic-compass.sdmx.json",
   EC.sdmxJson(rows,ctx).text,"application/json;charset=utf-8");
- else if(kind==="json48")download("economic-compass-export.json",
+ else if(kind==="json48")txt("economic-compass-export.json",
   EC.jsonExport(rows,ctx).text,"application/json;charset=utf-8");
- else if(kind==="bilingual-md")download("economic-compass-bilingual.md",
-  EC.bilingualReport(ctx).md,"text/markdown;charset=utf-8");
- else if(kind==="bilingual-html")download("economic-compass-bilingual.html",
-  EC.bilingualReport(ctx).html,"text/html;charset=utf-8");}
+ else if(kind==="bilingual-md"){const _br=EC.bilingualReport(ctx);if(!_br.parity||!_br.parity.ok){alert(T("رفض: أرقام العربية والإنجليزية غير متطابقة.","Refused: Arabic/English numbers mismatch."));return}txt("economic-compass-bilingual.md",_br.md,"text/markdown;charset=utf-8");}
+ else if(kind==="bilingual-html"){const _br2=EC.bilingualReport(ctx);if(!_br2.parity||!_br2.parity.ok){alert(T("رفض: أرقام العربية والإنجليزية غير متطابقة.","Refused: Arabic/English numbers mismatch."));return}txt("economic-compass-bilingual.html",_br2.html,"text/html;charset=utf-8");}
+}
 
 const _renderV49=render;
 render=function(){_renderV49();
@@ -4768,7 +4776,7 @@ function calcApproval(){const st=state.approval||{status:"draft",history:[]};
  const label=s=>({draft:T("مسودة","Draft"),in_review:T("قيد المراجعة","In review"),
   approved_local:T("اعتماد محلي","Local approval"),
   rejected_local:T("رفض محلي","Local rejection")}[s]||s);
- $("#apvOut").innerHTML=kpi49([[label(st.status),T("الحالة الحالية","Current status")],
+ $("#apvOut").innerHTML=kpi49([[esc(label(st.status)),T("الحالة الحالية","Current status")],
    [verify.ok?T("سليمة ✓","Intact ✓"):T("مكسورة ✗","Broken ✗"),
     T("سلسلة بصمات السجل","History hash chain")],
    [T("لا — محلي فقط","No — local only"),T("اعتماد رسمي؟","Official approval?")]])
@@ -4776,7 +4784,7 @@ function calcApproval(){const st=state.approval||{status:"draft",history:[]};
   +((st.history||[]).length?tbl49([T("الوقت","Time"),T("المنفذ","Actor"),
      T("الخطوة","Step"),T("ملاحظة","Note"),T("بصمة","Hash")],
     st.history.map(h=>`<tr><td>${esc(h.at.slice(0,16).replace("T"," "))}</td>
-     <td>${esc(h.actor)}</td><td>${label(h.action)}</td>
+     <td>${esc(h.actor)}</td><td>${esc(label(h.action))}</td>
      <td>${esc(h.note)}</td><td><code>${esc(h.hash.slice(0,12))}</code></td></tr>`))
    :`<p class="muted">${T("لا خطوات بعد — ابدأ بإرسال المسودة للمراجعة.","No steps yet — send the draft to review.")}</p>`)
   +gaps49(["local_workflow_record_actor_label_unverified",
@@ -4965,7 +4973,8 @@ function act59(kind){
  else if(kind==="rc-restore"){let txt="";
   try{txt=localStorage.getItem(LS+"backup")||""}catch(e){}
   const r=EC.recoveryRestore(txt);
-  if(r.ok){state=r.state;save();
+  if(r.ok&&!confirm(T("استبدال مساحة العمل الحالية بالنسخة الاحتياطية؟","Replace current workspace with the backup?"))){logRecovery59("restore_cancelled",D.snapshot_id,false);calcRecovery();return}
+  if(r.ok){state=r.state;alts=state.alts||alts;save();shell();render();
    logRecovery59("backup_restored",D.snapshot_id,true);}
   else logRecovery59("restore_refused",r.reason,false);
   calcRecovery();}
@@ -5052,7 +5061,7 @@ const lastLab64={};
 const in64=(id,label,def,type="number")=>`<div><label for="${id}">${label}</label><input id="${id}" type="${type}" step="any" value="${esc((state.v64Inputs||{})[id]??def)}"></div>`;
 const sel64=(id,label,opts,def)=>`<div><label for="${id}">${label}</label><select id="${id}">${opts.map(o=>`<option value="${o[0]}"${String((state.v64Inputs||{})[id]??def)===String(o[0])?" selected":""}>${o[1]}</option>`).join("")}</select></div>`;
 const val64=id=>{const e=document.getElementById(id);return e?e.value:""};
-const num64=id=>{const v=val64(id);return v===""?null:Number(v)};
+const num64=id=>{const v=val64(id).trim();if(v==="")return null;const n=EC.parseImportNumber(v);return isFinite(n)?n:null};
 const foot64=id=>`<p><button data-labdl64="${id}">${T("تنزيل النتيجة JSON","Download result JSON")}</button>
  <button data-labreport64="${id}">${T("أضف ملخصًا للتقرير","Add summary to report")}</button></p></div>`;
 const nowISO64=()=>new Date().toISOString();
@@ -5150,9 +5159,9 @@ function calcDisaster(){const r=EC.disasterRecoveryPlan({
  restoreTestedDaysAgo:num64("drTested"),
  restoreMinutes:num64("drRestoreMin"),
  rpoHours:num64("drRpo")??undefined,rtoHours:num64("drRto")??undefined});
- lastLab64.disaster61=r.ok?{counts:r.counts,checks:r.checks,
-  compositeScore:null}:r;
- $("#drOut").innerHTML=r.ok?kpi49([
+ lastLab64.disaster61=r.abstained?r:{counts:r.counts,checks:r.checks,
+  compositeScore:null};
+ $("#drOut").innerHTML=!r.abstained?kpi49([
   [r.counts.pass+" / "+r.counts.warn+" / "+r.counts.fail,
    T("فحوص ناجحة / تحذير / فاشلة (منفصلة)","Pass / warn / fail checks (separate)")],
   [T("لا — خطة محلية","No — local plan"),
@@ -5302,7 +5311,7 @@ function dl64(kind){
    restoreTestedDaysAgo:num64("drTested"),
    restoreMinutes:num64("drRestoreMin"),
    rpoHours:num64("drRpo")??undefined,rtoHours:num64("drRto")??undefined});
-  if(plan.ok)download("DR-PLAN-AR.md",plan.planMarkdown,
+  if(plan.planMarkdown)download("DR-PLAN-AR.md",plan.planMarkdown,
    "text/markdown;charset=utf-8");}
  else if(kind==="qa-report"){
   const r=EC.qualityAudit(qualityEvidence64());
@@ -5584,6 +5593,7 @@ function calcConflict(){const r=buildConflict70((id,def)=>num70(id));
     +`<td>${s.internalTradeoff?T("نعم","Yes"):T("لا","No")}</td>`
     +`<td>${EC.fmt(s.netMeanDeclaredEqualWeight,1)}</td>`
     +`<td>${s.pareto?T("نعم","Yes"):T("مهيمن عليها: ","Dominated by: ")+esc(s.dominatedBy.map(polLabel).join("، "))}</td></tr>`))
+  +(r.incomplete&&r.incomplete.length?`<div class="notice err">${T("سياسات غير مكتملة مستبعدة (المفقود ليس صفرًا): ","Incomplete policies excluded (missing is not zero): ")+esc(r.incomplete.map(polLabel).join(T("، ", ", ")))}</div>`:"")
   +gaps49(r.gaps):abstain70(r);
  bind70();}
 function calcEvaluate(){const r=buildEval70((id,def)=>num70(id),
@@ -5879,16 +5889,19 @@ EC.renderBuiltReport=(blocks,ctx={},fmt="md")=>{ctx=ctx&&typeof ctx==="object"?c
    +" | "+L("المتبقي ","Residual ")+EC.fmt(fx.residual)+" | "+L("الذروة ","Peak ")+EC.fmt(fx.peak)],
   items:[L("عناصر أضفتها","Your added items"),
    ...(items.length?items.map(x=>"- "+EC.mdEscape(x)):[L("(لا عناصر مضافة)","(no added items)")])],
-  series:[L("جدول السلاسل المرخصة","Licensed series table"),
-   ...(rows.length?rows.slice(0,50).map(r=>[r.label_ar||r.label_en||r.id||"",r.value,r.unit||"",
-     r.period_start||"",r.source||""].join(" | "))
+  series:[L("جدول السلاسل (مرخصة وشخصية موسومة)","Series table (licensed + labelled personal)"),
+   ...(rows.length?[...rows.slice(0,50).map(r=>[(lang==="en"?(r.label_en||r.label_ar):(r.label_ar||r.label_en))||r.id||"",r.value,r.unit||"",
+     r.period_start||"",r.source||"",r.personal?L("شخصي","personal"):L("مرخص","licensed")].map(x=>String(x).replace(/\|/g,"/").replace(/\r?\n/g," ")).join(" | ")),
+     ...(rows.length>50?[L("عُرض 50 من ","Showing 50 of ")+rows.length]:[])]
     :[L("(لا صفوف سلاسل)","(no series rows)")])],
   gaps:[L("الفجوات والحدود المعلنة","Declared gaps & limits"),
    L("لا بيانات حية، لا توقع معتمد، والافتراضي/المدخل موسوم وليس حكوميًا فعليًا.",
      "No live data, no approved forecast; hypothetical/user-entered figures are labelled, not actual government data.")],
   sources:[L("المصادر والتراخيص","Sources & licences"),
    ...[...new Set(rows.map(r=>(r.source||"")+" | "+(r.licence||"")))].filter(x=>x.trim()!=="|")].slice(0,20)};
- const parts=sel.map(id=>sec[id]);
+ const parts=[...sel.map(id=>sec[id]),
+  [L("حدود الصدق","Honesty limits"),
+   L("صفر توقعات معتمدة، أرقام افتراضية/شخصية موسومة، لا اعتماد تشغيلي/حكومي. لقطة ","Zero approved forecasts; hypothetical/personal figures labelled; no operational/government approval. Snapshot ")+(ctx.snapshot||"")+" | "+(ctx.as_of||"")]];
  if(fmt==="html"){const body=parts.map(p=>"<section><h2>"+EC.esc(p[0])+"</h2>"
    +p.slice(1).map(l=>"<p>"+EC.esc(l)+"</p>").join("")+"</section>").join("");
   return{ok:true,abstained:false,blocks:sel,format:"html",
@@ -5900,7 +5913,7 @@ EC.renderBuiltReport=(blocks,ctx={},fmt="md")=>{ctx=ctx&&typeof ctx==="object"?c
 /* ---- V44 Offline Interactive Report: ملف HTML واحد بلا أي مرجع خارجي ---- */
 EC.offlineReport=(rows,ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
  const clean=(Array.isArray(rows)?rows:[]).filter(r=>r&&_fin49(r.value,-1e18,1e18))
-  .slice(0,500).map(r=>({label:String(r.label_ar||r.label_en||r.id||"").slice(0,200),
+  .slice(0,500).map(r=>({label:String((ctx.lang==="en"?(r.label_en||r.label_ar):(r.label_ar||r.label_en))||r.id||"").slice(0,200),personal:!!r.personal,
    value:r.value,unit:String(r.unit||"").slice(0,40),
    period:String(r.period_start||"").slice(0,20),
    source:String(r.source||"").slice(0,200),licence:String(r.licence||"").slice(0,120)}));
@@ -5935,8 +5948,9 @@ EC.offlineReport=(rows,ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
 EC.pptxEditableChart=(rows,ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
  const clean=(Array.isArray(rows)?rows:[]).filter(r=>r&&_fin49(r.value,-1e18,1e18)).slice(0,24);
  if(clean.length<2)return{ok:false,abstained:true,reason:"need_at_least_2_numeric_rows_for_chart",bytes:null};
+ if(new Set(clean.map(r=>r.unit||"")).size>1)return{ok:false,abstained:true,reason:"mixed_units_not_charted_as_one_quantity",bytes:null};
  const escX=EC.esc,title=String(ctx.title||"بوصلة الاقتصاد — رسم قابل للتحرير / Economic Compass — editable chart");
- const cats=clean.map(r=>String(r.label_ar||r.label_en||r.id||"").slice(0,60));
+ const cats=clean.map(r=>String((ctx.lang==="en"?(r.label_en||r.label_ar):(r.label_ar||r.label_en))||r.id||"").slice(0,60));
  const vals=clean.map(r=>r.value),n=clean.length;
  const wb=EC.ooxml("xlsx",["label\tvalue",...clean.map((r,i)=>cats[i].replace(/\t/g," ")+"\t"+vals[i])],title);
  const chart="<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
@@ -6022,22 +6036,20 @@ EC.excelFormulas=(rows,ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
  const cellN=(ref,v)=>"<c r=\""+ref+"\"><v>"+v+"</v></c>";
  const cellF=(ref,f)=>"<c r=\""+ref+"\"><f>"+escX(f)+"</f></c>";
  let sheet="<row r=\"1\">"+cellS("A1","label / المؤشر")+cellS("B1","value / القيمة")
-  +cellS("C1","share_of_total / الحصة من الإجمالي")+cellS("D1","unit / الوحدة")
+  +cellS("C1","rows_with_same_unit / صفوف بنفس الوحدة")+cellS("D1","unit / الوحدة")
   +cellS("E1","period / الفترة")+cellS("F1","source / المصدر")+"</row>";
  clean.forEach((r,i)=>{const k=i+2;
   sheet+="<row r=\""+k+"\">"+cellS("A"+k,String(r.label_ar||r.label_en||r.id||""))
-   +cellN("B"+k,r.value)+cellF("C"+k,"IF($B$"+(last+1)+"=0,NA(),B"+k+"/$B$"+(last+1)+")")
+   +cellN("B"+k,r.value)+cellF("C"+k,"COUNTIF($D$2:$D$"+last+",D"+k+")")
    +cellS("D"+k,r.unit||"")+cellS("E"+k,r.period_start||"")+cellS("F"+k,r.source||"")+"</row>";});
  const sumRow=last+1;
- sheet+="<row r=\""+sumRow+"\">"+cellS("A"+sumRow,"TOTAL / الإجمالي (live formula)")
-  +cellF("B"+sumRow,"SUM(B2:B"+last+")")+cellF("C"+sumRow,"SUM(C2:C"+last+")")+"</row>"
-  +"<row r=\""+(sumRow+1)+"\">"+cellS("A"+(sumRow+1),"AVERAGE / المتوسط")
-  +cellF("B"+(sumRow+1),"AVERAGE(B2:B"+last+")")+"</row>"
-  +"<row r=\""+(sumRow+2)+"\">"+cellS("A"+(sumRow+2),"MAX / الأعلى")
-  +cellF("B"+(sumRow+2),"MAX(B2:B"+last+")")+"</row>"
-  +"<row r=\""+(sumRow+3)+"\">"+cellS("A"+(sumRow+3),"MIN / الأدنى")
-  +cellF("B"+(sumRow+3),"MIN(B2:B"+last+")")+"</row>"
-  +"<row r=\""+(sumRow+4)+"\">"+cellS("A"+(sumRow+4),
+ sheet+="<row r=\""+sumRow+"\">"+cellS("A"+sumRow,"ROW COUNT / عدد الصفوف (live formula; no cross-unit total)")
+  +cellF("B"+sumRow,"COUNT(B2:B"+last+")")+"</row>"
+  +"<row r=\""+(sumRow+1)+"\">"+cellS("A"+(sumRow+1),"DISTINCT UNITS / وحدات مميزة")
+  +cellF("B"+(sumRow+1),"SUMPRODUCT(1/COUNTIF(D2:D"+last+",D2:D"+last+"))")+"</row>"
+  +"<row r=\""+(sumRow+2)+"\">"+cellS("A"+(sumRow+2),"NOTE / ملاحظة: values have unlike units — no SUM/AVERAGE across units")
+  +"</row>"
+  +"<row r=\""+(sumRow+3)+"\">"+cellS("A"+(sumRow+3),
     "Snapshot "+(ctx.snapshot||"")+" | zero approved forecasts | عدّل عمود B فتتحدث الصيغ / edit column B and formulas recalculate")+"</row>";
  const pq=EC.powerQueryM(ctx);
  const pqLines=pq.split("\n");
@@ -6050,8 +6062,8 @@ EC.excelFormulas=(rows,ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "   Paste the M code from sheet PowerQuery_M into Advanced Editor; set your CSV path.",
   "3) إغلاق وتحميل. لا اتصال حي بأي خادم — ملف محلي فقط.",
   "   Close & Load. No live server connection — local file only.",
-  "الصيغ في ورقة Data حية: SUM/AVERAGE/MAX/MIN وحصة كل صف.",
-  "Formulas on sheet Data are live: SUM/AVERAGE/MAX/MIN and row share."];
+  "الصيغ في ورقة Data حية: عدّ الصفوف والوحدات المميزة وصفوف نفس الوحدة — بلا جمع عبر وحدات مختلفة.",
+  "Formulas on sheet Data are live: row count, distinct units, same-unit counts — no summing across unlike units."];
  const insSheet=instr.map((l,i)=>"<row r=\""+(i+1)+"\">"+cellS("A"+(i+1),l)+"</row>").join("");
  const ws=body=>"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
   +"<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>"
@@ -6081,7 +6093,7 @@ EC.excelFormulas=(rows,ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   ["xl/worksheets/sheet1.xml",ws(sheet)],["xl/worksheets/sheet2.xml",ws(pqSheet)],
   ["xl/worksheets/sheet3.xml",ws(insSheet)]]);
  return{ok:true,abstained:false,bytes,rows:n,liveFormulas:true,
-  formulas:["SUM","AVERAGE","MAX","MIN","share IF/SUM"],powerQueryM:pq,
+  formulas:["COUNT","COUNTIF same-unit","SUMPRODUCT distinct units"],powerQueryM:pq,
   instructions:instr.join("\n"),
   gaps:["not_opened_in_real_excel_in_this_environment_structure_tested_only"],
   note:"live_formula_cells_not_static_values_plus_powerquery_m_and_instructions"};};
@@ -6108,9 +6120,10 @@ EC.powerBIPack=(rows,ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   +clean.map(r=>[r.label_ar||r.label_en||r.id||"",r.value,r.unit||"",r.period_start||"",
     r.source||"",r.licence||"",ctx.snapshot||"",0].map(EC.csvCell).join(",")).join("\n")+"\n";
  const dax=["// بوصلة الاقتصاد — مقاييس DAX / Economic Compass — DAX measures",
-  "Total Value = SUM ( EconomicCompass[value] )",
-  "Average Value = AVERAGE ( EconomicCompass[value] )",
+  "// Rename the imported table to EconomicCompass first / أعد تسمية الجدول المستورد إلى EconomicCompass أولًا",
+  "// No total/average across unlike units / لا إجمالي ولا متوسط عبر وحدات مختلفة",
   "Row Count = COUNTROWS ( EconomicCompass )",
+  "Distinct Units = DISTINCTCOUNT ( EconomicCompass[unit] )",
   "Approved Forecasts = 0"].join("\n");
  const theme=JSON.stringify({name:"Economic Compass",
   dataColors:["#154586","#087E83","#C99A39","#071831","#6a4c93","#0a7a5c"],
@@ -6119,8 +6132,8 @@ EC.powerBIPack=(rows,ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "Power BI — تعليمات الاستيراد / Import instructions",
   "1) نزّل ملف economic-compass-powerbi.csv من هذه الشاشة.",
   "   Download economic-compass-powerbi.csv from this screen.",
-  "2) في Power BI Desktop: الصفحة الرئيسية > الحصول على البيانات > نص/CSV واختر الملف.",
-  "   In Power BI Desktop: Home > Get Data > Text/CSV and pick the file.",
+  "2) في Power BI Desktop: الصفحة الرئيسية > الحصول على البيانات > نص/CSV واختر الملف، ثم أعد تسمية الجدول إلى EconomicCompass.",
+  "   In Power BI Desktop: Home > Get Data > Text/CSV, pick the file, then rename the table to EconomicCompass.",
   "3) أو الصق كود M (ملف .pq) في استعلام فارغ من المحرر المتقدم وعدّل المسار.",
   "   Or paste the M code (.pq) into a blank query via Advanced Editor and set the path.",
   "4) أضف مقاييس DAX من ملف .dax، وطبّق ملف السمة JSON من عرض > السمات.",
@@ -6439,7 +6452,7 @@ EC.reportFingerprint=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "gap="+fx.gap.toFixed(3),"financing="+fx.fin.toFixed(3),
   "residual="+fx.residual.toFixed(3),"peak="+fx.peak.toFixed(3),
   "peak_month="+(fx.peakMonth??fx.peak_month??""),
-  "items="+((ctx.items||[]).map(String).join(";")),
+  "items="+JSON.stringify((ctx.items||[]).map(String)),
   "hypothetical=true","approved_forecasts=0"].join("\n");
  const hash=EC.sha256Hex(canonical);
  const payload="EC50|"+(ctx.snapshot||"")+"|"+(ctx.as_of||"")+"|"+hash;
@@ -6571,15 +6584,15 @@ EC.archiveCompare=(a,b)=>{
 EC.openApiStatic=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
  const doc={openapi:"3.1.0",
   info:{title:"Economic Compass — static data & local engines",
-   version:"V70",
+   version:"V71.1",
    description:"Static GitHub Pages demo. The only HTTP resource is "
-    +"data/data.json. All V20-V70 engines run locally in the browser or "
+    +"data/data.json. All V20-V71 engines run locally in the browser or "
     +"the downloadable Python package; there is NO live API server, "
     +"no authentication and no write endpoint. Zero approved forecasts.",
    "x-approved-forecasts":0,"x-operational-approval":false},
   servers:[{url:".",description:"Static site root (relative)"}],
   paths:{"/data/data.json":{get:{
-    summary:"Licensed snapshot (33 series, 12 sections, 58 additions)",
+    summary:"Licensed snapshot (series, sections and additions as in the file; counts derived at runtime, not hard-coded here)",
     operationId:"getSnapshot",
     responses:{"200":{description:"Snapshot JSON with source, licence "
       +"and available_date per series; snapshot "
@@ -6701,13 +6714,19 @@ EC.approvalOp=(state0,op={})=>{op=op&&typeof op==="object"?op:{};
  const status=EC.APPROVAL_FLOW[st.status]?st.status:"draft";
  const history=Array.isArray(st.history)?st.history:[];
  if(op.type==="verify"){
-  let prev=st.baseHash||"genesis";
+  let prev=st.baseHash||"genesis",prevStatus=st.baseHash?null:"draft";
   for(const h of history){
+   if(prevStatus!==null&&!(EC.APPROVAL_FLOW[prevStatus]||[]).includes(h.action))
+    return{ok:false,abstained:false,
+     reason:"approval_history_illegal_transition",status};
+   prevStatus=h.action;
    const expect=EC.sha256Hex([prev,h.at,h.actor,h.action,h.note]
     .join("|")).slice(0,32);
    if(h.hash!==expect)return{ok:false,abstained:false,
     reason:"approval_history_hash_chain_broken",status};
    prev=h.hash;}
+  if(status!==prevStatus)return{ok:false,abstained:false,
+   reason:"approval_status_does_not_match_history",status};
   return{ok:true,status,entries:history.length,
    note:"hash_chain_proves_local_record_integrity_not_identity"};}
  const to=op.to;
