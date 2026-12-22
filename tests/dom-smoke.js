@@ -408,7 +408,7 @@ function makeWorld(storage, opts) { opts = opts || {};
   w8.go("approval56");
   ok(w8.main().includes("ليس اعتمادًا حكوميًا"), "V56 screen declares local-only approval");
   w8.go("fallback59");
-  ok(w8.el("fbOut").innerHTML.includes("local_snapshot_labelled")
+  ok(w8.el("fbOut").innerHTML.includes("لقطة محلية موسومة")
      && w8.main().includes("لا استبدال صامت"),
      "V59 fallback chains with labelled snapshot last resort");
   w8.go("home");
@@ -432,11 +432,11 @@ function makeWorld(storage, opts) { opts = opts || {};
   }
   w8.go("load60");
   ok(w8.main().includes("صفر مستخدمين حقيقيين")
-     && w8.el("ldOut").innerHTML.includes("stable_declared_model"),
+     && w8.el("ldOut").innerHTML.includes("مستقر في النموذج المعلن"),
      "V60 screen declares simulation only, stable verdict shown");
   w8.go("mobile62");
   ok(w8.main().includes("لا خادم دفع")
-     && w8.el("mbOut").innerHTML.includes("notification_permission"),
+     && w8.el("mbOut").innerHTML.includes("إذن الإشعارات"),
      "V62 screen declares no push server, permission check shown");
   w8.go("onprem63");
   ok(w8.main().includes("لم تُنشر")
@@ -444,7 +444,7 @@ function makeWorld(storage, opts) { opts = opts || {};
      "V63 screen declares not deployed, package files listed");
   w8.go("quality64");
   ok(w8.main().includes("لا اختبار اختراق")
-     && w8.el("qaOut").innerHTML.includes("approved_forecasts_zero"),
+     && w8.el("qaOut").innerHTML.includes("توقعات معتمدة صفر"),
      "V64 screen declares no pentest/certification, checks shown");
   w8.go("home");
   ok(w8.pool().includes("دعم القرار"), "V81.1 door decision support in nav");
@@ -480,15 +480,15 @@ function makeWorld(storage, opts) { opts = opts || {};
      && w8.main().includes("بلا فائز"),
      "V67 screen shows conflict intensity and no-winner label");
   w8.go("evaluate68");
-  ok(w8.el("evOut").innerHTML.includes("incomplete_missing_actuals")
+  ok(w8.el("evOut").innerHTML.includes("غير مكتمل — قيم فعلية مفقودة")
      && w8.main().includes("لا درجة مركبة"),
      "V68 screen shows missing-actual verdict, no composite");
   w8.go("memory69");
-  ok(w8.el("memOut").innerHTML.includes("hypothetical")
+  ok(w8.el("memOut").innerHTML.includes("افتراضي موسوم")
      && w8.main().includes("لا تاريخ مختلق"),
      "V69 screen shows labelled kinds and no-invented-history label");
   w8.go("opsroom70");
-  ok(w8.el("opsOut").innerHTML.includes("composite_index_panel")
+  ok(w8.el("opsOut").innerHTML.includes("لوحة المؤشر المركب")
      && w8.main().includes("لا توصية قرار آلية"),
      "V70 screen shows panel checks and no-automated-recommendation label");
   w8.go("home");
@@ -596,5 +596,86 @@ function makeWorld(storage, opts) { opts = opts || {};
      && fc26.includes("16.83") && fc26.includes("الذهب المباشر")
      && fc26.includes("امتناع") && !fc26.includes("NaN"),
     "V81.2 forecast board Dubai/LNG estimates + gold/USD abstention");
+  // Persistence audit: navigation must not destroy confirmed question/source
+  const LSKEY = "economic-compass-demo:state";
+  const seed40 = { scenario: {oilShock:40,gasShock:40,fxShock:10,fin:2,finMonth:1,delayMonths:0},
+    decisionQuestion: "سؤالي المؤكد نفط 40% شهر 1",
+    decisionQuestionScenario: {oilShock:40,gasShock:40,fxShock:10,fin:2,finMonth:1,delayMonths:0} };
+  const st27 = { "ec-state": JSON.stringify({ ...seed40,
+    scenario: { ...seed40.scenario, oilShock:41 }, reportSource: "reference" }) };
+  const w27 = makeWorld(st27); await w27.start(); w27.go("decisionroom80");
+  const saved27 = JSON.parse(st27[LSKEY] || st27["ec-state"]);
+  ok(saved27.decisionQuestion === seed40.decisionQuestion
+     && saved27.decisionQuestionScenario.oilShock === 40
+     && saved27.reportSource === "reference"
+     && saved27.scenario.oilShock === 41,
+    "audit: opening decision room overwrites neither question, fingerprint nor report source");
+  ok((w27.main()+w27.pool()).includes("النفط 41%"),
+    "audit: changed scenario shows regenerated question, not stale custom");
+  w27.go("whatif");
+  w27.el("w_oilShock").value = "40"; w27.el("w_oilShock").oninput();
+  w27.go("decisionroom80");
+  ok((w27.main()+w27.pool()).includes("سؤالي المؤكد نفط 40% شهر 1"),
+    "audit: returning scenario to fingerprint restores custom question");
+  // Draft: typed-but-unconfirmed survives navigation, excluded from report
+  const st28 = { "ec-state": JSON.stringify(seed40) };
+  const w28 = makeWorld(st28); await w28.start(); w28.go("decisionroom80");
+  w28.el("dr80Q").value = "مسودة نفط 55 شهر 1";
+  w28.el("dr80Oil").value = "55";
+  w28.el("dr80Q").oninput();
+  w28.go("exec79");
+  const exec28 = w28.main() + w28.pool();
+  ok(exec28.includes("سؤالي المؤكد نفط 40% شهر 1")
+     && exec28.includes("مسودة سؤال/افتراضات غير مؤكدة"),
+    "audit: exec report keeps confirmed question, draft declared excluded");
+  w28.go("decisionroom80");
+  ok(w28.el("dr80Q").value === "مسودة نفط 55 شهر 1"
+     && String(w28.el("dr80Oil").value) === "55"
+     && (w28.main()+w28.pool()).includes("مسودة غير مؤكدة"),
+    "audit: draft question+fields restored verbatim on return");
+  w28.el("dr80Run").click();
+  const saved28 = JSON.parse(st28[LSKEY]);
+  ok(saved28.scenario.oilShock === 55
+     && saved28.decisionQuestion === "مسودة نفط 55 شهر 1"
+     && saved28.decisionDraft === null,
+    "audit: explicit confirm persists draft as question+scenario, clears draft");
+  // Exec button with invalid fields must not navigate to old-scenario report
+  const st29 = { "ec-state": JSON.stringify(seed40) };
+  const w29 = makeWorld(st29); await w29.start(); w29.go("decisionroom80");
+  w29.el("dr80Oil").value = ""; w29.el("dr80Oil").oninput();
+  w29.el("dr80Exec").click();
+  ok(w29.main().includes("غرفة القرار الاقتصادي الذكية")
+     && JSON.parse(st29[LSKEY]).scenario.oilShock === 40,
+    "audit: invalid exec attempt stays in decision room, confirmed scenario intact");
+  // What-if: delay slider live; fractional scenario not quantized on entry
+  const st30 = { "ec-state": JSON.stringify({ scenario:
+    {oilShock:40.1234,gasShock:40.5,fxShock:10.25,fin:2.55,finMonth:1,delayMonths:3} }) };
+  const w30 = makeWorld(st30); await w30.start(); w30.go("whatif");
+  const saved30 = JSON.parse(st30[LSKEY]);
+  ok(saved30.scenario.oilShock === 40.1234 && saved30.scenario.gasShock === 40.5
+     && saved30.scenario.fin === 2.55 && saved30.scenario.delayMonths === 3,
+    "audit: visiting what-if does not quantize/drop confirmed scenario");
+  ok(typeof w30.el("w_delayMonths").oninput === "function",
+    "audit: what-if delay slider has live handler");
+  w30.el("w_delayMonths").value = "5"; w30.el("w_delayMonths").oninput();
+  ok(JSON.parse(st30[LSKEY]).scenario.delayMonths === 5,
+    "audit: moving delay slider alone persists delay");
+
+  // V81.2 label/version audit: non-pro Arabic screens carry no internal
+  // version labels or raw provenance/unit snake_case (format-example
+  // screens updates/update75/sandbox intentionally show field/example IDs).
+  const w31 = makeWorld({}); await w31.start();
+  for (const v of ["home","ops","sections","explorer","forecast","trust",
+      "method","gaps71","opsroom70","apidocs53","onprem63","health57",
+      "fallback59","memory69","evaluate68","builder","tools","georisk","news"]) {
+    w31.go(v);
+    const html = w31.main() + w31.pool();
+    ok(!/\bV\d+(?:\.\d+){0,2}(?:\s*[–\/-]\s*V?\d+(?:\.\d+){0,2})?\b/.test(html)
+       && !/dataset_source|licence_id|volume_pct_of_all_gdelt_articles|wgi_estimate_or_percentile_as_named|local_snapshot_labelled|declared_research_band/.test(html),
+       "audit non-pro Arabic labels clean: " + v);
+  }
+  w31.go("updates");
+  ok((w31.main()+w31.pool()).includes("التحديث المجدول مُعدّ وغير مفعّل"),
+     "audit updates screen declares scheduled update prepared, not active");
   console.log("\nDOM SMOKE TOTAL " + n + " passed");
 })().catch(e => { console.error("DOM SMOKE FAILED:", e.message); process.exit(1); });

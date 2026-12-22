@@ -138,8 +138,8 @@ ok(exists("V72-CHANGELOG-AR.md")
    && read("V72-CHANGELOG-AR.md").includes("7.0807"),
   "docs: V72 changelog present with horizon-aware Dubai MAE");
 ok(read("README.md").includes("V81") && read("README.md").includes("V75")
-   && read("index.html").includes('name="ec-build" content="81.2"'),
-  "docs: README + ec-build stamp at V81.2");
+   && read("index.html").includes('name="ec-build" content="81.3"'),
+  "docs: README + ec-build stamp at V81.3");
 ok(exists("V73-CHANGELOG-AR.md")
    && read("V73-CHANGELOG-AR.md").includes("صفر توقعات معتمدة")
    && read("V73-CHANGELOG-AR.md").includes("ليس SARIMA")
@@ -151,7 +151,7 @@ ok(exists("V74-CHANGELOG-AR.md")
    && read("V74-CHANGELOG-AR.md").includes("79.27"),
   "docs: V74 changelog present with frozen adoption verdict");
 
-for (const v of ["V75","V76","V77","V78","V79","V80","V81","V81.1","V81.2"])
+for (const v of ["V75","V76","V77","V78","V79","V80","V81","V81.1","V81.2","V81.3"])
   ok(exists(v+"-CHANGELOG-AR.md") && read(v+"-CHANGELOG-AR.md").includes("صفر توقعات معتمدة"),
     "docs: "+v+" changelog present with zero-approved label");
 for (const name of ["updateCycle75","dataLedger76","additionsLedger77","plainTerm78","executiveReport79","decisionRoom80","acceptance80"])
@@ -160,4 +160,15 @@ for (const name of ["update_cycle_75","data_ledger_76","additions_ledger_77","pl
   ok(py.includes("def "+name+"("), "engines: Python "+name+" present");
 ok(app.includes("V80_NAV") && app.includes("غرفة القرار الاقتصادي الذكية"),
    "ui: V75-V80 nav + decision room wired");
+
+// --- V81.2 label/version/scheduled audit ---
+ok(app.includes("EC.unitLabel=")&&app.includes("EC.publicText=")
+   &&app.includes("التحديث المجدول مُعدّ وغير مفعّل")
+   &&!app.includes("Scheduler off by default"),
+  "audit: Arabic label helpers wired; scheduled claim not active");
+const updWf = read(".github/workflows/update-data.yml");
+ok(updWf.includes("Incomplete World Bank payload")
+   && updWf.includes("Previous committed update is unreadable/invalid; kept untouched")
+   && pages.includes("github.event_name == 'workflow_run' && 'main'"),
+  "audit: scheduled workflows fail-closed and Pages redeploys main");
 console.log("\nQUALITY AUDIT TOTAL " + n + " passed");

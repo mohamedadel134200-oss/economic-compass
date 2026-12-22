@@ -1120,7 +1120,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
   sourceStatus:{A:"available",B:"bogus"},
   v59Inputs:{vfHash:"abc","bad key":"x"}});
  A(st59.schedules[0].freq==="weekly"&&st59.reportArchive.length===1
-  &&st59.workspaces[0].scenario.oilShock===100
+  &&st59.workspaces[0].scenario.oilShock===200
   &&st59.comments[0].status==="open"&&st59.approval.status==="draft"
   &&st59.sourceStatus.A==="available"&&!("B" in st59.sourceStatus)
   &&st59.v59Inputs.vfHash==="abc"&&!("bad key" in st59.v59Inputs),
@@ -1390,7 +1390,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  A(appSrc70.includes("V70_NAV")&&appSrc70.includes("مختبرات V65–V70")
   &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v81")
   &&EC.openApiStatic({snapshot:D.snapshot_id,as_of:D.as_of})
-    .openapi.info.version==="V81.2",
+    .openapi.info.version==="V81.3",
   "V65-V70 UI wired: nav group, 6 engines, SW cache, OpenAPI current");
  A([EC.compositeIndex,EC.costOfInaction,EC.policyConflict,
     EC.decisionEvaluation,EC.economicMemory].every(f=>f(null).abstained)
@@ -1498,7 +1498,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&src.includes("EC.CHART_HEX")&&!src.includes("var(--chart"),
   "V71.4 svg direction=ltr attribute + explicit hex, no chart CSS vars");
  {const idx714=fs.readFileSync("index.html","utf8"),sw714=fs.readFileSync("sw.js","utf8");
-  ok(idx714.includes("assets/app.js?v=81.2")&&idx714.includes("assets/style.css?v=81.2")
+  ok(idx714.includes("assets/app.js?v=81.3")&&idx714.includes("assets/style.css?v=81.3")
    &&sw714.includes("economic-compass-v81"),
    "V71.7 cache-bust ?v=71.7 + SW cache v71.7");}
  // V71.4 geometry regression: every section chart path multi-point,
@@ -1538,7 +1538,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
    {name:"data",rows:[["series_id","period_start","value","unit"],["a","2026-01-01","5","x"]]}]);
   ok(m.csv.includes('"a"')&&m.csv.includes("2026-01-01")&&m.sheets.length===2,
    "V71.3 XLSX cover sheet does not govern later sheet headers");}
- ok(src.includes('step=${x[0]==="fin"?0.1:x[0]==="oilShock"?0.001:1}')
+ ok(src.includes('step=${(x[0]==="finMonth"||x[0]==="delayMonths")?1:"any"}')
   &&src.includes('v.startsWith("sec-")')&&src.includes("memo-print"),
   "V71.3 reference preset step, secjump hash, print memo wired");
  {const idx715=fs.readFileSync("index.html","utf8"),
@@ -1552,10 +1552,10 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&sw715.includes('cache: "reload"')&&sw715.includes('"no-cache"')
    &&sw715.includes("public-updates")&&sw715.includes("navigationPreload"),
    "V71.5 SW per-item reload install, revalidated shell, no-store updates");
-  ok(idx715.includes('name="ec-build" content="81.2"')
-   &&idx715.includes("manifest.webmanifest?v=81.2")
-   &&idx715.includes("assets/logo.jpg?v=81.2")
-   &&man715.includes("icon-192.png?v=81.2")
+  ok(idx715.includes('name="ec-build" content="81.3"')
+   &&idx715.includes("manifest.webmanifest?v=81.3")
+   &&idx715.includes("assets/logo.jpg?v=81.3")
+   &&man715.includes("icon-192.png?v=81.3")
    &&!src.includes('src="assets/logo.jpg"'),
    "V71.5 every shell asset versioned (manifest/icons/logo/build meta)");
   ok(ng715.includes('location = /sw.js')&&ng715.includes('"no-store"')
@@ -1568,8 +1568,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&!svg716.includes('role=img"')&&svg716.includes('width="680" height="348"'),
   "V71.7 chart viewBox/preserveAspectRatio/intrinsic size, quoted role");
  const app716=fs.readFileSync("assets/app.js","utf8");
- ok(app716.includes('EC.BUILD="81.2"')&&app716.includes("ec-purged-81.2")
-  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="81.2"'),
+ ok(app716.includes('EC.BUILD="81.3"')&&app716.includes("ec-purged-81.3")
+  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="81.3"'),
   "V71.7 build stamp match + stale-shell purge once");}
 
 // V71.7: Canvas screen charts — every section paints coloured multi-point
@@ -2049,5 +2049,194 @@ console.log(`V2 TOTAL ${n} tests passed`);
  ok(pages.includes("workflow_run")
   &&pages.includes("Update public data (World Bank)"),
   "V81.2 pages redeploys after scheduled data update");
+ // audit fixes: revision-timing leakage, board fail-closed/data-driven
+ // abstention, hybrid common-case ranking (estimates unchanged)
+ {const mk14=()=>Array.from({length:14},(_,i)=>{
+   const y=2025+Math.floor(i/12),m=i%12+1,nm=m===12?1:m+1,ny=m===12?y+1:y;
+   return [`${y}-${String(m).padStart(2,"0")}-01`,100+i,
+    `${ny}-${String(nm).padStart(2,"0")}-10`];});
+  const clean14=EC.nowcast(mk14(),{asOf:"2026-04-01"});
+  const rev14=mk14();rev14.push(["2026-01-01",10000,"2026-03-15"]);
+  const r14=EC.nowcast(rev14,{asOf:"2026-04-01"});
+  ok(clean14.backtest.mae===0&&r14.backtest.mae===0&&r14.backtest.n===1,
+   "audit nowcast backtest origin=first availability, late revision of last-known cannot enter target forecast");
+  const Dno=JSON.parse(JSON.stringify(D));delete Dno.as_of;
+  const dk=Object.keys(Dno.series).find(x=>x.includes("dubai_usd_bbl"));
+  Dno.series[dk].history.push(["2026-12-01",999,"2027-01-10"]);
+  const bno=EC.forecastBoard812(Dno);
+  ok(bno.issuedAt===null&&bno.rows.every(r=>r.abstained&&r.estimate===null),
+   "audit board fail-closed without snapshot date, future-available value never shown");
+  const Dg=JSON.parse(JSON.stringify(D));
+  const hist30=Array.from({length:30},(_,i)=>{
+   const y=2024+Math.floor(i/12),m=i%12+1,nm=m===12?1:m+1,ny=m===12?y+1:y;
+   return [`${y}-${String(m).padStart(2,"0")}-01`,2000+i,
+    `${ny}-${String(nm).padStart(2,"0")}-10`];});
+  Dg.series.gold_direct_licensed={series_id:"gold_direct_licensed",
+   unit:"$/troy oz",source:"X",licence:"CC BY 4.0",history:hist30};
+  Dg.series.usd_egp_annual_official={series_id:"usd_egp_annual_official",
+   unit:"EGP",source:"X",licence:"CC BY 4.0",history:hist30};
+  const bg=EC.forecastBoard812(Dg);
+  ok(bg.rows[2].ok&&bg.rows[2].estimate!==null
+   &&bg.rows[3].abstained&&bg.rows[3].estimate===null
+   &&bg.rows[3].reason_en.includes("annual"),
+   "audit gold abstention data-driven; annual USD/EGP never masquerades as daily");
+  const Dshort=JSON.parse(JSON.stringify(D));
+  Dshort.series[dk].history=Dshort.series[dk].history.slice(-5);
+  ok(EC.forecastBoard812(Dshort).rows[0].reason_en.includes("Insufficient"),
+   "audit insufficient-data abstention states its real reason");
+  ok(EC.forecastBoard812({as_of:"2026-12-21",series:{a:{history:[]}}})
+     .rows.every(r=>r.abstained),
+   "audit board survives malformed series without series_id");
+  ok(b.rows[0].nextPeriodStarted===true&&b.rows[1].nextPeriodStarted===true,
+   "audit Dec-2026 estimate flagged period-already-started at 2026-12-21 snapshot");
+  const dubH=Object.values(D.series).find(x=>x.series_id.includes("dubai_usd_bbl"));
+  const hyH=EC.hybridLab74(EC.seriesBacktest(dubH));
+  ok(hyH.horizons.every(h=>h.commonCases>0
+    &&h.methods.every(m=>m.nCommonCases===h.commonCases
+      &&m.maeCommonCases!==null)
+    &&h.methods[0].method===h.bestDescriptive
+    &&h.methods.every(m=>h.methods[0].maeCommonCases<=m.maeCommonCases+1e-12)),
+   "audit hybrid best-descriptive ranked on common cases only, unequal-n MAE not compared");}
  console.log(`V81.2 TOTAL ${n} tests passed`);
+}
+
+// V81.2 persistence audit: question/scenario/memo/report adversarial cases
+{
+ const sc40={oilShock:40,gasShock:40,fxShock:10,fin:2,finMonth:1,delayMonths:0};
+ const q40="سؤالي المؤكد نفط 40% شهر 1";
+ // canonical question stored in Arabic re-renders in English (not frozen)
+ const stCan=EC.sanitizeState({scenario:sc40,
+  decisionQuestion:EC.scenarioQuestion(sc40,"ar"),decisionQuestionScenario:sc40});
+ ok(EC.questionForState(stCan,"en").startsWith("What if oil rises 40%")
+  &&EC.questionForState(stCan,"ar").includes("النفط 40%"),
+  "audit: stored canonical question follows display language");
+ // custom question stays literal in both languages
+ const stCust=EC.sanitizeState({scenario:sc40,decisionQuestion:q40,
+  decisionQuestionScenario:sc40});
+ ok(EC.questionForState(stCust,"en")===q40,
+  "audit: custom question literal, not translated/rewritten");
+ // out-of-bounds fingerprint invalidated, never clamped into a match
+ const stFp=EC.sanitizeState({scenario:{...sc40,oilShock:200},
+  decisionQuestion:"Q oil999",decisionQuestionScenario:{...sc40,oilShock:999}});
+ ok(stFp.decisionQuestionScenario===null&&stFp.decisionQuestion===""
+  &&EC.questionForState(stFp,"en").includes("200%"),
+  "audit: fingerprint oil999 invalidated, no clamped resurrection");
+ const stFp2=EC.sanitizeState({scenario:sc40,decisionQuestion:q40,
+  decisionQuestionScenario:{...sc40,finMonth:1.5}});
+ ok(stFp2.decisionQuestionScenario===null,
+  "audit: non-integer fingerprint month invalidated");
+ // saved scenarios / workspaces keep full scenario range + delay + question
+ const big={oilShock:150,gasShock:200,fxShock:100,fin:10,finMonth:9,delayMonths:3};
+ const stBig=EC.sanitizeState({
+  savedScenarios:[{...big,decisionQuestion:"Q150",decisionQuestionScenario:big}],
+  workspaces:[{id:"w1",name:"w",scenario:big,decisionQuestion:"Q150",
+   decisionQuestionScenario:big,reportItems:[]}]});
+ ok(stBig.savedScenarios[0].oilShock===150&&stBig.savedScenarios[0].fin===10
+  &&stBig.savedScenarios[0].finMonth===9&&stBig.savedScenarios[0].delayMonths===3
+  &&stBig.savedScenarios[0].decisionQuestion==="Q150",
+  "audit: saved scenario survives reload unclamped with delay+question");
+ ok(stBig.workspaces[0].scenario.oilShock===150
+  &&stBig.workspaces[0].scenario.delayMonths===3
+  &&stBig.workspaces[0].decisionQuestion==="Q150",
+  "audit: workspace survives reload unclamped with delay+question");
+ const wsOp=EC.workspaceOp([],{type:"save",name:"w",scenario:big,
+  decisionQuestion:"Q150",decisionQuestionScenario:big});
+ const wsLoad=EC.workspaceOp(wsOp.list,{type:"load",id:wsOp.item.id});
+ ok(wsLoad.scenario.delayMonths===3&&wsLoad.decisionQuestion==="Q150"
+  &&wsLoad.decisionQuestionScenario.oilShock===150,
+  "audit: workspaceOp save/load round-trips delay+question");
+ // draft survives sanitize verbatim (incl. blank/invalid), separate from confirmed
+ const stDraft=EC.sanitizeState({scenario:sc40,decisionQuestion:q40,
+  decisionQuestionScenario:sc40,
+  decisionDraft:{question:"مسودة نفط 55",oilShock:"55",gasShock:"",
+   fxShock:"10",fin:"2",finMonth:"99",delayMonths:"0"}});
+ ok(stDraft.decisionDraft.question==="مسودة نفط 55"
+  &&stDraft.decisionDraft.gasShock===""&&stDraft.decisionDraft.finMonth==="99"
+  &&EC.questionForState(stDraft,"ar")===q40,
+  "audit: unconfirmed draft persists verbatim, confirmed question untouched");
+ // question reaches every memo/report format
+ const r40=EC.scenarioResult({scenario:sc40});
+ const memo40=EC.memoFor(r40,"ar",D,[]).text;
+ for(const fmt of ["txt","md","html","csv","json","svg"])
+  ok(EC.buildReport(fmt,r40.fx,{memo:memo40,lang:"ar",snapshot:D.snapshot_id,
+   as_of:D.as_of,question:q40}).includes(q40),
+   "audit: question in downloaded report format "+fmt);
+ ok(EC.memoXlsxLines(r40.fx,{question:q40}).some(l=>l.includes(q40))
+  &&JSON.stringify(EC.executiveSheets81(r40,{snapshot:D.snapshot_id,
+   as_of:D.as_of,question:q40})).includes(q40)
+  &&JSON.stringify(EC.executiveSlides81(r40,{question:q40})).includes(q40)
+  &&EC.memoPngLines(r40.fx,{question:q40}).join(" ").includes("40%"),
+  "audit: question in XLSX lines, exec sheets/slides, PNG lines");
+ ok(EC.renderBuiltReport(["scenario"],{fx:r40.fx,question:q40,lang:"ar"},"md")
+   .text.includes(q40)
+  &&EC.bilingualReport({fx:r40.fx,snapshot:"s",as_of:"a",
+   questionAr:q40,questionEn:q40}).ok,
+  "audit: question in builder + bilingual reports, parity intact");
+ // archive entry keeps scenario+question and is searchable by question
+ const arch=EC.archiveOp([],{type:"add",entry:{title:"t",gap:1,residual:1,
+  scenario:sc40,question:q40}});
+ ok(arch.entry.scenario.oilShock===40&&arch.entry.question===q40
+  &&EC.archiveSearch(arch.list,"المؤكد").hits.length===1
+  &&EC.sanitizeState({reportArchive:arch.list}).reportArchive[0].question===q40,
+  "audit: report archive persists scenario+question, searchable");
+ // workspace export/import round-trips question, fingerprint and draft
+ const rt=EC.parseWorkspace(EC.workspaceExport(stDraft,{lang:"ar"}));
+ ok(rt.state.decisionQuestion===q40
+  &&rt.state.decisionQuestionScenario.oilShock===40
+  &&rt.state.decisionDraft.question==="مسودة نفط 55",
+  "audit: workspace export/import round-trips question+fingerprint+draft");
+ // source guards: delay slider bound, exact slider steps, DR entry non-persisting
+ const src=fs.readFileSync("assets/app.js","utf8");
+ ok(src.includes('"fin","finMonth","delayMonths"].forEach(k=>$("#w_"+k).oninput')
+  &&src.includes('step=${(x[0]==="finMonth"||x[0]==="delayMonths")?1:"any"}'),
+  "audit: whatif delay slider bound, continuous sliders step=any (no quantization)");
+ ok(src.includes("if(run(true))go(\"exec79\")")&&src.includes("else run(false);"),
+  "audit: decision-room entry display-only, exec gated on confirmed run");
+ console.log(`V81.2 persistence-audit TOTAL ${n} tests passed`);
+}
+
+// V81.2 label/version/scheduled-update audit fixes
+{
+ ok(EC.unitLabel("volume_pct_of_all_gdelt_articles","ar").includes("GDELT")
+  &&EC.unitLabel("wgi_estimate_or_percentile_as_named","ar").includes("WGI")
+  &&EC.unitLabel("pct","ar")==="٪"&&EC.unitLabel("percent per year","ar")==="٪ سنويًا",
+  "audit Arabic unit labels for GDELT/WGI/pct/percent-per-year");
+ ok(EC.frequencyLabel("quarterly","ar")==="ربع سنوي"
+  &&EC.stateLabel("research-only","ar")==="بحثي فقط"
+  &&EC.classificationLabel("essential-E2E","ar").includes("أساسي")
+  &&EC.layerLabel("L2/L7","ar")==="طبقة 2/طبقة 7",
+  "audit Arabic frequency/state/classification/layer labels");
+ const pub=EC.publicText("dataset_source=CAPMAS licence_id cc-by-igo quality=partial_fragment V18.2.1 T06","ar",false);
+ ok(!/dataset_source|licence_id|partial_fragment|V18|T06/.test(pub)
+  &&pub.includes("مصدر البيانات")&&pub.includes("إصدار سابق"),
+  "audit publicText Arabizes provenance and hides non-pro version/test labels");
+ ok(EC.publicText("V18.2.1","ar",true)==="V18.2.1",
+  "audit publicText keeps version provenance in pro mode");
+ ok(EC.plainStatus812("declared_research_band_on_wgi_estimate_minus2.5_to_2.5","ar").includes("WGI")
+  &&!EC.plainStatus812("unknown_internal_code_xyz","ar").includes("unknown_internal"),
+  "audit plainStatus exact WGI basis + unknown Arabic fallback has no snake_case");
+ const appSrc=fs.readFileSync("assets/app.js","utf8");
+ ok(appSrc.includes("التحديث المجدول مُعدّ وغير مفعّل")
+  &&appSrc.includes("Scheduled update is prepared, not active")
+  &&!appSrc.includes("Scheduler off by default")
+  &&!appSrc.includes("المجدول الخادمي مغلق افتراضيًا"),
+  "audit scheduled-update claim: prepared/not active in Arabic and English");
+ ok(appSrc.includes('j.indicator==="NY.GDP.MKTP.KD.ZG"')
+  &&appSrc.includes('j.country==="EGY"')
+  &&appSrc.includes("Identity-validated public-update file")
+  &&appSrc.includes("No public-update file is published yet"),
+  "audit public-update fetch validates identity and declares absent state");
+ const pages=fs.readFileSync(".github/workflows/pages.yml","utf8");
+ ok(pages.includes("github.event_name == 'workflow_run' && 'main'")
+  &&pages.includes('::warning::data/public-updates/ is absent')
+  &&!pages.includes("cp -r data/public-updates/. _site/data/public-updates/ 2>/dev/null || true"),
+  "audit Pages workflow_run checks out main and staging is not silently masked");
+ const upd=fs.readFileSync(".github/workflows/update-data.yml","utf8");
+ ok(upd.includes("Incomplete World Bank payload")
+  &&upd.includes("isinstance(value, bool)")
+  &&upd.includes("Missing years in annual GDP-growth payload")
+  &&upd.includes("allowed lag 3")
+  &&upd.includes("Previous committed update is unreadable/invalid; kept untouched"),
+  "audit update workflow fail-closed: pagination/bool/continuity/staleness/previous");
+ console.log(`V81.2 label/scheduled audit TOTAL ${n} tests passed`);
 }

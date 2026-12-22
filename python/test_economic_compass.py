@@ -869,7 +869,84 @@ def test_v812_review_fixes():
     assert b["rows"][3]["abstained"] and b["rows"][3]["estimate"] is None
     assert b["approved_forecasts"] == 0 and b["issued_at"] == D["as_of"]
 
+    # audit fixes (mirror JS): revision timing, fail-closed board,
+    # data-driven gold/USD abstention, hybrid common-case ranking
+    def mk14():
+        out = []
+        for i in range(14):
+            y, m = 2025 + i // 12, i % 12 + 1
+            nm, ny = (1, y + 1) if m == 12 else (m + 1, y)
+            out.append([f"{y}-{m:02d}-01", 100 + i, f"{ny}-{nm:02d}-10"])
+        return out
+    from economic_compass import nowcast as _nc, hybrid_lab_74 as _hy, \
+        series_backtest as _sb
+    assert _nc(mk14(), as_of="2026-04-01")["backtest_mae"] == 0
+    rev14 = mk14() + [["2026-01-01", 10000, "2026-03-15"]]
+    r14 = _nc(rev14, as_of="2026-04-01")
+    assert r14["backtest_mae"] == 0 and r14["backtest_n"] == 1
+    import copy as _copy
+    Dno = _copy.deepcopy(D); del Dno["as_of"]
+    dk = [k for k in Dno["series"] if "dubai_usd_bbl" in k][0]
+    Dno["series"][dk]["history"].append(["2026-12-01", 999, "2027-01-10"])
+    bno = forecast_board_812(Dno)
+    assert bno["issued_at"] is None
+    assert all(r["abstained"] and r["estimate"] is None
+               for r in bno["rows"])
+    Dg = _copy.deepcopy(D)
+    hist30 = []
+    for i in range(30):
+        y, m = 2024 + i // 12, i % 12 + 1
+        nm, ny = (1, y + 1) if m == 12 else (m + 1, y)
+        hist30.append([f"{y}-{m:02d}-01", 2000 + i, f"{ny}-{nm:02d}-10"])
+    Dg["series"]["gold_direct_licensed"] = {
+        "series_id": "gold_direct_licensed", "unit": "$/troy oz",
+        "source": "X", "licence": "CC BY 4.0", "history": hist30}
+    Dg["series"]["usd_egp_annual_official"] = {
+        "series_id": "usd_egp_annual_official", "unit": "EGP",
+        "source": "X", "licence": "CC BY 4.0", "history": hist30}
+    bg = forecast_board_812(Dg)
+    assert bg["rows"][2]["ok"] and bg["rows"][2]["estimate"] is not None
+    assert bg["rows"][3]["abstained"] and bg["rows"][3]["estimate"] is None
+    assert "annual" in bg["rows"][3]["reason_en"]
+    Dshort = _copy.deepcopy(D)
+    Dshort["series"][dk]["history"] = Dshort["series"][dk]["history"][-5:]
+    assert "Insufficient" in forecast_board_812(Dshort)["rows"][0]["reason_en"]
+    assert all(r["abstained"] for r in forecast_board_812(
+        {"as_of": "2026-12-21",
+         "series": {"a": {"history": []}}})["rows"])
+    assert b["rows"][0]["next_period_started"] is True
+    assert b["rows"][1]["next_period_started"] is True
+    dub_h = [x for x in D["series"].values()
+             if "dubai_usd_bbl" in x["series_id"]][0]
+    hy_h = _hy(_sb(dub_h))
+    for h in hy_h["horizons"]:
+        assert h["common_cases"] > 0
+        assert all(m["n_common_cases"] == h["common_cases"]
+                   and m["mae_common_cases"] is not None
+                   for m in h["methods"])
+        assert h["methods"][0]["method"] == h["best_descriptive"]
+        assert all(h["methods"][0]["mae_common_cases"]
+                   <= m["mae_common_cases"] + 1e-12
+                   for m in h["methods"])
+
 if __name__=="__main__":
     for name,fn in sorted(list(globals().items())):
         if name.startswith("test_"): fn(); print("✓",name)
     print("python tests passed")
+
+
+def test_v812_persistence_audit():
+    sc40 = {"oilShock": 40, "gasShock": 40, "fxShock": 10, "fin": 2,
+            "finMonth": 1, "delayMonths": 0}
+    st = {"scenario": sc40,
+          "decisionQuestion": scenario_question_812(sc40, "ar"),
+          "decisionQuestionScenario": dict(sc40)}
+    assert question_for_state_812(st, "en").startswith("What if oil rises 40%")
+    assert "النفط 40%" in question_for_state_812(st, "ar")
+    st2 = {"scenario": sc40, "decisionQuestion": "سؤالي المؤكد نفط 40% شهر 1",
+           "decisionQuestionScenario": dict(sc40)}
+    assert question_for_state_812(st2, "en") == "سؤالي المؤكد نفط 40% شهر 1"
+    r = scenario_result_81(sc40)
+    q = "سؤالي المؤكد نفط 40% شهر 1"
+    assert q in str(executive_sheets_81(r, question=q))
+    assert q in str(executive_slides_81(r, question=q))

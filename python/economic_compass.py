@@ -6,7 +6,7 @@
 تشغيل:  python3 economic_compass.py            # أمثلة مرجعية + ML على data.json إن وجد
 """
 from __future__ import annotations
-import json, math, os, sys
+import json, math, os, re, sys
 
 def decompose(q0,p0,fx0,q1,p1,fx1):
     """تفكيك مغلق لعبء الطاقة (مليار جنيه): سعر+صرف+كمية+تفاعل=إجمالي."""
@@ -1191,6 +1191,16 @@ def hybrid_lab_74(backtest, min_past=24):
                     P["ResidualGBT"].append(None)
             else:
                 P["ResidualGBT"].append(None)
+        # Methods activate after different past counts (0/24/36/48), so
+        # per-method MAE is not comparable across methods: ranking and
+        # best-descriptive use only cases where all five were active.
+        common_idx = [i for i in range(len(oos))
+                      if all(preds[i] is not None
+                             and math.isfinite(preds[i])
+                             for preds in P.values())]
+        m0_mae_common = (
+            sum(abs(oos[i]["preds"]["M0_last_value"] - oos[i]["actual"])
+                for i in common_idx) / len(common_idx)) if common_idx else None
         methods = []
         for method, preds in P.items():
             idx = [i for i in range(len(oos)) if preds[i] is not None
@@ -1202,9 +1212,15 @@ def hybrid_lab_74(backtest, min_past=24):
             m0mae = (sum(abs(oos[i]["preds"]["M0_last_value"]
                              - oos[i]["actual"]) for i in idx)
                      / len(idx)) if idx else None
+            mae_common = (
+                sum(abs(preds[i] - oos[i]["actual"]) for i in common_idx)
+                / len(common_idx)) if common_idx else None
             dm = _dm_test(diffs, max(0, (hz.get("horizon") or 1) - 1))
             methods.append(dict(
                 method=method, n=len(idx), mae=mae,
+                mae_common_cases=mae_common,
+                n_common_cases=len(common_idx),
+                m0_mae_common_cases=m0_mae_common,
                 m0_mae_same_cases=m0mae,
                 beats_m0=bool(mae is not None and m0mae is not None
                               and mae < m0mae),
@@ -1212,7 +1228,9 @@ def hybrid_lab_74(backtest, min_past=24):
                                  if mae is not None and m0mae else None),
                 dm_stat=dm["stat"], dm_p=dm["p"],
                 placebo_p=_placebo_p(diffs)))
-        methods.sort(key=lambda m: m["mae"] if m["mae"] is not None else 1e18)
+        methods.sort(key=lambda m: m["mae_common_cases"]
+                     if m["mae_common_cases"] is not None
+                     else m["mae"] if m["mae"] is not None else 1e18)
         stability = {}
         for method, hist in weight_hist.items():
             if len(hist) < 2:
@@ -1285,11 +1303,14 @@ def hybrid_lab_74(backtest, min_past=24):
             historical_recorded=dict(
                 nominal80_actual=56.91, nominal90_actual=75.88,
                 note="V17/V18.2.1 recorded Brent calibration, method/n unrecorded"))
-        best = next((m for m in methods if m["mae"] is not None), None)
+        best = next((m for m in methods
+                     if m["mae_common_cases"] is not None), None) \
+            if len(common_idx) >= 3 else None
         if best:
             calibration[best["method"]] = conformal_for(P[best["method"]])
         results.append(dict(
-            horizon=hz.get("horizon"), n=len(oos), methods=methods, predictions=P, weight_history=weight_hist,
+            horizon=hz.get("horizon"), n=len(oos),
+            common_cases=len(common_idx), methods=methods, predictions=P, weight_history=weight_hist,
             stability=stability, regimes=regimes, calibration=calibration,
             best_descriptive=best["method"] if best else None,
             status="insufficient_data" if len(oos) < 36 else "evaluated"))
@@ -1342,6 +1363,7 @@ def _clean_points(points, require_avail=False, as_of=None):
         avail = p[2] if len(p) > 2 and _valid_date(p[2]) else None
         if require_avail and not avail: continue
         if as_of and avail and avail > as_of: continue
+        if as_of and p[0] > as_of: continue
         if p[0] not in by or (avail or "") >= (by[p[0]][2] or ""):
             by[p[0]] = [p[0], p[1], avail]
     return [by[d] for d in sorted(by)]
@@ -1363,8 +1385,21 @@ def nowcast(points, as_of=None):
     # from revisions available by that origin's availability date only;
     # using final revised values would leak later revisions into history.
     errs = []
+    # Origin = FIRST availability of last known period, not its latest
+    # revision date: a revision arriving after the target was published
+    # must not enter the "forecast" of that target (timing leakage).
+    first_avail = {}
+    for p in points or []:
+        if isinstance(p, (list, tuple)) and len(p) > 2 \
+                and _valid_date(p[0]) and _valid_date(p[2]) \
+                and _finite_any(p[1]):
+            if p[0] not in first_avail or p[2] < first_avail[p[0]]:
+                first_avail[p[0]] = p[2]
     for i in range(13, len(pts)):
-        origin_avail = pts[i-1][2]
+        origin_avail = first_avail.get(pts[i-1][0], pts[i-1][2])
+        if first_avail.get(pts[i][0]) \
+                and first_avail[pts[i][0]] <= origin_avail:
+            continue
         known = _clean_points(points, require_avail=True, as_of=origin_avail)
         known = [p for p in known if p[0] <= pts[i-1][0]]
         if len(known) < 13:
@@ -3197,7 +3232,7 @@ def openapi_static(ctx=None):
     ctx = ctx or {}
     doc = {"openapi": "3.1.0",
            "info": {"title": "Economic Compass — static data & local engines",
-                    "version": "V81.2",
+                    "version": "V81.3",
                     "description": "Static demo. Only HTTP resources are "
                     "data files; V20-V71 engines run locally. NO live API "
                     "server, no authentication, no write endpoint. "
@@ -4839,7 +4874,7 @@ def scenario_result_81(scenario=None):
                   financingAfterHorizon=eff > 6)
     return w
 
-def executive_sheets_81(result, snapshot="", as_of=""):
+def executive_sheets_81(result, snapshot="", as_of="", question=""):
     rep = executive_report_79((result or {}).get("fx"), snapshot, as_of)
     if not rep.get("ok"):
         return []
@@ -4858,8 +4893,10 @@ def executive_sheets_81(result, snapshot="", as_of=""):
             row("peak_before_decision", f["peak_before"], "USD_bn"),
             row("peak_after_decision", f["peak_after"], "USD_bn"),
             row("peak_improvement", f["peak_improvement"], "USD_bn"),
-            row("final_gap", f["final_gap"], "USD_bn"),
-            f"snapshot\t{snapshot}\ttext", f"as_of\t{as_of}\ttext",
+            row("final_gap", f["final_gap"], "USD_bn")]
+            + (["question\t" + str(question)[:500].replace("\t", " ")
+                .replace("\n", " ") + "\ttext"] if question else [])
+            + [f"snapshot\t{snapshot}\ttext", f"as_of\t{as_of}\ttext",
             "hypothetical\ttrue\tbool", "approved_forecasts\t0\tcount"]},
         {"name": rep["sheets"][1], "lines": head + [
             row("oil_shock", sc.get("oilShock"), "percent"),
@@ -4886,7 +4923,7 @@ def executive_sheets_81(result, snapshot="", as_of=""):
             "government_operational_approval\tfalse\tbool",
             "parity_gate\tverifyScenarioMemo\ttext"]}]
 
-def executive_slides_81(result, snapshot="", as_of=""):
+def executive_slides_81(result, snapshot="", as_of="", question=""):
     rep = executive_report_79((result or {}).get("fx"), snapshot, as_of)
     if not rep.get("ok"):
         return []
@@ -4894,7 +4931,8 @@ def executive_slides_81(result, snapshot="", as_of=""):
     def F(v):
         return "—" if v is None else f"{v:,.3f}"
     return [
-        {"title": rep["slides"][0], "lines": [
+        {"title": rep["slides"][0], "lines":
+            ([f"السؤال: {str(question)[:500]}"] if question else []) + [
             f"فجوة قبل التمويل: {F(f['gap'])} مليار دولار (افتراضي)",
             f"ذروة قبل القرار: {F(f['peak_before'])} مليار دولار"]},
         {"title": rep["slides"][1], "lines": [
@@ -4975,18 +5013,19 @@ def parse_question_81(question):
             "message_ar": msg_ar, "message_en": msg_en,
             "needs_confirmation": True, "ok": not conflicts}
 
-# V81.2 سؤال موحّد مع بصمة السيناريو (مرآة JS): لا سؤال قديم فوق حسابات جديدة
+# V81.3 سؤال موحّد مع بصمة السيناريو (مرآة JS): لا سؤال قديم فوق حسابات جديدة
 def scenario_question_812(scenario=None, lang="ar"):
     sc = scenario if isinstance(scenario, dict) else {}
     delay = sc.get("delayMonths", 0) or 0
+    v = lambda k: "—" if sc.get(k) is None else sc.get(k)
     if lang == "en":
-        return (f"What if oil rises {sc.get('oilShock')}%, gas {sc.get('gasShock')}%, "
-                f"FX {sc.get('fxShock')}%, and ${sc.get('fin')}bn financing arrives "
-                f"in month {sc.get('finMonth')}"
+        return (f"What if oil rises {v('oilShock')}%, gas {v('gasShock')}%, "
+                f"FX {v('fxShock')}%, and ${v('fin')}bn financing arrives "
+                f"in month {v('finMonth')}"
                 + (f" with {delay} extra delay month(s)" if delay else "") + "?")
-    return (f"ماذا يحدث إذا ارتفع النفط {sc.get('oilShock')}% والغاز "
-            f"{sc.get('gasShock')}% والصرف {sc.get('fxShock')}% ووصل تمويل "
-            f"{sc.get('fin')} مليار دولار في الشهر {sc.get('finMonth')}"
+    return (f"ماذا يحدث إذا ارتفع النفط {v('oilShock')}% والغاز "
+            f"{v('gasShock')}% والصرف {v('fxShock')}% ووصل تمويل "
+            f"{v('fin')} مليار دولار في الشهر {v('finMonth')}"
             + (f" مع تأخير إضافي {delay} شهر" if delay else "") + "؟")
 
 def question_for_state_812(state=None, lang="ar"):
@@ -4998,50 +5037,133 @@ def question_for_state_812(state=None, lang="ar"):
     same = isinstance(fp, dict) and all(
         float(fp.get(k) or 0) == float(sc.get(k) or 0) for k in keys)
     if same and isinstance(q, str) and q.strip():
+        # canonical generated question follows display language;
+        # a hand-written question stays literal (JS mirror)
+        if q in (scenario_question_812(fp, "ar"),
+                 scenario_question_812(fp, "en")):
+            return scenario_question_812(sc, lang)
         return q
     return scenario_question_812(sc, lang)
 
 
 def forecast_board_812(data):
-    """V81.2 لوحة تقديرات بحثية موحدة (مرآة JS): نموذج ودقة ونطاق
-    وتاريخ إصدار وسبب عدم اعتماد؛ ذهب مباشر ودولار/جنيه امتناع."""
+    """V81.3 لوحة تقديرات بحثية موحدة (مرآة JS): نموذج ودقة ونطاق
+    وتاريخ إصدار وسبب عدم اعتماد؛ ذهب مباشر ودولار/جنيه امتناع
+    من البيانات لا ثابت — إن دخلت سلسلة مباشرة مرخصة تُحسب،
+    والمشتقة/السنوي البديل لا تُقدَّم كسعر مباشر/يومي."""
     data = data if isinstance(data, dict) else {}
-    series = data.get("series") or {}
+    series = data.get("series") if isinstance(data.get("series"), dict) else {}
+    all_series = [x for x in series.values()
+                  if isinstance(x, dict)
+                  and isinstance(x.get("series_id"), str)
+                  and "derived" not in x["series_id"]]
+    as_of = data.get("as_of") if _valid_date(data.get("as_of")) else None
+
     def find(frag):
-        for sr in series.values():
-            if frag in str(sr.get("series_id", "")):
-                return sr
-        return None
-    def row(frag, ar, en):
-        sr = find(frag)
-        if not sr:
-            return {"id": frag, "label_ar": ar, "label_en": en, "ok": False,
-                    "abstained": True, "estimate": None,
-                    "reason_ar": "السلسلة غير موجودة في اللقطة المرخصة"}
-        r = nowcast(sr.get("history") or [], as_of=data.get("as_of"))
+        exact = [x for x in all_series if x["series_id"] == frag
+                 or f"__series_{frag}__" in x["series_id"]]
+        if len(exact) == 1:
+            return exact[0], False
+        if len(exact) > 1:
+            return None, True
+        part = [x for x in all_series if frag in x["series_id"]]
+        if len(part) == 1:
+            return part[0], False
+        return None, len(part) > 1
+
+    def abstain(rid, ar, en, rar, ren):
+        return {"id": rid, "label_ar": ar, "label_en": en, "ok": False,
+                "abstained": True, "estimate": None,
+                "reason_ar": rar, "reason_en": ren}
+
+    def row_from(sr, rid, ar, en):
+        if not as_of:
+            return abstain(
+                rid, ar, en,
+                "تاريخ إصدار اللقطة مفقود أو غير صالح — امتناع حتى لا تُستخدم قيم متاحة مستقبلًا",
+                "Snapshot issue date missing/invalid — abstaining rather than using future-available values")
+        r = nowcast(sr.get("history") or [], as_of=as_of)
+        if not r.get("ok"):
+            return abstain(
+                sr.get("series_id"), ar, en,
+                "نقاط مؤرخة بالإتاحة غير كافية (الحد الأدنى 13) — امتناع بلا تقدير",
+                "Insufficient availability-dated points (minimum 13) — abstaining, no estimate")
         return {"id": sr.get("series_id"), "label_ar": ar, "label_en": en,
                 "unit": sr.get("unit"), "source": sr.get("source"),
-                "licence": sr.get("licence"), "ok": bool(r.get("ok")),
-                "abstained": not r.get("ok"),
+                "licence": sr.get("licence"), "ok": True,
+                "abstained": False,
                 "last_period": r.get("last_period"),
                 "last_value": r.get("last_value"),
                 "last_available": r.get("last_available"),
                 "next_period": r.get("next_period"),
+                "next_period_started": bool(
+                    r.get("next_period") and as_of >= r["next_period"]),
                 "estimate": r.get("estimate"), "lo": r.get("lo"),
                 "hi": r.get("hi"), "backtest_mae": r.get("backtest_mae"),
                 "backtest_n": r.get("backtest_n", 0),
                 "method_ar": "آخر قيمة متاحة + وسيط آخر 12 تغيرًا",
+                "method_en": "Last available value + median of last 12 changes",
+                "interval_ar": "نطاق وصفي غير معاير (المئوي 80 لأخطاء خطوة واحدة)",
+                "interval_en": "Descriptive uncalibrated interval (80th pct of one-step errors)",
                 "status_ar": "بحثي غير معتمد",
-                "reason_ar": "لا تفوق عام مثبت على آخر قيمة، والنطاق غير معاير"}
-    return {"ok": True, "approved_forecasts": 0,
-            "issued_at": data.get("as_of"), "snapshot": data.get("snapshot_id"),
+                "status_en": "Research, not approved",
+                "reason_ar": "لا تفوق عام مثبت على آخر قيمة، والنطاق غير معاير",
+                "reason_en": "No proven general superiority over last value; interval uncalibrated"}
+
+    def row(frag, ar, en):
+        sr, ambiguous = find(frag)
+        if ambiguous:
+            return abstain(frag, ar, en,
+                           "أكثر من سلسلة تطابق الاسم — امتناع بدل اختيار صامت",
+                           "Multiple series match the name — abstaining instead of silently picking one")
+        if not sr:
+            return abstain(frag, ar, en,
+                           "السلسلة غير موجودة في اللقطة المرخصة",
+                           "Series absent from the licensed snapshot")
+        return row_from(sr, frag, ar, en)
+
+    gold_c = [x for x in all_series
+              if "gold" in x["series_id"]
+              and not re.search(r"ratio|reserves|incl_gold|derived",
+                                x["series_id"])
+              and ("oz" in str(x.get("unit") or "")
+                   or re.search(r"gold_(usd|price|direct)", x["series_id"])
+                   or x["series_id"] == "gold_direct")]
+    if len(gold_c) == 1:
+        gold_row = row_from(gold_c[0], "gold_direct",
+                            "الذهب المباشر", "Direct gold")
+    else:
+        gold_row = abstain(
+            "gold_direct", "الذهب المباشر", "Direct gold",
+            "أكثر من سلسلة ذهب مباشرة محتملة — امتناع بدل اختيار صامت"
+            if len(gold_c) > 1 else
+            "لا سلسلة ذهب مباشرة مرخصة في اللقطة — النسبة المشتقة ليست سعر ذهب",
+            "Multiple possible direct-gold series — abstaining instead of silently picking one"
+            if len(gold_c) > 1 else
+            "No licensed direct gold series in snapshot — derived ratio is not a gold price")
+    usd_c = [x for x in all_series if "usd_egp" in x["series_id"]
+             and "annual" not in x["series_id"]]
+    usd_annual = any("usd_egp" in x["series_id"]
+                     and "annual" in x["series_id"] for x in all_series)
+    if len(usd_c) == 1:
+        usd_row = row_from(usd_c[0], "usd_egp",
+                           "الدولار مقابل الجنيه", "USD/EGP")
+    else:
+        usd_row = abstain(
+            "usd_egp", "الدولار مقابل الجنيه", "USD/EGP",
+            "أكثر من سلسلة دولار/جنيه محتملة — امتناع بدل اختيار صامت"
+            if len(usd_c) > 1 else
+            "الموجود سنوي بديل موسوم فقط، لا يحل محل اليومي/المحلي — امتناع"
+            if usd_annual else
+            "لا سلسلة دولار/جنيه مرخصة معرّفة (يومي/محلي) في اللقطة",
+            "Multiple possible USD/EGP series — abstaining instead of silently picking one"
+            if len(usd_c) > 1 else
+            "Only a labelled annual substitute exists; it does not replace daily/local — abstaining"
+            if usd_annual else
+            "No licensed defined USD/EGP (daily/local) series in snapshot")
+    return {"ok": True, "approved_forecasts": 0, "issued_at": as_of,
+            "snapshot": data.get("snapshot_id"),
             "rows": [row("dubai_usd_bbl", "نفط دبي", "Dubai oil"),
-                     row("lng_japan", "غاز مسال اليابان", "Japan LNG"),
-                     {"id": "gold_direct", "label_ar": "الذهب المباشر",
-                      "label_en": "Direct gold", "ok": False,
-                      "abstained": True, "estimate": None,
-                      "reason_ar": "لا سلسلة ذهب مباشرة مرخصة في اللقطة — النسبة المشتقة ليست سعر ذهب"},
-                     {"id": "usd_egp", "label_ar": "الدولار مقابل الجنيه",
-                      "label_en": "USD/EGP", "ok": False, "abstained": True,
-                      "estimate": None,
-                      "reason_ar": "لا سلسلة دولار/جنيه مرخصة معرّفة (يومي/محلي) في اللقطة"}]}
+                     row("lng_japan_usd_mmbtu", "غاز مسال اليابان",
+                         "Japan LNG"),
+                     gold_row, usd_row]}
