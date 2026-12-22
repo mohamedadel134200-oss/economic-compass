@@ -879,7 +879,7 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
  <a class=skiplink href="#main" id=skipLink>${T("تخطَّ إلى المحتوى","Skip to content")}</a>
  <div id=storeWarn class="notice err" role=alert hidden></div>
  <header class=top><button class=ghost id=menuBtn aria-label="${T("القائمة","Menu")}" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
- <img class=brand-logo width=48 height=48 src="assets/logo.jpg" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=71.5" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=brand><h1>${T("بوصلة الاقتصاد","Economic Compass")}</h1>
  <p>${T("افهم الحاضر، اختبر المستقبل، وقارن قراراتك قبل تنفيذها","Reading indicators, anticipating the future")}</p>
  <div class=team>${T("فريق بوصلة القرار","Decision Compass Team")}</div></div>
@@ -1054,7 +1054,7 @@ VIEWS.home=()=>{const fx=EC.fxRef(2,5);
  <p class=hero-actions><button class="gold btn-lg" data-go=whatif>${T("جرّب أزمة طاقة","Try an energy crisis")}</button>
  <button class=btn-lg data-go=ops>${T("افتح المنصة","Open platform")}</button>
  <button class="ghost-light btn-lg" data-go=method>${T("المنهجية والحدود","Methodology & limits")}</button></p></div>
- <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=71.5" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=hero-meta><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span><span>${T("تاريخ المعرفة","As of")} <b>${esc(D.as_of)}</b></span>
  <span>${T("فجوة افتراضية","Hypothetical gap")} <b>${EC.fmt(fx.gap)} ${T("مليار دولار","bn USD")}</b></span>
  <span>${T("متبقٍ افتراضي بعد تمويل 2 مليار","Hypothetical residual after 2bn")} <b>${EC.fmt(fx.residual)} ${T("مليار","bn")}</b></span></div></div></div>
@@ -2860,7 +2860,7 @@ VIEWS.home=()=>{const r=curR();const all=Object.values(ALL());
  </div><p class="persona-benefit"><b>${T("ماذا تستفيد؟","What do you gain?")}</b> ${T(persona[4],persona[5])}</p>
  <p class="muted">${T("تجربتك مضبوطة كـ","Your experience is set as")} <b>${T(persona[1],persona[2])}</b> —
  <button data-go="${persona[3]}">${T("ابدأ من الشاشة الأنسب","Start at the best screen")}</button></p></details></div>
- <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
+ <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=71.5" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
  <div class="hero-meta"><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span>
  <span>${T("فجوة سيناريوك","Your scenario gap")} <b>${EC.fmt(r.fx.gap)} ${T("مليار $","$bn")}</b></span>
  <span>${T("متبقٍ بسيناريوك","Your residual")} <b>${EC.fmt(r.fx.residual)}</b></span>
@@ -3318,7 +3318,7 @@ VIEWS.updates=()=>_origUpdates().replace('accept=".csv,.json,.txt"','accept=".cs
 const _renderV2=render;
 render=function(){_renderV2();
  if(view==="updates"){const el=$("#pubUpd");if(el&&!el.dataset.done){el.dataset.done="1";
-  fetch("data/public-updates/world-bank-egypt-gdp-growth.json").then(r=>r.ok?r.json():null)
+  fetch("data/public-updates/world-bank-egypt-gdp-growth.json",{cache:"no-store"}).then(r=>r.ok?r.json():null)
    .then(j=>{if(!j||!Array.isArray(j.observations)||!j.observations.length)return;
     const last=j.observations[j.observations.length-1];
     el.innerHTML=`<div class="notice okn">${T("تحديث عام مجدول","Scheduled public update")}: ${esc(j.indicator_name||j.indicator)} — ${esc(last.year)}: ${esc(last.value_percent)}% (${esc(j.source)}، ${esc(j.licence)})</div>`;})
@@ -3500,7 +3500,7 @@ VIEWS.home=()=>{const r=curR();
   <p class="herowarn" role="note">${T("نسخة بحثية تجريبية: الأرقام الافتراضية موسومة، ولا توقعات معتمدة ولا اعتماد حكومي.",
   "Experimental research: hypothetical figures are labelled; no approved forecasts, no government approval.")}</p>
   </div>
-  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
+  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=71.5" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
   </div><svg class="motif-wave" aria-hidden="true" focusable="false" viewBox="0 0 600 24" preserveAspectRatio="none"><path d="M0 10 Q37.5 1 75 10 T150 10 T225 10 T300 10 T375 10 T450 10 T525 10 T600 10" fill="none" stroke="currentColor" stroke-width="2"/></svg></section>
   ${(()=>{const card=c=>`<button class="card v19-choice" data-go="${c[0]}">${v19Icon(c[0])}
    <b>${T(c[1],c[2])}</b><span>${T(c[3],c[4])}</span></button>`;
@@ -5119,9 +5119,24 @@ let deferredInstall64=null;
 if(typeof window!=="undefined"&&window.addEventListener)
  window.addEventListener("beforeinstallprompt",e=>{
   e.preventDefault();deferredInstall64=e;});
+/* V71.5 cache hardening: never let HTTP cache pin an old sw.js/shell.
+   updateViaCache:"none" forces a fresh sw.js check; periodic update()
+   on return-to-tab + hourly; one guarded reload when a NEW worker takes
+   control (never on first install, never in a loop). */
 if(typeof navigator!=="undefined"&&"serviceWorker" in navigator
- &&typeof location!=="undefined"&&/^https?:$/.test(location.protocol||""))
- navigator.serviceWorker.register("sw.js").catch(()=>{});
+ &&typeof location!=="undefined"&&/^https?:$/.test(location.protocol||"")){
+ const hadController=!!navigator.serviceWorker.controller;
+ let reloaded715=false;
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{
+  if(hadController&&!reloaded715){reloaded715=true;location.reload()}});
+ navigator.serviceWorker.register("sw.js",{updateViaCache:"none"})
+  .then(reg=>{const upd=()=>{try{reg.update()}catch(e){}};
+   upd();
+   if(typeof document!=="undefined"&&document.addEventListener)
+    document.addEventListener("visibilitychange",()=>{
+     if(document.visibilityState==="visible")upd()});
+   if(typeof setInterval!=="undefined")setInterval(upd,3600000);})
+  .catch(()=>{});}
 
 VIEWS.load60=()=>head49("V60","اختبار حمل وضغط — محاكاة محلية فقط",
  "Load & stress test — local simulation only",
@@ -7121,10 +7136,15 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "      test: [\"CMD\", \"wget\", \"-qO-\", \"http://127.0.0.1/healthz\"]",
   "      interval: 30s","      timeout: 3s","      retries: 3",""].join("\n");
  files["deploy/nginx.conf"]=[
-  "server {","    listen 80;","    server_name _;",
-  "    root /usr/share/nginx/html;","    index index.html;",
-  "    server_tokens off;","    client_max_body_size 1m;",
-  "    gzip on;","    gzip_types text/css application/javascript application/json text/csv;",
+  "server {",
+  "    listen 80;",
+  "    server_name _;",
+  "    root /usr/share/nginx/html;",
+  "    index index.html;",
+  "    server_tokens off;",
+  "    client_max_body_size 1m;",
+  "    gzip on;",
+  "    gzip_types text/css application/javascript application/json text/csv;",
   "    add_header X-Content-Type-Options nosniff always;",
   "    add_header Referrer-Policy no-referrer always;",
   "    add_header X-Frame-Options DENY always;",
@@ -7137,15 +7157,43 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "        add_header X-Frame-Options DENY always;",
   "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'\" always;",
   "        add_header Cache-Control \"no-cache\" always;",
-  "        try_files $uri $uri/ /404.html;","    }",
+  "        try_files $uri $uri/ /404.html;",
+  "    }",
+  "    location = /sw.js {",
+  "        limit_except GET HEAD { deny all; }",
+  "        add_header X-Content-Type-Options nosniff always;",
+  "        add_header Referrer-Policy no-referrer always;",
+  "        add_header X-Frame-Options DENY always;",
+  "        add_header Cache-Control \"no-store\" always;",
+  "        try_files $uri =404;",
+  "    }",
+  "    location ~ ^/(index\\.html|404\\.html|manifest\\.webmanifest)$ {",
+  "        limit_except GET HEAD { deny all; }",
+  "        add_header X-Content-Type-Options nosniff always;",
+  "        add_header Referrer-Policy no-referrer always;",
+  "        add_header X-Frame-Options DENY always;",
+  "        add_header Cache-Control \"no-cache\" always;",
+  "        try_files $uri =404;",
+  "    }",
+  "    location /data/ {",
+  "        limit_except GET HEAD { deny all; }",
+  "        add_header X-Content-Type-Options nosniff always;",
+  "        add_header Referrer-Policy no-referrer always;",
+  "        add_header X-Frame-Options DENY always;",
+  "        add_header Cache-Control \"no-cache\" always;",
+  "        try_files $uri =404;",
+  "    }",
   "    location /assets/ {",
   "        limit_except GET HEAD { deny all; }",
   "        add_header X-Content-Type-Options nosniff always;",
   "        add_header Referrer-Policy no-referrer always;",
   "        add_header X-Frame-Options DENY always;",
   "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'\" always;",
-  "        add_header Cache-Control \"no-cache\" always;",
-  "        try_files $uri =404;","    }","}",""].join("\n");
+  "        add_header Cache-Control \"public, max-age=31536000, immutable\" always;",
+  "        try_files $uri =404;",
+  "    }",
+  "}",
+  ""].join("\n");
  files["deploy/.env.example"]=[
   "# منفذ المضيف فقط — لا أسرار في هذه الحزمة الثابتة",
   "EC_PORT="+port,""].join("\n");

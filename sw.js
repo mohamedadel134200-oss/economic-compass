@@ -1,35 +1,86 @@
-/* بوصلة الاقتصاد — عامل خدمة PWA: شبكة أولًا، وذاكرة عند الانقطاع.
-   لا دفع خلفي (لا push)، لا مزامنة، لا بيانات مستخدم تُرفع.
-   Economic Compass PWA service worker: network-first, cache fallback.
-   No push, no background sync, no user data leaves the browser. */
+/* بوصلة الاقتصاد — عامل خدمة PWA V71.5: شبكة أولًا مع إعادة تحقق،
+   وذاكرة عند الانقطاع فقط. لا دفع خلفي، لا مزامنة، لا بيانات مستخدم.
+   Economic Compass PWA service worker V71.5 (cache hardening):
+   network-first with revalidation for shell/data, versioned immutable
+   assets, cache ONLY as offline fallback. No push, no background sync. */
 "use strict";
-const CACHE = "economic-compass-v71.4";
-const SHELL = ["./", "index.html", "404.html", "manifest.webmanifest",
-  "assets/app.js?v=71.4", "assets/style.css?v=71.4", "assets/logo.jpg", "assets/icon-192.png", "assets/icon-512.png",
-  "data/data.json"];
+const CACHE = "economic-compass-v71.5";
+const SHELL = ["./", "index.html", "404.html", "manifest.webmanifest?v=71.5",
+  "assets/app.js?v=71.5", "assets/style.css?v=71.5",
+  "assets/logo.jpg?v=71.5", "assets/icon-192.png?v=71.5",
+  "assets/icon-512.png?v=71.5", "assets/icon-maskable-512.png?v=71.5",
+  "assets/apple-touch-icon.png?v=71.5", "data/data.json"];
+const CORE = ["index.html", "assets/app.js?v=71.5",
+  "assets/style.css?v=71.5", "data/data.json"];
+const shellPaths = new Set(SHELL.map(s =>
+  new URL(s, self.registration.scope).pathname));
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE)
-    .then(cache => cache.addAll(SHELL))
-    .then(() => self.skipWaiting()));
+  /* Per-item adds with cache:"reload": one missing optional asset must
+     not atomically kill the whole install (old atomic failure mode),
+     and install never copies a stale HTTP-cached shell. */
+  event.waitUntil(caches.open(CACHE).then(async cache => {
+    const results = await Promise.allSettled(SHELL.map(s =>
+      cache.add(new Request(s, { cache: "reload" }))));
+    const coreFailed = CORE.some(c =>
+      results[SHELL.indexOf(c)].status === "rejected");
+    if (coreFailed) throw new Error("core shell unavailable");
+  }).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", event => {
-  event.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys
-      .filter(key => key.startsWith("economic-compass-") && key !== CACHE).map(key => caches.delete(key))))
-    .then(() => self.clients.claim()));
+  event.waitUntil((async () => {
+    /* Remove EVERY older cached version of this platform entirely and
+       replace it with the newest shell. Prefix-scoped on purpose: the
+       github.io origin is shared with other sites (e.g. the real-estate
+       platform), whose caches must never be wiped from here. */
+    const keys = await caches.keys();
+    await Promise.all(keys
+      .filter(k => k.startsWith("economic-compass-") && k !== CACHE)
+      .map(k => caches.delete(k)));
+    if (self.registration.navigationPreload)
+      try { await self.registration.navigationPreload.enable(); } catch (e) {}
+    await self.clients.claim();
+  })());
+});
+self.addEventListener("message", event => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 self.addEventListener("fetch", event => {
   const req = event.request;
-  if (req.method !== "GET") return;
+  if (req.method !== "GET" || req.headers.has("range")) return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  event.respondWith(fetch(req).then(res => {
-    if (res && res.ok && SHELL.some(s => url.pathname.endsWith(s.split("?")[0].replace("./","/")))) {
-      const copy = res.clone();
-      caches.open(CACHE).then(cache => cache.put(req, copy)).catch(() => {});
+  /* Scheduled-update payloads: always fresh, never cached. */
+  const noStore = url.pathname.includes("/data/public-updates/");
+  const isShell = shellPaths.has(url.pathname) ||
+    req.mode === "navigate";
+  if (!isShell && !noStore) return; /* browser default for the rest */
+  event.respondWith((async () => {
+    try {
+      const preload = event.preloadResponse
+        ? await event.preloadResponse : null;
+      /* Revalidate shell/data against the network instead of trusting
+         HTTP cache (GitHub Pages serves max-age on html/json): a new
+         publish is seen on the next load, not up to a cache lifetime
+         later. Versioned ?v= assets may use the HTTP cache safely. */
+      const versioned = /[?&]v=/.test(url.search);
+      const fresh = preload || await fetch(url.href, {
+        cache: noStore ? "no-store" : versioned ? "default" : "no-cache",
+        credentials: "same-origin" });
+      if (fresh && fresh.ok && fresh.type === "basic" && !noStore) {
+        const copy = fresh.clone();
+        const key = req.mode === "navigate" ? "index.html" : req;
+        caches.open(CACHE).then(c => c.put(key, copy)).catch(() => {});
+      }
+      return fresh;
+    } catch (e) {
+      const hit = await caches.match(req, { ignoreSearch: true });
+      if (hit) return hit;
+      if (req.mode === "navigate") {
+        const shell = await caches.match("index.html");
+        if (shell) return shell;
+      }
+      return new Response("offline", { status: 504,
+        headers: { "Content-Type": "text/plain; charset=utf-8" } });
     }
-    return res;
-  }).catch(() => caches.match(req, { ignoreSearch: true })
-    .then(hit => hit || (req.mode === "navigate"
-      ? caches.match("index.html") : Response.error()))));
+  })());
 });

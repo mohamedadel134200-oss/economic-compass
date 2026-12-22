@@ -58,7 +58,8 @@ ok(manifest.display === "standalone" && manifest.lang === "ar"
    && manifest.dir === "rtl" && manifest.icons.length >= 1,
    "privacy/pwa: manifest standalone Arabic RTL with icon");
 ok(!/addEventListener\(["']push["']/.test(sw)
-   && sw.includes("fetch(req)"),
+   && sw.includes('"no-cache"') && sw.includes("allSettled")
+   && sw.includes('k.startsWith("economic-compass-") && k !== CACHE'),
    "privacy/pwa: service worker network-first, no push handler");
 ok(app.includes("local_notifications_only_no_push_server")
    && app.includes("pwa_not_native_app_no_app_store_build"),
