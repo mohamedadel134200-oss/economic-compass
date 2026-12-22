@@ -240,7 +240,7 @@ EC.transformSeries=(pts,tr)=>{const clean=(Array.isArray(pts)?pts:[])
  if(tr==="ma3")return clean.slice(2)
   .map((p,i)=>[p[0],(clean[i][1]+clean[i+1][1]+p[1])/3]);
  return clean.map(p=>[p[0],p[1]]);};
-EC.validateImportRows=all=>{const rows=[],errors=[],seen=new Set();const RESERVED=new Set(["__proto__","constructor","prototype","toString","valueOf","hasOwnProperty"]);
+EC.validateImportRows=all=>{const rows=[],errors=[],seen=new Set(),unitBySeries=new Map();const RESERVED=new Set(["__proto__","constructor","prototype","toString","valueOf","hasOwnProperty"]);
  (all||[]).forEach((r,i)=>{const v=r?r.value:null;
   if(!r||typeof r!=="object"||typeof r.series_id!=="string"||!r.series_id.trim()
    ||r.series_id.trim().length>200||RESERVED.has(r.series_id.trim())||!EC.validDate(r.period_start)||(r.unit!=null&&(typeof r.unit!=="string"||r.unit.length>200))
@@ -248,7 +248,10 @@ EC.validateImportRows=all=>{const rows=[],errors=[],seen=new Set();const RESERVE
    {errors.push(`صف ${i+1}: غير صالح أو قيمة مفقودة (لا تصبح صفرًا؛ تاريخ تقويمي صارم ورقم عشري فقط، hex مرفوض) / invalid row (strict date, decimal only, hex rejected)`);return}
   const key=String(r.series_id).trim()+"|"+r.period_start;
   if(seen.has(key)){errors.push(`صف ${i+1}: تكرار سلسلة+فترة / duplicate series+period`);return}
-  seen.add(key);rows.push({series_id:String(r.series_id).trim(),period_start:String(r.period_start),value:EC.parseImportNumber(v),unit:r.unit||""})});
+  const sid=String(r.series_id).trim(),unit=String(r.unit||"").trim();
+  if(unitBySeries.has(sid)&&unitBySeries.get(sid)!==unit){errors.push(`صف ${i+1}: تعارض وحدة لنفس السلسلة (${unitBySeries.get(sid)||"بلا وحدة"} ≠ ${unit||"بلا وحدة"}) — لا تُعاد تسمية القيم بصمت / unit conflict for same series_id`);return}
+  unitBySeries.set(sid,unit);
+  seen.add(key);rows.push({series_id:sid,period_start:String(r.period_start),value:EC.parseImportNumber(v),unit})});
  return{rows,errors};};
 /* ---------- إصلاحات مراجعة مستقلة + رسوم الأقسام (دوال نقية قابلة للاختبار) ---------- */
 EC.esc=s=>String(s??"").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -439,11 +442,11 @@ EC.buildReport=(fmt,fx,meta)=>{const gap=EC.round3(fx.gap),residual=EC.round3(fx
   hypothetical:true,gap,financing:fin,financing_month:finMonth,residual,peak,
   peak_frozen_calendar:7.177,peak_difference_at_reference:0.163,peak_difference_vs_frozen:EC.round3(7.177-peak),peak_note:peakNote,
   items,approved_forecasts:0},null,2);
- if(fmt==="md")return "# "+EC.mdEscape(memo).replace(/\n/g,"\n\n")+
+ if(fmt==="md"){const _ml=String(memo).split(/\r?\n/);return "# "+EC.mdEscape(_ml[0]||"")+(_ml.length>1?"\n\n"+_ml.slice(1).map(l=>EC.mdEscape(l)).join("\n\n"):"")+
   "\n\n"+peakNote+
   "\n\nSnapshot: "+EC.mdEscape(snap)+" | As of: "+EC.mdEscape(asof)+
   " | Hypothetical | 0 approved forecasts"+
-  (items.length?"\n\n## عناصر مضافة / Added items\n"+items.map(x=>"- "+EC.mdEscape(x)).join("\n"):"");
+  (items.length?"\n\n## عناصر مضافة / Added items\n"+items.map(x=>"- "+EC.mdEscape(x)).join("\n"):"");}
  if(fmt==="html")return "<!doctype html><html lang="+(meta.lang==="en"?"en dir=ltr":"ar dir=rtl")+"><meta charset=utf-8>"+
   "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\"><title>"+(meta.lang==="en"?"Economic Compass":"بوصلة الاقتصاد")+"</title><body style=\"font-family:sans-serif\"><pre>"+
   EC.esc(memo)+"</pre><p>"+EC.esc(peakNote)+"</p><p>Snapshot "+EC.esc(snap)+" | "+EC.esc(asof)+
@@ -783,6 +786,206 @@ EC.chartTableRows=ch=>{if(ch.series.length)return ch.series.map(s=>{
   unit:ch.unit,first:null,last:v.value==null?null:["",v.value],min:null,max:null})));
  return ch.items.map(it=>({label_ar:it.label_ar,label_en:it.label_en,unit:ch.unit,
   first:null,last:["",it.value],min:null,max:null}));};
+/* V71.7 — Canvas screen charts (root fix for the live diagonal).
+   Screen charts no longer depend on inline-SVG parsing or CSS
+   animation/clip/dash rules at all: they are painted by JS onto
+   <canvas> with explicit colours. EC.chartSVG remains only for
+   export/download artefacts. The final frame is always painted
+   first; the reveal animation is a progressive enhancement with a
+   timed final-frame guarantee, so a paused/hidden tab can never
+   leave an empty or diagonal chart. */
+EC._chartSpecs={};let _ecCid=0;
+EC.chartCanvas=(ch,lang)=>{const id="c"+(++_ecCid);
+ EC._chartSpecs[id]={ch,lang};
+ const label=lang==="ar"?(ch.title_ar||"رسم بياني"):(ch.title_en||"Chart");
+ return `<canvas class="ec-chart" data-cid="${id}" width="680" height="348" role="img" aria-label="${EC.esc(label)}"></canvas>`;};
+EC.singleCanvas=(pts,label)=>{const id="c"+(++_ecCid);
+ EC._chartSpecs[id]={ch:{kind:"single",pts,title_ar:label||"رسم خطي",title_en:label||"Line chart"},lang:EC.lang};
+ return `<canvas class="ec-chart" data-cid="${id}" width="760" height="300" role="img" aria-label="${EC.esc(label||"رسم خطي")}"></canvas>`;};
+EC.sparkCanvas=pts=>{const v=(pts||[]).slice(-24).map(p=>p[1]).filter(isFinite);
+ if(v.length<2)return"";const id="c"+(++_ecCid);
+ EC._chartSpecs[id]={ch:{kind:"spark",vals:v},lang:EC.lang};
+ return `<canvas class="ec-chart ec-spark" data-cid="${id}" width="240" height="72" aria-hidden="true"></canvas>`;};
+EC.drawChartSpec=(ctx,W,H,spec,progress,dark)=>{
+ const ch=spec.ch,lang=spec.lang||"ar",L=(a,e)=>lang==="ar"?a:e;
+ const ink=dark?"#F4F6F8":"#102840",grid="#B9C6D6",axis="#5A6B80";
+ const pad={l:76,r:20,t:34,b:56},pw=W-pad.l-pad.r,ph=H-pad.t-pad.b;
+ const dec=v=>Math.abs(v)>=100?0:Math.abs(v)>=10?1:2;
+ const tick=v=>EC.fmt(v,dec(v)),short=d=>String(d||"").slice(0,7);
+ const T0=d=>{const t=Date.parse(d+"T00:00:00Z");return isFinite(t)?t:0};
+ ctx.clearRect(0,0,W,H);ctx.direction="ltr";ctx.textBaseline="alphabetic";
+ const font=(s,w)=>{ctx.font=(w||600)+" "+s+"px 'IBM Plex Sans Arabic',Inter,Tahoma,sans-serif"};
+ const text=(t,x,y,align,size,weight,color)=>{font(size||15,weight);ctx.fillStyle=color||ink;
+  ctx.textAlign=align||"left";ctx.fillText(String(t),x,y);ctx.textAlign="left"};
+ const clipPlot=()=>{ctx.save();ctx.beginPath();
+  ctx.rect(pad.l,0,Math.max(0,pw*progress),H);ctx.clip()};
+ const yGrid=(mn,mx)=>{const rg=(mx-mn)||1;
+  for(let i=0;i<=4;i++){const f=i/4,v=mn+f*rg,y=H-pad.b-f*ph;
+   ctx.strokeStyle=grid;ctx.lineWidth=1.2;ctx.setLineDash([]);
+   ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();
+   text(tick(v),pad.l-8,y+4,"right",15,600)}};
+ const frame=(mn,mx,x0,x1,xtitle)=>{
+  text(L("الوحدة: ","Unit: ")+(ch.unit||""),pad.l,18,"left",17,800,dark?"#35B5A5":"#00796B");
+  if(mx!=null)yGrid(mn,mx);
+  ctx.strokeStyle=axis;ctx.lineWidth=2;ctx.setLineDash([]);
+  ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,H-pad.b);
+  ctx.lineTo(W-pad.r,H-pad.b);ctx.stroke();
+  if(x0){text(short(x0),pad.l,H-32,"left",15,600);
+   const xm=short(new Date((Date.parse(x0)+Date.parse(x1))/2).toISOString());
+   text(xm,(pad.l+W-pad.r)/2,H-32,"center",15,600);
+   text(short(x1),W-pad.r,H-32,"right",15,600)}
+  text(xtitle||L("التاريخ","Date"),(pad.l+W-pad.r)/2,H-8,"center",17,800,
+   dark?"#35B5A5":"#00796B")};
+ const dateX=series=>{const ts=series.flatMap(x=>x.pts.map(p=>T0(p[0])));
+  const lo=Math.min(...ts),hi=Math.max(...ts),rg=(hi-lo)||1;
+  return d=>pad.l+((T0(d)-lo)/rg)*pw};
+ const line=(xy,color,width)=>{ctx.strokeStyle=color;ctx.lineWidth=width||3.8;
+  ctx.lineJoin="round";ctx.lineCap="round";ctx.setLineDash([]);
+  ctx.beginPath();xy.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+  ctx.stroke()};
+ const dot=(x,y,color,r)=>{ctx.fillStyle=color;ctx.beginPath();
+  ctx.arc(x,y,r||5.5,0,Math.PI*2);ctx.fill()};
+ if(ch.kind==="spark"){const v=ch.vals,mn=Math.min(...v),mx=Math.max(...v),rg=(mx-mn)||1;
+  const xy=v.map((x,i)=>[4+i*(W-8)/(v.length-1),H-4-(x-mn)/rg*(H-8)]);
+  clipPlot();line(xy,"#0E9A8B",3.2);ctx.restore();
+  dot(xy[xy.length-1][0],xy[xy.length-1][1],"#0E9A8B",4);return}
+ if(ch.kind==="single"){const pts=(ch.pts||[]).filter(p=>isFinite(p[1]));
+  if(pts.length<2){text(L("بيانات غير كافية للرسم","Insufficient data"),pad.l,60);return}
+  const vs=pts.map(p=>p[1]),mn=Math.min(...vs),mx=Math.max(...vs),rg=(mx-mn)||1;
+  const X=dateX([{pts}]),Y=v=>H-pad.b-((v-mn)/rg)*ph;
+  frame(mn,mx,pts[0][0],pts[pts.length-1][0]);
+  clipPlot();
+  const xy=_down(pts).map(p=>[X(p[0]),Y(p[1])]);
+  ctx.beginPath();xy.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+  ctx.lineTo(xy[xy.length-1][0],H-pad.b);ctx.lineTo(xy[0][0],H-pad.b);
+  ctx.closePath();ctx.fillStyle="rgba(47,111,190,.16)";ctx.fill();
+  line(xy,"#2F6FBE");ctx.restore();
+  dot(xy[0][0],xy[0][1],"#0E9A8B",4);
+  dot(xy[xy.length-1][0],xy[xy.length-1][1],"#2F6FBE",6);
+  text(L("آخر قيمة ","Last ")+EC.fmt(pts[pts.length-1][1],2),
+   xy[xy.length-1][0]-6,Math.max(18,xy[xy.length-1][1]-10),"right",17,800);
+  return}
+ if(ch.kind==="multiples"){frame(null,null,"","",
+   L("كل لوحة بمقياسها ووحدتها","Each panel has its own scale and unit"));
+  const phh=(H-58)/Math.max(1,ch.series.length);
+  ch.series.forEach((s,si)=>{const pts=_down(s.pts);
+   const vs=pts.map(p=>p[1]),mn=Math.min(...vs),mx=Math.max(...vs),rg=(mx-mn)||1;
+   const y0=30+si*phh,y1=y0+phh-34,X=dateX([s]);
+   const xy=pts.map(p=>[X(p[0]),y1-((p[1]-mn)/rg)*(y1-y0-22)]);
+   ctx.fillStyle=dark?"rgba(127,140,160,.14)":"rgba(127,140,160,.08)";
+   ctx.strokeStyle=grid;ctx.lineWidth=1;
+   ctx.beginPath();ctx.rect(pad.l-58,y0-4,W-pad.l+58-pad.r,phh-6);ctx.fill();ctx.stroke();
+   clipPlot();line(xy,EC.CHART_HEX[si%8]);ctx.restore();
+   dot(xy[xy.length-1][0],xy[xy.length-1][1],EC.CHART_HEX[si%8]);
+   const lab=L(s.label_ar,s.label_en),last=s.pts[s.pts.length-1];
+   text((lab.length>34?lab.slice(0,34)+"…":lab)+" ("+s.unit+")",pad.l-50,y0+13,"left",17,800);
+   text(L("الأدنى ","Min ")+tick(mn)+" | "+L("الأعلى ","Max ")+tick(mx)+" | "+
+    short(s.pts[0][0])+" – "+short(last[0]),pad.l-50,y1+17,"left",15,600);
+   text(L("آخر قيمة ","Last ")+tick(last[1]),W-pad.r-4,y0+13,"right",17,800)});
+  return}
+ if(ch.kind==="lines"){const all=ch.series.flatMap(s=>s.pts.map(p=>p[1]));
+  if(!all.length){text(L("لا بيانات للرسم","No data to chart"),pad.l,60);return}
+  let mn=Math.min(...all),mx=Math.max(...all);
+  if(mn>0)mn=Math.min(0,mn);
+  if(ch.slug==="geopolitics"){mn=Math.min(mn,0);mx=Math.max(mx,0)}
+  const rg=(mx-mn)||1,Y=v=>H-pad.b-((v-mn)/rg)*ph,X=dateX(ch.series);
+  const dates=ch.series.flatMap(s=>s.pts.map(p=>p[0])).sort();
+  frame(mn,mx,dates[0],dates[dates.length-1]);
+  if(mn<0&&mx>0){ctx.strokeStyle=axis;ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(pad.l,Y(0));ctx.lineTo(W-pad.r,Y(0));ctx.stroke();
+   text("0",W-pad.r-4,Y(0)-5,"right",15,600)}
+  clipPlot();
+  ch.series.forEach((s,si)=>{const xy=_down(s.pts).map(p=>[X(p[0]),Y(p[1])]);
+   line(xy,EC.CHART_HEX[si%8])});
+  ctx.restore();
+  const ends=ch.series.map((s,si)=>({si,y:Y(s.pts[s.pts.length-1][1]),
+   v:s.pts[s.pts.length-1][1],
+   x:X(s.pts[s.pts.length-1][0])})).sort((a,b)=>a.y-b.y);
+  for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<19)ends[i].y=ends[i-1].y+19;
+  ends.forEach(e=>{dot(e.x,Math.min(H-pad.b-4,Math.max(pad.t+12,e.y)),
+    EC.CHART_HEX[e.si%8]);
+   text(tick(e.v),W-pad.r-8,Math.min(H-pad.b-4,Math.max(pad.t+12,e.y-7)),
+    "right",17,800)});
+  return}
+ if(ch.kind==="stacked"){const n=ch.series[0]?.pts.length||0;
+  const totals=Array.from({length:n},(_,i)=>ch.series.reduce((a,s)=>a+(s.pts[i]?.[1]||0),0));
+  const mx=Math.max(...totals,1),Y=v=>H-pad.b-(v/mx)*ph,X=dateX(ch.series);
+  const dates0=ch.series[0].pts.map(p=>p[0]);
+  frame(0,mx,dates0[0],dates0[dates0.length-1]);
+  let lower=Array(n).fill(0);clipPlot();
+  ch.series.forEach((s,si)=>{const upper=lower.map((v,i)=>v+(s.pts[i]?.[1]||0));
+   const top=_down(upper.map((v,i)=>[dates0[i],v]),160);
+   const bot=_down(lower.map((v,i)=>[dates0[i],v]),160).reverse();
+   ctx.beginPath();
+   top.forEach((p,i)=>i?ctx.lineTo(X(p[0]),Y(p[1])):ctx.moveTo(X(p[0]),Y(p[1])));
+   bot.forEach(p=>ctx.lineTo(X(p[0]),Y(p[1])));ctx.closePath();
+   ctx.globalAlpha=.82;ctx.fillStyle=EC.CHART_HEX[si%8];ctx.fill();
+   ctx.globalAlpha=1;ctx.strokeStyle=EC.CHART_HEX[si%8];ctx.lineWidth=2;ctx.stroke();
+   lower=upper});
+  ctx.restore();
+  text(L("الإجمالي الأخير ","Latest total ")+tick(totals[n-1]),
+   W-pad.r-8,Y(totals[n-1])-8,"right",17,800);
+  return}
+ if(ch.kind==="bars"){const items=ch.items,mx=Math.max(...items.map(i=>i.value),1);
+  frame(null,null,"","",L("عدد السلاسل المرخصة لكل قسم","Licensed series per section"));
+  const bh=ph/items.length,xw=pw-64;
+  for(let i=0;i<=4;i++){const f=i/4,x=pad.l+f*xw;
+   ctx.strokeStyle=grid;ctx.lineWidth=1.2;ctx.beginPath();
+   ctx.moveTo(x,pad.t);ctx.lineTo(x,H-pad.b);ctx.stroke();
+   text(tick(f*mx),x,H-32,"center",15,600)}
+  clipPlot();
+  items.forEach((it,i)=>{const y=pad.t+i*bh,w=xw*(it.value/mx);
+   ctx.fillStyle=EC.chartVar(it.color);
+   ctx.fillRect(pad.l,y+16,Math.max(0,w),Math.max(5,bh-20))});
+  ctx.restore();
+  items.forEach((it,i)=>{const y=pad.t+i*bh,w=xw*(it.value/mx);
+   text(L(it.label_ar,it.label_en).slice(0,34),pad.l,y+12,"left",15,700);
+   text(EC.fmt(it.value,0),pad.l+Math.max(0,w)+7,
+    y+16+Math.max(5,bh-20)/2+4,"left",17,800)});
+  return}
+ if(ch.kind==="grouped"){const vals=ch.groups.flatMap(g=>g.values.map(v=>v.value))
+   .filter(v=>v!=null);
+  const mx=Math.max(...vals,1),Y=v=>H-pad.b-(v/mx)*ph;
+  frame(0,mx,"","","");
+  const gw=pw/ch.groups.length;clipPlot();
+  ch.groups.forEach((g,gi)=>{const bw=Math.min(52,(gw-34)/g.values.length);
+   ctx.strokeStyle=grid;ctx.lineWidth=1.2;ctx.beginPath();
+   ctx.moveTo(pad.l+gi*gw,pad.t);ctx.lineTo(pad.l+gi*gw,H-pad.b);ctx.stroke();
+   g.values.forEach((v,vi)=>{if(v.value==null)return;
+    const x=pad.l+gi*gw+17+vi*bw;
+    ctx.fillStyle=EC.chartVar(v.color);
+    ctx.fillRect(x,Y(v.value),bw-5,H-pad.b-Y(v.value))})});
+  ctx.restore();
+  ch.groups.forEach((g,gi)=>{const bw=Math.min(52,(gw-34)/g.values.length);
+   g.values.forEach((v,vi)=>{const x=pad.l+gi*gw+17+vi*bw;
+    if(v.value==null){text(L("لم يُشغّل","not run"),x+bw/2,H-pad.b-8,"center",15,600)}
+    else text(EC.fmt(v.value,v.value<20?2:0),x+(bw-5)/2,Y(v.value)-6,"center",17,800);
+    text(L(v.label_ar||v.label,v.label_en||v.label),x+(bw-5)/2,H-pad.b+16,"center",15,700)});
+   text(L(g.label_ar,g.label_en),pad.l+gi*gw+gw/2,H-18,"center",17,800)});
+  return}
+ if(ch.kind==="waterfall"){let cum=0;const steps=ch.items.map(it=>{
+   if(it.kind==="start"){cum=it.value;return{...it,from:0,to:it.value}}
+   if(it.kind==="total")return{...it,from:0,to:it.value};
+   const from=cum;cum+=it.value;return{...it,from,to:cum}});
+  const mx=Math.max(...steps.map(s=>Math.max(s.from,s.to)),1);
+  const Y=v=>H-pad.b-(v/mx)*ph,bw=pw/steps.length;
+  frame(0,mx,"","",L("خطوات السيناريو الافتراضي","Hypothetical scenario steps"));
+  clipPlot();
+  steps.forEach((s,i)=>{const x=pad.l+i*bw+20,w=bw-40;
+   const col=s.kind==="delta"?"#0a7a5c":s.kind==="total"?EC.CHART_HEX[2]:EC.CHART_HEX[0];
+   ctx.fillStyle=col;
+   ctx.fillRect(x,Y(Math.max(s.from,s.to)),w,
+    Math.max(3,Math.abs(Y(s.from)-Y(s.to))));
+   if(i<steps.length-1){ctx.strokeStyle=axis;ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(x+w,Y(s.to));
+    ctx.lineTo(pad.l+(i+1)*bw+20,Y(s.to));ctx.stroke()}});
+  ctx.restore();
+  steps.forEach((s,i)=>{const x=pad.l+i*bw+20,w=bw-40;
+   text(EC.fmt(s.kind==="delta"?s.value:s.to),x+w/2,
+    Y(Math.max(s.from,s.to))-8,"center",17,800);
+   text(L(s.label_ar,s.label_en).slice(0,16),x+w/2,H-pad.b+19,"center",15,700)});
+  return}
+};
 const PERSONAS=EC.PERSONAS=[["citizen","مواطن","Citizen","ops",
   "تفهم حال الاقتصاد بلغة بسيطة: مؤشرات مختارة بمصدرها وتاريخها، وجرّب صدمة نفط لترى أثرها دون ادعاء توقع.",
   "Understand the economy in plain language: selected indicators with source and date, and try an oil shock without any forecast claim."],
@@ -851,24 +1054,40 @@ const NAVGROUPS=[["نظرة عامة","Overview",["home","ops","sections"]],
 ["الثقة والمخرجات","Trust & outputs",["assistant","trust","updates","reports","tools","method","gaps71"]]];
 function download(name,content,type="text/plain"){const b=new Blob([content],{type});const a=document.createElement("a");
  a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
-function lineChart(pts,w=760,h=270){if(pts.length<2)return`<p class=muted>${T("بيانات غير كافية للرسم","Insufficient data to chart")}</p>`;
- const vs=pts.map(p=>p[1]),mn=Math.min(...vs),mx=Math.max(...vs),rg=(mx-mn)||1;
- const ts=pts.map(p=>Date.parse(p[0]+"T00:00:00Z")),lo=Math.min(...ts),hi=Math.max(...ts);
- const xy=pts.map((p,i)=>[64+((isFinite(ts[i])?ts[i]:lo)-lo)/((hi-lo)||1)*(w-92),h-48-((p[1]-mn)/rg)*(h-78)]);
- const d=xy.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
- const grid=[0,.25,.5,.75,1].map(f=>{const y=30+f*(h-78);return `<line class=gridline style="stroke:#B9C6D6;stroke-width:1.2;stroke-dasharray:none;opacity:.85" x1=64 x2=${w-28} y1=${y} y2=${y}/><text class=tick style="fill:currentColor;font-size:15px" x=56 y=${y+4} text-anchor=end>${EC.fmt(mx-f*rg,Math.abs(mx)>=100?0:1)}</text>`}).join("");
- const area=d+` L${xy[xy.length-1][0].toFixed(1)} ${h-48} L${xy[0][0].toFixed(1)} ${h-48} Z`;
- const mid=pts[Math.floor(pts.length/2)][0];
- return `<svg class="chart" direction="ltr" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" width="${w}" height="${h}" role="img" aria-label="${T("رسم خطي","Line chart")}">${grid}
- <line class=axisline style="stroke:#5A6B80;stroke-width:2;stroke-dasharray:none" x1=64 y1=30 x2=64 y2=${h-48}/><line class=axisline style="stroke:#5A6B80;stroke-width:2;stroke-dasharray:none" x1=64 y1=${h-48} x2=${w-28} y2=${h-48}/>
- <path class=chart-area d="${area}" fill="#2F6FBE" style="fill:#2F6FBE;animation:ec-fade-safe .9s ease-out backwards;clip-path:none;transform:none" opacity=.16/><path class="chart-line" d="${d}" fill="none" stroke="#2F6FBE" style="stroke:#2F6FBE;animation:ec-fade-safe .9s ease-out backwards;clip-path:none;transform:none;stroke-dasharray:none" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round"/>
- <circle class=chart-dot cx=${xy[0][0].toFixed(1)} cy=${xy[0][1].toFixed(1)} r=4 fill="#0E9A8B" style="fill:#0E9A8B;animation:ec-fade-safe .9s ease-out backwards;clip-path:none;transform:none"/>
- <circle class=chart-dot cx=${xy[xy.length-1][0].toFixed(1)} cy=${xy[xy.length-1][1].toFixed(1)} r=6 fill="#2F6FBE" style="fill:#2F6FBE;animation:ec-fade-safe .9s ease-out backwards;clip-path:none;transform:none"/>
- <text class=val-label x=${xy[xy.length-1][0]-6} y=${Math.max(18,xy[xy.length-1][1]-10)} text-anchor=end>${T("آخر قيمة","Last")} ${EC.fmt(pts[pts.length-1][1],2)}</text>
- <text class=tick x=64 y=${h-28}>${esc(String(pts[0][0]).slice(0,7))}</text>
- <text class=tick x=${w/2} y=${h-28} text-anchor=middle>${esc(String(mid).slice(0,7))}</text>
- <text class=tick x=${w-28} y=${h-28} text-anchor=end>${esc(String(pts[pts.length-1][0]).slice(0,7))}</text>
- <text class=axis-title x=${w/2} y=${h-8} text-anchor=middle>${T("التاريخ","Date")}</text></svg>`}
+function lineChart(pts,w=760,h=270){if(!pts||pts.length<2)return`<p class=muted>${T("بيانات غير كافية للرسم","Insufficient data to chart")}</p>`;
+ return EC.singleCanvas(pts,T("رسم خطي","Line chart"))}
+function drawCharts(root){if(typeof document==="undefined")return;
+ const scope=root&&root.querySelectorAll?root:document;
+ scope.querySelectorAll("canvas.ec-chart").forEach(cv=>{
+  const spec=EC._chartSpecs[cv.dataset.cid];if(!spec||cv._ecDrawn===spec)return;
+  cv._ecDrawn=spec;
+  const cssW=cv.clientWidth||cv.parentElement?.clientWidth||680;
+  const W=Math.max(300,Math.min(900,cssW));
+  const H=Math.round(W*(spec.ch.kind==="single"?300/760:348/680));
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+"px";
+  const ctx=cv.getContext("2d");if(!ctx)return;
+  const dark=document.body.classList.contains("dark");
+  const paint=pr=>{ctx.setTransform(dpr,0,0,dpr,0,0);
+   EC.drawChartSpec(ctx,W,H,spec,pr,dark)};
+  paint(1); /* final frame first: never empty, never diagonal */
+  const reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduce||document.visibilityState!=="visible"||!window.requestAnimationFrame)return;
+  const t0=performance.now(),dur=900;
+  const step=t=>{const pr=Math.min(1,(t-t0)/dur);paint(pr);
+   if(pr<1)requestAnimationFrame(step)};
+  requestAnimationFrame(step);
+  setTimeout(()=>paint(1),dur+250); /* guarantee final frame */
+ })}
+if(typeof document!=="undefined"&&typeof MutationObserver!=="undefined"){
+ let _ecQueued=false;
+ const queueDraw=()=>{if(_ecQueued)return;_ecQueued=true;
+  requestAnimationFrame(()=>{_ecQueued=false;drawCharts(document)})};
+ new MutationObserver(queueDraw).observe(document.documentElement,
+  {childList:true,subtree:true});
+ if(typeof window!=="undefined")window.addEventListener("resize",()=>{
+  document.querySelectorAll("canvas.ec-chart").forEach(cv=>{cv._ecDrawn=null});
+  queueDraw()});}
 function bars(items){const mx=Math.max(...items.map(i=>Math.abs(i[1])),1);
  return items.map(([k,v])=>`<div class="row barrow"><span class=barlabel>${esc(k)}</span>
  <span class=bartrack><span class=barfill style="width:${Math.abs(v)/mx*100}%;background:${v<0?"var(--neg)":"#0E9A8B"}"></span></span>
@@ -879,7 +1098,7 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
  <a class=skiplink href="#main" id=skipLink>${T("تخطَّ إلى المحتوى","Skip to content")}</a>
  <div id=storeWarn class="notice err" role=alert hidden></div>
  <header class=top><button class=ghost id=menuBtn aria-label="${T("القائمة","Menu")}" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
- <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=71.6" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=71.7" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=brand><h1>${T("بوصلة الاقتصاد","Economic Compass")}</h1>
  <p>${T("افهم الحاضر، اختبر المستقبل، وقارن قراراتك قبل تنفيذها","Reading indicators, anticipating the future")}</p>
  <div class=team>${T("فريق بوصلة القرار","Decision Compass Team")}</div></div>
@@ -898,7 +1117,7 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
  <button id=dlBtn>${T("التنزيلات","Downloads")}</button></header>
  <div class=layout><div class=sideoverlay id=sideOverlay hidden></div><nav class=side id=side aria-label="${T("التنقل","Navigation")}"><button class=sideclose id=sideClose aria-label="${T("إغلاق القائمة","Close menu")}">✕ ${T("إغلاق","Close")}</button>
  ${NAVGROUPS.map(g=>{const items=g[2].map(id=>NAV.find(n=>n[0]===id)).filter(n=>n&&!hiddenNav().includes(n[0]));
-  return items.length?`<h3 class="sidehead navgroup">${T(g[0],g[1])}</h3>`+items.map(n=>`<span class=navrow><button data-view="${n[0]}" class="${view===n[0]?"active":""}" ${view===n[0]?'aria-current="page"':""}>${T(n[1],n[2])}</button>${n[0]==="home"?"":`<button class=eye data-hidenav="${n[0]}" title="${T("إخفاء هذا القسم من القائمة","Hide this section")}" aria-label="${T("إخفاء","Hide")} ${T(n[1],n[2])}"></button>`}</span>`).join(""):""}).join("")}
+  return items.length?`<h3 class="sidehead navgroup">${T(g[0],g[1])}</h3>`+items.map(n=>`<span class=navrow><button data-view="${n[0]}" class="${view===n[0]?"active":""}" ${view===n[0]?'aria-current="page"':""}>${T(n[1],n[2])}</button>${n[0]==="home"?"":`<button class=eye data-hidenav="${n[0]}" title="${T("إخفاء هذا القسم من القائمة","Hide this section")}" aria-label="${T("إخفاء","Hide")} ${T(n[1],n[2])}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg></button>`}</span>`).join(""):""}).join("")}
  ${hiddenNav().length?`<p class=sidehead>${T("أقسام مخفية","Hidden sections")}</p>${NAV.filter(n=>hiddenNav().includes(n[0])).map(n=>`<button data-shownav="${n[0]}">${T("إظهار","Show")} ${T(n[1],n[2])}</button>`).join("")}
  <button id=showAllNav>${T("إظهار كل الأقسام","Show all sections")}</button>`:""}
  <p class=sidehead>${T("مساحتي (محلية بالمتصفح)","My workspace (local)")}</p>
@@ -957,9 +1176,9 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
  $("#exportWs").onclick=()=>download("economy-compass-workspace.json",
   EC.workspaceExport(state,{lang,fontScale,dark:document.body.classList.contains("dark"),
    at:new Date().toISOString()}),"application/json");
- $("#wsFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;
+ $("#wsFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
   if(f.size>5*1024*1024){alert(T("تجاوز حد 5MB","Over 5MB"));return}
-  const w=EC.parseWorkspace(await f.text());
+  let w=null;try{w=EC.parseWorkspace(await f.text())}catch(err){alert(T("تعذر قراءة الملف","Could not read file"));return}
   if(!w){alert(T("ملف مساحة عمل غير صالح","Invalid workspace file"));return}
   if(!confirm(T("سيستبدل الاستيراد مساحة عملك الحالية. متابعة؟","Import will replace your current workspace. Continue?")))return;
   state=w.state;alts=state.alts;const savedOk=save();
@@ -1054,7 +1273,7 @@ VIEWS.home=()=>{const fx=EC.fxRef(2,5);
  <p class=hero-actions><button class="gold btn-lg" data-go=whatif>${T("جرّب أزمة طاقة","Try an energy crisis")}</button>
  <button class=btn-lg data-go=ops>${T("افتح المنصة","Open platform")}</button>
  <button class="ghost-light btn-lg" data-go=method>${T("المنهجية والحدود","Methodology & limits")}</button></p></div>
- <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=71.6" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=71.7" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=hero-meta><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span><span>${T("تاريخ المعرفة","As of")} <b>${esc(D.as_of)}</b></span>
  <span>${T("فجوة افتراضية","Hypothetical gap")} <b>${EC.fmt(fx.gap)} ${T("مليار دولار","bn USD")}</b></span>
  <span>${T("متبقٍ افتراضي بعد تمويل 2 مليار","Hypothetical residual after 2bn")} <b>${EC.fmt(fx.residual)} ${T("مليار","bn")}</b></span></div></div></div>
@@ -1093,7 +1312,7 @@ function sectionFigure(sec){const ch=EC.sectionChart(D,sec.slug);
  <span class=chartmeta-row><span class=chartmeta><b>${T("الوحدة","Unit")}:</b> ${esc(ch.unit)}</span>
  <span class=chartmeta><b>${T("النافذة","Window")}:</b> ${esc(ch.window)}</span>
  ${(ch.source_ar||ch.sources.length)?`<span class=chartmeta><b>${T("المصدر","Source")}:</b> ${esc(T(ch.source_ar||ch.sources.join("؛ "),ch.source_en||ch.sources.join("; ")))}</span>`:""}</span></figcaption>
- ${EC.chartSVG(ch,lang)}
+ ${EC.chartCanvas(ch,lang)}
  ${legend?`<div class=legend>${legend}</div>`:""}
  <p class=muted>${esc(T(ch.note_ar,ch.note_en))}</p>
  <details><summary>${T("جدول بيانات الرسم (بديل نصي)","Chart data table (text alternative)")}</summary>
@@ -1343,7 +1562,7 @@ VIEWS.updates=()=>`<h2>${T("مركز التحديث والاستيراد الم�
  <div class=card><h3>${T("استيراد CSV/JSON/Excel محلي","Local CSV/JSON/Excel import")}</h3>
  <p class=muted>${T("الأعمدة: series_id, period_start, value, unit. حد 5MB. لا يُرفع ملفك للخارج، ولا تُنفذ صيغ/ماكرو. المفقود لا يصبح صفرًا. التاريخ تقويمي صارم YYYY-MM-DD (2026-99-99 وزوائد بعد التاريخ مرفوضة)، والقيمة عشرية فقط (hex مثل 0x10 مرفوض؛ أرقام عربية وفاصلة عشرية ٫ مقبولة وتُحوّل لنقطة).","Columns series_id,period_start,value,unit. 5MB max, never uploaded. Strict calendar date YYYY-MM-DD (2026-99-99 and trailing junk rejected); decimal values only (hex like 0x10 rejected; Arabic digits and ٫ decimal separator accepted and converted).")}</p>
  <p><button id=tplBtn>${T("تنزيل قالب","Template")}</button> <button id=sampleBtn>${T("ملف مثال","Sample")}</button></p>
- <label for=impFile>${T("اختر ملف CSV/JSON/Excel","Choose a CSV/JSON/Excel file")}</label><input type=file id=impFile accept=".csv,.json,.txt">
+ <label for=impFile>${T("اختر ملف CSV/JSON/Excel","Choose a CSV/JSON/Excel file")}</label><input type=file id=impFile accept=".csv,.json,.txt,.xlsx">
  <label for=impText>${T("أو الصق جدول CSV","Or paste CSV")}</label><textarea id=impText rows=5 style="width:100%">series_id,period_start,value,unit
 demo_series,2026-11-01,90.2,$/bbl</textarea>
  <p><button id=impPreview>${T("معاينة وتحقق","Preview & validate")}</button></p><div id=impOut aria-live=polite></div>
@@ -1352,7 +1571,7 @@ VIEWS.reports=()=>{const fx=EC.fxRef(2,5);
  return `<h2>${T("استوديو التقارير والتنزيل","Reports & Downloads")} ${hyp()}</h2><div class=card>
  <p>${T("مذكرة قرار من صفحة واحدة: فجوة","One-page memo: gap")} ${EC.fmt(fx.gap)} – ${T("متبقٍ","residual")} <b>${EC.fmt(fx.residual)}</b> ${T("مليار $ بعد تمويل 2 مليار (افتراضي)","$bn after 2bn financing (hypothetical)")} | ${T("ذروة","peak")} ${EC.fmt(fx.peak)}. ${esc(T(EC.PEAK_NOTE_AR,EC.PEAK_NOTE_EN))}</p>
  <p class=muted>${T("كل مخرج يحمل تاريخ المعرفة وهوية اللقطة والوحدات والمصدر ووسم المحاكاة، ويمر ببوابة تطابق القيمة المرئية قبل التنزيل.","Every output carries snapshot identity and passes visible-value parity gate.")}</p>
- <p>${["html","md","csv","json","svg","png","txt"].map(f=>`<button data-report="${f}">${f.toUpperCase()}</button>`).join(" ")}
+ <p class=dlgrid>${["html","md","csv","json","svg","png","txt"].map(f=>`<button data-report="${f}">${f.toUpperCase()}</button>`).join(" ")}
  <button id=printBtn>${T("طباعة / PDF","Print / PDF")}</button>
  <a class=btn href="data/licensed-history-embedded.csv" download>${T("بيانات مرخصة CSV","Licensed CSV")}</a>
  <a class=btn href="data/data.json" download>data.json</a></p>
@@ -1672,7 +1891,7 @@ function render(){document.body.classList.toggle("has-bottomnav",!!document.quer
    $("#cmpOut").innerHTML=
    (r.common.length<2?`<div class="notice err">${T("لا فترة مشتركة كافية للمقارنة العادلة","Insufficient common period")}</div>`
    :`<p class=muted>${T("فترة مشتركة","Common period")} ${esc(r.common[0])} – ${esc(r.common[r.common.length-1])} (${r.common.length}) | ${T("أساس 100 عند أول فترة مشتركة — رسم واحد بمحور واحد","Base 100 at first common period — one chart, one axis")}</p>
-    ${EC.chartSVG(ch,lang)}
+    ${EC.chartCanvas(ch,lang)}
     <div class=legend><span class=leg><span class=sw style="background:#2F6FBE"></span>${esc(sLabel(a))}</span>
     <span class=leg><span class=sw style="background:#0E9A8B"></span>${esc(sLabel(b))}</span></div>`)};
   $("#cmpBtn").onclick=run;run();
@@ -2024,7 +2243,7 @@ EC.ooxml=(fmt,lines,title)=>{const escX=EC.esc;
   ["_rels/.rels",`<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`],
   ["word/document.xml",`<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${paras}</w:body></w:document>`]]);
  if(fmt==="xlsx"){const rows=lines.map((l,i)=>{const cells=l.split("\t").map((c,j)=>{
-   const ref=String.fromCharCode(65+j)+(i+1);const num=Number(c);
+   const ref=(()=>{let n=j+1,c="";while(n>0){const m=(n-1)%26;c=String.fromCharCode(65+m)+c;n=Math.floor((n-1)/26)}return c})()+(i+1);const num=Number(c);
    return c.trim()!==""&&isFinite(num)?`<c r="${ref}"><v>${num}</v></c>`
     :`<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${escX(c)}</t></is></c>`}).join("");
    return`<row r="${i+1}">${cells}</row>`}).join("");
@@ -2035,11 +2254,11 @@ EC.ooxml=(fmt,lines,title)=>{const escX=EC.esc;
    ["xl/_rels/workbook.xml.rels",`<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`],
    ["xl/worksheets/sheet1.xml",`<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rows}</sheetData></worksheet>`]]);}
  /* pptx: شريحة عنوان + شريحة محتوى */
- const slide=(t,body)=>`<?xml version="1.0" encoding="UTF-8"?><p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:sp><p:txBody><a:bodyPr/><a:p><a:r><a:rPr lang="ar-EG" sz="2800"/><a:t>${escX(t)}</a:t></a:r></a:p>${body.map(l=>`<a:p><a:r><a:rPr lang="ar-EG" sz="1600"/><a:t>${escX(l)}</a:t></a:r></a:p>`).join("")}</p:txBody></p:sp></p:spTree></p:cSld></p:sld>`;
+ const slide=(t,body)=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr><p:sp><p:nvSpPr><p:cNvPr id="2" name="Title"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="457200" y="274638"/><a:ext cx="8229600" cy="6400800"/></a:xfrm></p:spPr><p:txBody><a:bodyPr wrap="square"><a:normAutofit/></a:bodyPr><a:lstStyle/><a:p><a:r><a:rPr lang="ar-EG" sz="2800" b="1"/><a:t>${escX(t)}</a:t></a:r></a:p>${body.map(l=>`<a:p><a:r><a:rPr lang="ar-EG" sz="1600"/><a:t>${escX(l)}</a:t></a:r></a:p>`).join("")}</p:txBody></p:sp></p:spTree></p:cSld></p:sld>`;
  return EC.zipStore([["[Content_Types].xml",
   `<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slides/slide1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/><Override PartName="/ppt/slides/slide2.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/></Types>`],
   ["_rels/.rels",`<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/></Relationships>`],
-  ["ppt/presentation.xml",`<?xml version="1.0"?><p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:sldIdLst><p:sldId id="256" r:id="rId1"/><p:sldId id="257" r:id="rId2"/></p:sldIdLst></p:presentation>`],
+  ["ppt/presentation.xml",`<?xml version="1.0"?><p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:sldSz cx="9144000" cy="6858000"/><p:sldIdLst><p:sldId id="256" r:id="rId1"/><p:sldId id="257" r:id="rId2"/></p:sldIdLst></p:presentation>`],
   ["ppt/_rels/presentation.xml.rels",`<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide2.xml"/></Relationships>`],
   ["ppt/slides/slide1.xml",slide(title,lines.slice(0,3))],
   ["ppt/slides/slide2.xml",slide(title,lines.slice(3))]]);};
@@ -2808,10 +3027,7 @@ NAVGROUPS.length=0;NAVGROUPS.push(
  ["جرّب وقرّر","Try & decide",["whatif","lab","decision","sandbox"]],
  ["المخاطر والمواعيد","Risks & dates",["alerts","calendar","time"]],
  ["اسأل ونزّل","Ask & download",["assistant","trust","updates","reports","tools","method","gaps71"]]);
-const spark=(pts,w=120,h=36)=>{const v=pts.slice(-24).map(p=>p[1]).filter(isFinite);
- if(v.length<2)return"";const mn=Math.min(...v),mx=Math.max(...v),rg=(mx-mn)||1;
- const d=v.map((x,i)=>(i?"L":"M")+(4+i*(w-8)/(v.length-1)).toFixed(1)+" "+(h-4-(x-mn)/rg*(h-8)).toFixed(1)).join(" ");
- return`<svg class="v2-spark" direction="ltr" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path class="spark-line" d="${d}" fill="none" stroke="#0E9A8B" style="stroke:#0E9A8B;animation:ec-fade-safe .9s ease-out backwards;clip-path:none;transform:none;stroke-dasharray:none" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg>`};
+const spark=pts=>EC.sparkCanvas(pts);
 const scenBanner=()=>{const r=curR();return`<div class="notice v2-scenbar">${T("السيناريو الحالي","Current scenario")}:
  ${T("نفط","oil")} ${r.s.oilShock}% · ${T("غاز","gas")} ${r.s.gasShock}% · ${T("صرف","FX")} ${r.s.fxShock}% ·
  ${T("تمويل","financing")} ${r.s.fin} ${T("شهر","month")} ${r.s.finMonth} —
@@ -2860,7 +3076,7 @@ VIEWS.home=()=>{const r=curR();const all=Object.values(ALL());
  </div><p class="persona-benefit"><b>${T("ماذا تستفيد؟","What do you gain?")}</b> ${T(persona[4],persona[5])}</p>
  <p class="muted">${T("تجربتك مضبوطة كـ","Your experience is set as")} <b>${T(persona[1],persona[2])}</b> —
  <button data-go="${persona[3]}">${T("ابدأ من الشاشة الأنسب","Start at the best screen")}</button></p></details></div>
- <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=71.6" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
+ <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=71.7" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
  <div class="hero-meta"><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span>
  <span>${T("فجوة سيناريوك","Your scenario gap")} <b>${EC.fmt(r.fx.gap)} ${T("مليار $","$bn")}</b></span>
  <span>${T("متبقٍ بسيناريوك","Your residual")} <b>${EC.fmt(r.fx.residual)}</b></span>
@@ -3305,7 +3521,7 @@ async function xlsxToCSV(buf){const files=await unzipTexts(buf);
  if(typeof window!=="undefined")window.__lastXlsxSheets=merged.sheets;
  return merged.csv;}
 const _origUpdates=VIEWS.updates;
-VIEWS.updates=()=>_origUpdates().replace('accept=".csv,.json,.txt"','accept=".csv,.json,.txt,.xlsx"')
+VIEWS.updates=()=>_origUpdates().replace('accept=".csv,.json,.txt,.xlsx"','accept=".csv,.json,.txt,.xlsx"')
  +`<div class="card"><h3>${T("آخر تحديث فعلي لكل مؤشر (إتاحة)","Last actual update per indicator")}</h3>
  <div class="tblwrap"><table><tr><th>${T("المؤشر","Indicator")}</th><th>${T("الفترة","Period")}</th>
  <th>${T("تاريخ الإتاحة","Available")}</th><th>${T("المصدر","Source")}</th></tr>
@@ -3337,11 +3553,12 @@ render=function(){_renderV2();
    $("#cmpOut").innerHTML=r.common.length<2
     ?`<div class="notice err">${T("لا فترة مشتركة كافية — البيانات الشخصية تحتاج فترتين مشتركتين على الأقل مع المقارن","Insufficient common period")}</div>`
     :`<p class="muted">${T("فترة مشتركة","Common")} ${esc(r.common[0])} – ${esc(r.common[r.common.length-1])} (${r.common.length})</p>
-      ${EC.chartSVG(ch,lang)}<div class="legend">
+      ${EC.chartCanvas(ch,lang)}<div class="legend">
       <span class="leg"><span class="sw" style="background:#2F6FBE"></span>${esc(sLabel(a))}</span>
       <span class="leg"><span class="sw" style="background:#0E9A8B"></span>${esc(sLabel(b))}</span></div>`};
   $("#cmpBtn").onclick=run;run();
   $("#cmpCsv").onclick=()=>{const a=EC.allSeries(D,state)[$("#cmpA").value],b=EC.allSeries(D,state)[$("#cmpB").value];
+   if(!a||!b){alert(T("اختر سلسلتين صالحتين أولًا","Choose two valid series first"));return}
    const r=EC.commonRebase(a.history,b.history);
    if(r.common.length<2){alert(T("لا فترة مشتركة كافية","Insufficient common period"));return}
    download("compare-index.csv",EC.compareCSV(a,b,r),"text/csv;charset=utf-8")};}
@@ -3390,10 +3607,7 @@ render=function(){_renderV2();
    في القسم)، ثلاثة أوضاع، وخمسة أسئلة لكل نتيجة. */
 const curR=()=>EC.scenarioResult(state);
 const ALL=()=>EC.allSeries(D,state);
-const spark=(pts,w=120,h=36)=>{const v=pts.slice(-24).map(p=>p[1]).filter(isFinite);
- if(v.length<2)return"";const mn=Math.min(...v),mx=Math.max(...v),rg=(mx-mn)||1;
- const d=v.map((x,j)=>(j?"L":"M")+(4+j*(w-8)/(v.length-1)).toFixed(1)+" "+(h-4-(x-mn)/rg*(h-8)).toFixed(1)).join(" ");
- return`<svg class="v2-spark" direction="ltr" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path class="spark-line" d="${d}" fill="none" stroke="#0E9A8B" style="stroke:#0E9A8B;animation:ec-fade-safe .9s ease-out backwards;clip-path:none;transform:none;stroke-dasharray:none" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg>`};
+const spark=pts=>EC.sparkCanvas(pts);
 const xrayBtn=(id,label)=>`<button class="v2-xray-btn" data-xray="${esc(id)}" aria-label="${T("تفاصيل المؤشر: ","Indicator details: ")}${esc(label)}">${T("التفاصيل","Details")}</button>`;
 
 state.mode=["simple","pro","executive"].includes(state.mode)?state.mode:"simple";
@@ -3500,7 +3714,7 @@ VIEWS.home=()=>{const r=curR();
   <p class="herowarn" role="note">${T("نسخة بحثية تجريبية: الأرقام الافتراضية موسومة، ولا توقعات معتمدة ولا اعتماد حكومي.",
   "Experimental research: hypothetical figures are labelled; no approved forecasts, no government approval.")}</p>
   </div>
-  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=71.6" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
+  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=71.7" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
   </div><svg class="motif-wave" aria-hidden="true" focusable="false" viewBox="0 0 600 24" preserveAspectRatio="none"><path d="M0 10 Q37.5 1 75 10 T150 10 T225 10 T300 10 T375 10 T450 10 T525 10 T600 10" fill="none" stroke="currentColor" stroke-width="2"/></svg></section>
   ${(()=>{const card=c=>`<button class="card v19-choice" data-go="${c[0]}">${v19Icon(c[0])}
    <b>${T(c[1],c[2])}</b><span>${T(c[3],c[4])}</span></button>`;
@@ -3622,7 +3836,7 @@ const labFoot=id=>`<p><button data-labdl="${id}">${T("تنزيل النتيجة 
 const kpiCards=items=>`<div class="grid">${items.map(x=>
  `<div class="card"><div class="kpi">${x[0]}</div><div class="muted">${x[1]}</div></div>`).join("")}</div>`;
 const srcLine=s=>s?`<p class="muted">${T("المصدر","Source")}: ${esc(s.source)} | ${T("الترخيص","Licence")}: ${esc(s.licence)} | ${T("أحدث فترة","Latest period")}: ${esc(s.latest?s.latest.period_start:"-")} | ${T("متاح","Available")}: ${esc(s.latest?s.latest.available_date:"-")}</p>`:"";
-const numIn=(id,label,val,step="any")=>`<div><label for="${id}">${label}</label><input id="${id}" type="number" step="${step}" value="${val}"></div>`;
+const numIn=(id,label,val,step="any")=>`<div><label for="${id}">${label}</label><input id="${id}" type="text" inputmode="decimal" value="${val}"></div>`;
 const rangeIn=(id,label,min,max,step,val)=>`<div><label for="${id}">${label}: <b id="${id}V">${val}</b></label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${val}"></div>`;
 
 /* V20 */
@@ -3706,7 +3920,7 @@ VIEWS.rootcause=()=>labHead("V29","لماذا تغيّرت النتيجة؟ — 
 
 /* ---- حسابات الشاشات ---- */
 const val=id=>{const e=document.getElementById(id);return e?e.value:""};
-const num=id=>{const v=val(id);return v===""?NaN:Number(v)};
+const num=id=>{const v=val(id);return v===""?NaN:EC.parseImportNumber(v)};
 function calcNowcast(){const s=ALL()[val("ncSeries")];if(!s)return;
  const asOfRaw=val("ncAsof").trim();
  const asOfBad=asOfRaw&&!EC.validDate(asOfRaw);
@@ -3959,7 +4173,7 @@ const labFoot39=id=>`<p><button data-labdl39="${id}">${T("تنزيل النتي�
 const kpi39=items=>`<div class="grid">${items.map(x=>
  `<div class="card"><div class="kpi">${x[0]}</div><div class="muted">${x[1]}</div></div>`).join("")}</div>`;
 const src39=s=>s?`<p class="muted">${T("المصدر","Source")}: ${esc(s.source)} | ${T("الترخيص","Licence")}: ${esc(s.licence||"-")} | ${T("أحدث فترة","Latest period")}: ${esc(s.latest?s.latest.period_start:"-")} | ${T("متاح","Available")}: ${esc(s.latest?s.latest.available_date:"-")}</p>`:"";
-const numIn39=(id,label,val,step="any")=>`<div><label for="${id}">${label}</label><input id="${id}" type="number" step="${step}" value="${val}"></div>`;
+const numIn39=(id,label,val,step="any")=>`<div><label for="${id}">${label}</label><input id="${id}" type="text" inputmode="decimal" value="${val}"></div>`;
 const find39=frag=>Object.values(ALL()).find(s=>s.series_id.includes(frag));
 const DUBAI39="add2__energy__wb_pinksheet_price_components_monthly__series_dubai_usd_bbl__value";
 
@@ -4027,7 +4241,7 @@ VIEWS.labor=()=>labHead39("V39","العمالة والأجور — تشغيل م
 
 /* ---- حسابات الشاشات ---- */
 const val39=id=>{const e=document.getElementById(id);return e?e.value:""};
-const num39=id=>{const v=val39(id);return v===""?NaN:Number(v)};
+const num39=id=>{const v=val39(id);return v===""?NaN:EC.parseImportNumber(v)};
 function calcNews(){const items=Object.values(ALL()).filter(s=>s.series_id.includes("gdelt"));
  const r=EC.newsIntel(items,{requireAvail:true,asOf:D.as_of,keyword:val39("niKw")});lastLab39.news=r;
  $("#niOut").innerHTML=(r.abstained
@@ -4304,9 +4518,9 @@ const head49=(ver,ar,en,dAr,dEn)=>`<h2>${T(ar,en)} <span class="tag res">${ver} 
  "Zero approved forecasts — no operational/government approval. Hypothetical/user-entered figures are labelled; gaps are declared, never invented.")}</p>`;
 const foot49=id=>`<p><button data-labdl49="${id}">${T("تنزيل النتيجة JSON","Download result JSON")}</button>
  <button data-labreport49="${id}">${T("أضف ملخصًا للتقرير","Add summary to report")}</button></p></div>`;
-const in49=(id,label,def)=>`<div><label for="${id}">${label}</label><input id="${id}" type="number" step="any" value="${esc((state.v49Inputs||{})[id]??def)}"></div>`;
+const in49=(id,label,def)=>`<div><label for="${id}">${label}</label><input id="${id}" type="text" inputmode="decimal" value="${esc((state.v49Inputs||{})[id]??def)}"></div>`;
 const val49=id=>{const e=document.getElementById(id);return e?e.value:""};
-const num49=id=>{const v=val49(id);return v===""?NaN:Number(v)};
+const num49=id=>{const v=val49(id);return v===""?NaN:EC.parseImportNumber(v)};
 const kpi49=items=>`<div class="grid">${items.map(x=>
  `<div class="card"><div class="kpi">${x[0]}</div><div class="muted">${x[1]}</div></div>`).join("")}</div>`;
 const tbl49=(head,rows)=>`<div class="tblwrap"><table><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr>${rows.join("")}</table></div>`;
@@ -4998,7 +5212,7 @@ function act59(kind){
   if(txt.length>5*1024*1024){alert(T("تجاوز حد 5MB","Exceeds 5MB limit"));return}
   if(!confirm(T("استبدال مساحة العمل الحالية؟","Replace current workspace?")))return;
   const ws=EC.parseWorkspace(txt);
-  if(ws){state=ws.state;save();calcWorkspaces();
+  if(ws){state=ws.state;alts=state.alts;if(ws.lang){lang=ws.lang;store.set(LS+"lang",lang)}if(ws.fontScale!=null){fontScale=ws.fontScale;store.set(LS+"font",fontScale)}if(ws.dark!=null){document.body.classList.toggle("dark",ws.dark);store.set(LS+"dark",ws.dark)}save();shell();render();
    alert(T("استُوردت مساحة العمل","Workspace imported"));}
   else alert(T("JSON غير معروف — لم تتغير الحالة","Unrecognized JSON — state unchanged"));}
  else if(kind==="cm-add"){const r=EC.commentOp(state.comments,
@@ -5108,7 +5322,7 @@ Object.assign(V19_ICONS,{
  onprem63:"M4 5h16v6H4zM4 13h16v6H4zM7 8h.5M7 16h.5",
  quality64:"M9 12l2 2 4-5M5 21h14M6 3h12v18H6z"});
 const lastLab64={};
-const in64=(id,label,def,type="number")=>`<div><label for="${id}">${label}</label><input id="${id}" type="${type}" step="any" value="${esc((state.v64Inputs||{})[id]??def)}"></div>`;
+const in64=(id,label,def,type="number")=>`<div><label for="${id}">${label}</label><input id="${id}" type="${type==="number"?"text":type}" inputmode="decimal" value="${esc((state.v64Inputs||{})[id]??def)}"></div>`;
 const sel64=(id,label,opts,def)=>`<div><label for="${id}">${label}</label><select id="${id}">${opts.map(o=>`<option value="${o[0]}"${String((state.v64Inputs||{})[id]??def)===String(o[0])?" selected":""}>${o[1]}</option>`).join("")}</select></div>`;
 const val64=id=>{const e=document.getElementById(id);return e?e.value:""};
 const num64=id=>{const v=val64(id).trim();if(v==="")return null;const n=EC.parseImportNumber(v);return isFinite(n)?n:null};
@@ -5119,17 +5333,17 @@ let deferredInstall64=null;
 if(typeof window!=="undefined"&&window.addEventListener)
  window.addEventListener("beforeinstallprompt",e=>{
   e.preventDefault();deferredInstall64=e;});
-/* V71.6: build stamp must match index.html ec-build. A mixed stale
+/* V71.7: build stamp must match index.html ec-build. A mixed stale
    shell (fresh index + old app.js or vice versa, the live diagonal
    chart failure) purges platform caches + SW once and reloads. */
-EC.BUILD="71.6";
+EC.BUILD="71.7";
 if(typeof document!=="undefined"&&typeof location!=="undefined"){
  const meta=document.querySelector('meta[name="ec-build"]');
  const pageBuild=meta&&meta.getAttribute("content");
  let purged=false;
- try{purged=sessionStorage.getItem("ec-purged-71.6")==="1"}catch(e){}
+ try{purged=sessionStorage.getItem("ec-purged-71.7")==="1"}catch(e){}
  if(pageBuild&&pageBuild!==EC.BUILD&&!purged){
-  try{sessionStorage.setItem("ec-purged-71.6","1")}catch(e){}
+  try{sessionStorage.setItem("ec-purged-71.7","1")}catch(e){}
   const done=()=>location.reload();
   const jobs=[];
   if(typeof caches!=="undefined")jobs.push(caches.keys().then(ks=>Promise.all(
@@ -5356,7 +5570,8 @@ function act64(kind){
  else if(kind==="dr-verify"||kind==="dr-restore"){
   const r=EC.drBackupVerify(val64("drPaste"));
   if(kind==="dr-restore"&&r.ok&&r.state){
-   state=EC.sanitizeState(r.state);save();calcDisaster();
+   if(!confirm(T("استعادة حزمة الكوارث ستستبدل حالتك الحالية. متابعة؟","DR restore will replace your current state. Continue?")))return;
+   state=EC.sanitizeState(r.state);alts=state.alts;save();shell();render();
    alert(T("استُعيدت الحالة من حزمة سليمة البصمة",
     "State restored from a fingerprint-valid bundle"));}
   else alert(r.ok?T("✓ بصمة الحزمة سليمة — لم تتغير الحالة",
@@ -5463,7 +5678,7 @@ Object.assign(V19_ICONS,{
  memory69:"M6 3h13v18H6zM9 7h7M9 11h7M9 15h4",
  opsroom70:"M3 5h18v12H3zM8 21h8M12 17v4M7 13l3-4 3 3 4-5"});
 const lastLab70={};
-const in70=(id,label,def,type="number")=>`<div><label for="${id}">${label}</label><input id="${id}" type="${type}" step="any" value="${esc((state.v70Inputs||{})[id]??def)}"></div>`;
+const in70=(id,label,def,type="number")=>`<div><label for="${id}">${label}</label><input id="${id}" type="${type==="number"?"text":type}" inputmode="decimal" value="${esc((state.v70Inputs||{})[id]??def)}"></div>`;
 const sel70=(id,label,opts,def)=>`<div><label for="${id}">${label}</label><select id="${id}">${opts.map(o=>`<option value="${o[0]}"${String((state.v70Inputs||{})[id]??def)===String(o[0])?" selected":""}>${o[1]}</option>`).join("")}</select></div>`;
 const val70=id=>{const e=document.getElementById(id);return e?e.value:""};
 const num70=id=>{const v=val70(id).trim();if(v==="")return null;
@@ -6130,7 +6345,7 @@ EC.excelFormulas=(rows,ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
  sheet+="<row r=\""+sumRow+"\">"+cellS("A"+sumRow,"ROW COUNT / عدد الصفوف (live formula; no cross-unit total)")
   +cellF("B"+sumRow,"COUNT(B2:B"+last+")")+"</row>"
   +"<row r=\""+(sumRow+1)+"\">"+cellS("A"+(sumRow+1),"DISTINCT UNITS / وحدات مميزة")
-  +cellF("B"+(sumRow+1),"SUMPRODUCT(1/COUNTIF(D2:D"+last+",D2:D"+last+"))")+"</row>"
+  +cellF("B"+(sumRow+1),"SUMPRODUCT((D2:D"+last+"<>\"\")/COUNTIF(D2:D"+last+",D2:D"+last+"&\"\"))")+"</row>"
   +"<row r=\""+(sumRow+2)+"\">"+cellS("A"+(sumRow+2),"NOTE / ملاحظة: values have unlike units — no SUM/AVERAGE across units")
   +"</row>"
   +"<row r=\""+(sumRow+3)+"\">"+cellS("A"+(sumRow+3),
@@ -6668,7 +6883,7 @@ EC.archiveCompare=(a,b)=>{
 EC.openApiStatic=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
  const doc={openapi:"3.1.0",
   info:{title:"Economic Compass — static data & local engines",
-   version:"V71.1",
+   version:"V71.7",
    description:"Static GitHub Pages demo. The only HTTP resource is "
     +"data/data.json. All V20-V71 engines run locally in the browser or "
     +"the downloadable Python package; there is NO live API server, "
@@ -7141,6 +7356,7 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE /usr/share/nginx/html/",
   "COPY assets/app.js assets/style.css assets/logo.jpg assets/icon-192.png assets/icon-512.png assets/icon-maskable-512.png assets/apple-touch-icon.png /usr/share/nginx/html/assets/",
   "COPY data/data.json data/licensed-history-embedded.csv /usr/share/nginx/html/data/",
+  "COPY data/public-updates/ /usr/share/nginx/html/data/public-updates/",
   "COPY python/economic_compass.py python/test_economic_compass.py python/README-AR.md /usr/share/nginx/html/python/",
   "EXPOSE 80",""].join("\n");
  files["deploy/docker-compose.yml"]=[
@@ -7183,6 +7399,7 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "        add_header X-Content-Type-Options nosniff always;",
   "        add_header Referrer-Policy no-referrer always;",
   "        add_header X-Frame-Options DENY always;",
+  "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'\" always;",
   "        add_header Cache-Control \"no-store\" always;",
   "        try_files $uri =404;",
   "    }",
@@ -7191,6 +7408,7 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "        add_header X-Content-Type-Options nosniff always;",
   "        add_header Referrer-Policy no-referrer always;",
   "        add_header X-Frame-Options DENY always;",
+  "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'\" always;",
   "        add_header Cache-Control \"no-cache\" always;",
   "        try_files $uri =404;",
   "    }",
@@ -7199,6 +7417,7 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "        add_header X-Content-Type-Options nosniff always;",
   "        add_header Referrer-Policy no-referrer always;",
   "        add_header X-Frame-Options DENY always;",
+  "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'\" always;",
   "        add_header Cache-Control \"no-cache\" always;",
   "        try_files $uri =404;",
   "    }",

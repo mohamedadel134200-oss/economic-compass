@@ -1,0 +1,9 @@
+.git
+.github
+tests
+python/__pycache__
+**/__pycache__
+.env
+*.zip
+V*-CHANGELOG-AR.md
+GLOBAL-BENCHMARK-AR.md

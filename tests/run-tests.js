@@ -1232,7 +1232,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  A(appSrc64.includes("V64_NAV")&&appSrc64.includes("مختبرات V60–V64")
   &&EC.V60_V64.length===5
   &&!sw64.includes('addEventListener("push"')
-  &&sw64.includes("economic-compass-v71.6"),
+  &&sw64.includes("economic-compass-v71.7"),
   "V60-V64 UI wired: nav group, 5 engines, SW without push");
  console.log(`V60-V64 TOTAL ${n} tests passed`);
 }
@@ -1387,9 +1387,9 @@ console.log(`V2 TOTAL ${n} tests passed`);
  const appSrc70=require("fs").readFileSync("assets/app.js","utf8");
  const sw70=require("fs").readFileSync("sw.js","utf8");
  A(appSrc70.includes("V70_NAV")&&appSrc70.includes("مختبرات V65–V70")
-  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v71.6")
+  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v71.7")
   &&EC.openApiStatic({snapshot:D.snapshot_id,as_of:D.as_of})
-    .openapi.info.version==="V71.1",
+    .openapi.info.version==="V71.7",
   "V65-V70 UI wired: nav group, 6 engines, SW cache, OpenAPI current");
  A([EC.compositeIndex,EC.costOfInaction,EC.policyConflict,
     EC.decisionEvaluation,EC.economicMemory].every(f=>f(null).abstained)
@@ -1497,9 +1497,9 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&src.includes("EC.CHART_HEX")&&!src.includes("var(--chart"),
   "V71.4 svg direction=ltr attribute + explicit hex, no chart CSS vars");
  {const idx714=fs.readFileSync("index.html","utf8"),sw714=fs.readFileSync("sw.js","utf8");
-  ok(idx714.includes("assets/app.js?v=71.6")&&idx714.includes("assets/style.css?v=71.6")
-   &&sw714.includes("economic-compass-v71.6"),
-   "V71.6 cache-bust ?v=71.6 + SW cache v71.6");}
+  ok(idx714.includes("assets/app.js?v=71.7")&&idx714.includes("assets/style.css?v=71.7")
+   &&sw714.includes("economic-compass-v71.7"),
+   "V71.7 cache-bust ?v=71.7 + SW cache v71.7");}
  // V71.4 geometry regression: every section chart path multi-point,
  // inside frame, non-diagonal; gridlines horizontal solid.
  for(const sec of D.sections){
@@ -1550,22 +1550,73 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&sw715.includes('cache: "reload"')&&sw715.includes('"no-cache"')
    &&sw715.includes("public-updates")&&sw715.includes("navigationPreload"),
    "V71.5 SW per-item reload install, revalidated shell, no-store updates");
-  ok(idx715.includes('name="ec-build" content="71.6"')
-   &&idx715.includes("manifest.webmanifest?v=71.6")
-   &&idx715.includes("assets/logo.jpg?v=71.6")
-   &&man715.includes("icon-192.png?v=71.6")
+  ok(idx715.includes('name="ec-build" content="71.7"')
+   &&idx715.includes("manifest.webmanifest?v=71.7")
+   &&idx715.includes("assets/logo.jpg?v=71.7")
+   &&man715.includes("icon-192.png?v=71.7")
    &&!src.includes('src="assets/logo.jpg"'),
    "V71.5 every shell asset versioned (manifest/icons/logo/build meta)");
   ok(ng715.includes('location = /sw.js')&&ng715.includes('"no-store"')
    &&ng715.includes("immutable")&&ng715.includes("location /data/"),
    "V71.5 nginx sw no-store, html/data no-cache, assets immutable");}
  console.log(`V71.5 TOTAL ${n} tests passed`);}
-// V71.6: chart svg well-formed attrs + build mismatch purge
+// V71.7: chart svg well-formed attrs + build mismatch purge
 {const svg716=EC.chartSVG(EC.sectionChart(D,"target-prices"),"ar");
  ok(svg716.includes('preserveAspectRatio="xMidYMid meet"')&&svg716.includes('role="img"')
   &&!svg716.includes('role=img"')&&svg716.includes('width="680" height="348"'),
-  "V71.6 chart viewBox/preserveAspectRatio/intrinsic size, quoted role");
+  "V71.7 chart viewBox/preserveAspectRatio/intrinsic size, quoted role");
  const app716=fs.readFileSync("assets/app.js","utf8");
- ok(app716.includes('EC.BUILD="71.6"')&&app716.includes("ec-purged-71.6")
-  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="71.6"'),
-  "V71.6 build stamp match + stale-shell purge once");}
+ ok(app716.includes('EC.BUILD="71.7"')&&app716.includes("ec-purged-71.7")
+  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="71.7"'),
+  "V71.7 build stamp match + stale-shell purge once");}
+
+// V71.7: Canvas screen charts — every section paints coloured multi-point
+// series (fake-ctx recording), no SVG/clip/dash dependency on screen.
+{const mkCtx=()=>{const ops=[];const ctx={ops,direction:"",font:"",fillStyle:"",
+   strokeStyle:"",lineWidth:1,textAlign:"",globalAlpha:1,
+   clearRect:()=>{},save:()=>{},restore:()=>{},beginPath:()=>{},
+   rect:()=>{},clip:()=>{},moveTo:(x,y)=>ops.push(["M",x,y]),
+   lineTo:(x,y)=>ops.push(["L",x,y]),
+   stroke:()=>ops.push(["stroke",ctx.strokeStyle]),
+   fill:()=>{},fillRect:(...a)=>ops.push(["fillRect",ctx.fillStyle,...a]),
+   arc:()=>{},closePath:()=>{},setLineDash:()=>{},
+   fillText:t=>ops.push(["text",String(t)])};return ctx};
+ let canvasOk=true;
+ for(const sec of D.sections){const ch=EC.sectionChart(D,sec.slug);
+  const html=EC.chartCanvas(ch,"ar");
+  const id=/data-cid="(c\d+)"/.exec(html)?.[1];
+  if(!id||!html.includes("<canvas")){canvasOk=false;break}
+  const ctx=mkCtx();EC.drawChartSpec(ctx,680,348,EC._chartSpecs[id],1,false);
+  const lineTos=ctx.ops.filter(o=>o[0]==="L").length;
+  const texts=ctx.ops.filter(o=>o[0]==="text").length;
+  const coloured=ctx.ops.filter(o=>o[0]==="stroke"&&EC.CHART_HEX.includes(o[1])).length;
+  const fills=ctx.ops.filter(o=>o[0]==="fillRect").length;
+  if(texts<3)canvasOk=false;
+  if((ch.kind==="lines"||ch.kind==="multiples"||ch.kind==="stacked")
+     &&(lineTos<20||coloured<1))canvasOk=false;
+  if((ch.kind==="bars"||ch.kind==="grouped"||ch.kind==="waterfall")&&fills<2)canvasOk=false;}
+ ok(canvasOk,"V71.7 canvas charts: 12 sections paint coloured multi-point series/bars + labels");
+ const src717=fs.readFileSync("assets/app.js","utf8");
+ ok(src717.includes("EC.chartCanvas(ch,lang)")&&src717.includes("EC.singleCanvas")
+  &&src717.includes("paint(1)")&&src717.includes("MutationObserver")
+  &&!src717.includes("${EC.chartSVG(ch,lang)}"),
+  "V71.7 screen charts are canvas, final frame first, auto-draw on insert");
+ ok(src717.includes('accept=".csv,.json,.txt,.xlsx"'),
+  "V71.7 import file picker accepts xlsx as labelled");
+ console.log(`V71.7 TOTAL ${n} tests passed`);}
+/* V71.7 audit fixes: MD memo, unit conflict, PPTX structure, XLSX cols, Arabic numerals */
+{const md=EC.buildReport("md",EC.fxRef(2,5),{memo:"Title line\nSecond paragraph\nThird",snapshot:"s",as_of:"2026-01-01",lang:"ar"});
+ ok(md.startsWith("# ")&&md.split("\n").filter(l=>l.trim()).length>=5&&!md.split("\n")[0].includes("Snapshot"),"V71.7 MD memo multi-paragraph not one heading");
+ const uc=EC.validateImportRows([{series_id:"x",period_start:"2026-01-01",value:1,unit:"USD"},{series_id:"x",period_start:"2026-02-01",value:2,unit:"EGP"}]);
+ ok(uc.rows.length===1&&uc.errors.some(e=>e.includes("unit conflict")),"V71.7 unit conflict refused not relabelled");
+ const pptx=new TextDecoder().decode(EC.ooxml("pptx",["line one","line two"],"Title"));
+ ok(pptx.includes("p:nvSpPr")&&pptx.includes("p:spPr")&&pptx.includes("a:lstStyle")&&pptx.includes("p:sldSz"),"V71.7 report PPTX proper shape tree");
+ const wide=EC.ooxml("xlsx",[Array.from({length:30},(_,i)=>"c"+i).join("\t")],"T");
+ const wideTxt=new TextDecoder().decode(wide);
+ ok(wideTxt.includes('r="AA1"')&&wideTxt.includes('r="AD1"')&&!wideTxt.includes('r="[1"'),"V71.7 XLSX columns beyond Z");
+ ok(EC.parseImportNumber("٥٫٥")===5.5||EC.parseImportNumber("٥.٥")===5.5,"V71.7 Arabic numerals parse");
+ const src=require("fs").readFileSync("assets/app.js","utf8");
+ ok(src.includes('class=eye')&&src.includes('viewBox="0 0 24 24" width="18"'),"V71.7 eye hide buttons visible icon");
+ ok(src.includes("alts=state.alts;if(ws.lang)"),"V71.7 ws-import syncs alts/lang");
+ ok(src.includes('DR restore will replace'),"V71.7 DR restore confirms");
+ ok(src.includes('inputmode="decimal"'),"V71.7 numeric fields accept Arabic digits");}

@@ -2196,9 +2196,9 @@ def openapi_static(ctx=None):
     ctx = ctx or {}
     doc = {"openapi": "3.1.0",
            "info": {"title": "Economic Compass — static data & local engines",
-                    "version": "V70",
+                    "version": "V71.7",
                     "description": "Static demo. Only HTTP resources are "
-                    "data files; V20-V70 engines run locally. NO live API "
+                    "data files; V20-V71 engines run locally. NO live API "
                     "server, no authentication, no write endpoint. "
                     "Zero approved forecasts.",
                     "x-approved-forecasts": 0,
@@ -2811,6 +2811,7 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE /usr/share/nginx/html/",
         "COPY assets/app.js assets/style.css assets/logo.jpg assets/icon-192.png assets/icon-512.png assets/icon-maskable-512.png assets/apple-touch-icon.png /usr/share/nginx/html/assets/",
         "COPY data/data.json data/licensed-history-embedded.csv /usr/share/nginx/html/data/",
+        "COPY data/public-updates/ /usr/share/nginx/html/data/public-updates/",
         "COPY python/economic_compass.py python/test_economic_compass.py python/README-AR.md /usr/share/nginx/html/python/",
         "EXPOSE 80", ""])
     files["deploy/docker-compose.yml"] = "\n".join([
@@ -2854,6 +2855,7 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         '        add_header X-Content-Type-Options nosniff always;',
         '        add_header Referrer-Policy no-referrer always;',
         '        add_header X-Frame-Options DENY always;',
+        '        add_header Content-Security-Policy "default-src \'self\'; img-src \'self\' data:; style-src \'self\' \'unsafe-inline\' https://fonts.googleapis.com; font-src \'self\' https://fonts.gstatic.com; script-src \'self\'; connect-src \'self\'; base-uri \'none\'; object-src \'none\'; form-action \'self\'" always;',
         '        add_header Cache-Control "no-store" always;',
         '        try_files $uri =404;',
         '    }',
@@ -2862,6 +2864,7 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         '        add_header X-Content-Type-Options nosniff always;',
         '        add_header Referrer-Policy no-referrer always;',
         '        add_header X-Frame-Options DENY always;',
+        '        add_header Content-Security-Policy "default-src \'self\'; img-src \'self\' data:; style-src \'self\' \'unsafe-inline\' https://fonts.googleapis.com; font-src \'self\' https://fonts.gstatic.com; script-src \'self\'; connect-src \'self\'; base-uri \'none\'; object-src \'none\'; form-action \'self\'" always;',
         '        add_header Cache-Control "no-cache" always;',
         '        try_files $uri =404;',
         '    }',
@@ -2870,6 +2873,7 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         '        add_header X-Content-Type-Options nosniff always;',
         '        add_header Referrer-Policy no-referrer always;',
         '        add_header X-Frame-Options DENY always;',
+        '        add_header Content-Security-Policy "default-src \'self\'; img-src \'self\' data:; style-src \'self\' \'unsafe-inline\' https://fonts.googleapis.com; font-src \'self\' https://fonts.gstatic.com; script-src \'self\'; connect-src \'self\'; base-uri \'none\'; object-src \'none\'; form-action \'self\'" always;',
         '        add_header Cache-Control "no-cache" always;',
         '        try_files $uri =404;',
         '    }',
