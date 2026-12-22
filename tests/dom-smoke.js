@@ -503,5 +503,27 @@ function makeWorld(storage, opts) { opts = opts || {};
   const w17 = makeWorld({ "ec-state": JSON.stringify({ hiddenNav: ["index65"] }) });
   await w17.start(); w17.go("index65");
   ok(!w17.main().includes("مؤشر مركب /100"), "V65 hidden guard redirects #index65");
+  // Persona UX (decision-maker first visit): curated order, stale badges, guide hide, primary memo
+  const w18 = makeWorld({}); await w18.start();
+  const home18 = w18.main();
+  ok(home18.indexOf("نفط دبي") < home18.indexOf("عدس تجزئة") &&
+     home18.includes("سعر الذهب العالمي") &&
+     (home18.match(/رقم قديم — تحقق قبل الاستخدام/g) || []).length === 2,
+    "UX home: oil before lentils, gold gap declared, 2 stale badges (lentils+employment)");
+  ok(!home18.includes("بتعمل ايه هنا؟") && home18.includes("ماذا تريد أن تعرف اليوم؟"), "V70.3 home question first, no guide strip");
+  w18.go("ops");
+  ok(!w18.main().includes("فضة") && w18.main().includes("الاحتياطي بالأشهر") &&
+     w18.main().includes("اختيار معلن لصانع القرار"),
+    "UX ops: curated decision picks, no silver/stale-ratio cards");
+  w18.go("reports");
+  ok(w18.main().indexOf("مذكرة قرار — طباعة / PDF") < w18.main().indexOf('data-report="md"'),
+    "UX reports: decision memo is primary action before format list");
+  const w19 = makeWorld({ "ec-state": JSON.stringify({ guideHidden: true }) });
+  await w19.start(); w19.go("whatif");
+  ok(w19.main().includes("إظهار الشرح") && !w19.main().includes("بتعمل ايه هنا؟"),
+    "UX guide hidden: compact bar, no repeated boilerplate");
+  ok(w18.pool().includes('data-view="decision"') &&
+     !/bottomnav[\s\S]*?data-view="tools"/.test(w18.el("app")._html.split("bottomnav")[1] || ""),
+    "UX bottom nav: decision instead of tools");
   console.log("\nDOM SMOKE TOTAL " + n + " passed");
 })().catch(e => { console.error("DOM SMOKE FAILED:", e.message); process.exit(1); });

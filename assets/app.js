@@ -376,6 +376,7 @@ EC.sanitizeState=raw=>{const st=(raw&&typeof raw==="object"&&!Array.isArray(raw)
  Object.keys(v7).slice(0,120).forEach(k=>{if(/^[A-Za-z0-9_]{1,40}$/.test(k)
   &&typeof v7[k]==="string")out.v70Inputs[k]=v7[k].slice(0,500)});
  out.mode=["simple","pro","executive"].includes(st.mode)?st.mode:"simple";
+ out.guideHidden=!!st.guideHidden;
  return out;};
 EC.buildReport=(fmt,fx,meta)=>{const gap=EC.round3(fx.gap),residual=EC.round3(fx.residual),
  peak=EC.round3(fx.peak),fin=EC.round3(fx.fin??meta.financing??2),
@@ -828,7 +829,7 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
  <button id=clearWs>${T("مسح مساحة العمل","Clear workspace")}</button>
  <p class=muted>${T("مدخلاتك محلية وقد تزول بمسح ذاكرة المتصفح. لا تُرفع للخارج.","Inputs stay local; clearing browser storage removes them.")}</p>
  </nav><main id=main tabindex=-1></main></div>
- ${(()=>{const bn=[["home","الرئيسية","Home"],["whatif","جرّب صدمة","Shock"],["energy","الطاقة","Energy"],["reports","نزّل تقرير","Report"],["tools","أدوات","Tools"]].filter(n=>!hiddenNav().includes(n[0]));
+ ${(()=>{const bn=[["home","الرئيسية","Home"],["whatif","جرّب صدمة","Shock"],["energy","الطاقة","Energy"],["reports","نزّل تقرير","Report"],["decision","القرار","Decide"]].filter(n=>!hiddenNav().includes(n[0]));
   return bn.length?`<nav class=bottomnav aria-label="${T("تنقل سريع","Quick nav")}">${bn.map(n=>`<button data-view="${n[0]}" class="${view===n[0]?"active":""}" ${view===n[0]?'aria-current="page"':""}>${T(n[1],n[2])}</button>`).join("")}</nav>`:""})()}
  <footer><svg class=motif-lotus aria-hidden="true" focusable="false" viewBox="0 0 64 48"><path d="M32 4 C38 16 38 28 32 40 C26 28 26 16 32 4Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 14 C22 18 28 26 30 38 C20 36 13 27 12 14Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M52 14 C42 18 36 26 34 38 C44 36 51 27 52 14Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 44 Q32 36 56 44" fill="none" stroke="#C99A39" stroke-width="2"/></svg>
  ${T("بوصلة الاقتصاد — فريق بوصلة القرار | نسخة بحثية تجريبية، لا اعتماد تشغيلي/حكومي، صفر توقعات معتمدة. الأرقام الافتراضية موسومة وليست أرقامًا حكومية فعلية.",
@@ -994,8 +995,9 @@ VIEWS.home=()=>{const fx=EC.fxRef(2,5);
  <p class=muted>${T("كل رقم افتراضي موسوم. لا تُعرض قيم السلاسل المحجوبة ترخيصيًا","Hypotheticals labelled; licence-blocked series show no values")} (${esc(D.counters.quality.licence_blocked)}).</p>
  <p><button data-go=updates>${T("استورد بياناتك","Import your data")}</button>
  <button data-go=reports>${T("شاهد مثال تقرير","Sample report")}</button></p></div>`};
-VIEWS.ops=()=>{const picks=Object.values(D.series).filter(s=>s.latest).slice(0,6);
- return `<h2>${T("غرفة العمليات — لوحة متابعة لقطة (ليست حية)","Operations Room — snapshot board (not live)")}</h2><p class=muted>${T("اختيار: أول 6 سلاسل منشورة بترتيب اللقطة، مع شارة حداثة لكل بطاقة؛ ليست أولوية اقتصادية معتمدة.","Selection: first 6 published series in snapshot order, freshness badge per card; not an approved economic priority.")}</p>${summary3(T("أحدث قيم مرخصة متاحة","Latest licensed values"),T("مؤشرات للمتابعة لا توقعات","Monitoring, not forecasts"),T("تاريخ الإتاحة والمصدر لكل قيمة","Availability date & source per value"))}
+VIEWS.ops=()=>{const OPS_PICKS=["add2__energy__wb_pinksheet_price_components_monthly__series_dubai_usd_bbl__value","add2__energy__wb_pinksheet_price_components_monthly__series_lng_japan_usd_mmbtu__value","add2__energy__wb_peers_fragility_energy_annual__iso3_egy__series_reserves_months_of_imports__value","add2__energy__wb_peers_fragility_energy_annual__iso3_egy__series_remittances_received_pct_gdp__value","add2__energy__wb_peers_fragility_energy_annual__iso3_egy__series_external_debt_stock_pct_gni__value","add2__energy__ember_electricity_monthly_peers__iso3_egy__source_type_gas__generation_twh"];
+ const picks=OPS_PICKS.map(id=>D.series[id]).filter(s=>s&&s.latest);
+ return `<h2>${T("غرفة العمليات — لوحة متابعة لقطة (ليست حية)","Operations Room — snapshot board (not live)")}</h2><p class=muted>${T("اختيار معلن لصانع القرار: نفط وغاز واحتياطي وتحويلات ودين خارجي وكهرباء غاز — بشارة حداثة لكل بطاقة؛ ليست أولوية رسمية معتمدة، ولا سعر ذهب أو دولار يومي مرخص في اللقطة (فجوة معلنة في الرئيسية).","Declared decision-maker selection: oil, gas, reserves, remittances, external debt, gas power — freshness badge per card; not an approved official priority, and no licensed gold or daily dollar price in the snapshot (declared gap on Home).")}</p>${summary3(T("أحدث قيم مرخصة متاحة","Latest licensed values"),T("مؤشرات للمتابعة لا توقعات","Monitoring, not forecasts"),T("تاريخ الإتاحة والمصدر لكل قيمة","Availability date & source per value"))}
  <div class=grid>${picks.map(s=>`<div class=card data-hk="ops-${esc(s.series_id)}"><h3>${esc(sLabel(s))}</h3><div class=kpi>${EC.fmt(s.latest.value,2)} <small>${esc(s.unit)}</small></div>
  <p>${(()=>{const age=Math.round((Date.parse(D.as_of)-Date.parse(s.latest.available_date))/864e5);const fresh=age<=180;return `<span class="tag ${fresh?"res":"hyp"}">${fresh?T("حديثة نسبيًا","relatively fresh"):T("قديمة — تحقق من الحداثة","stale — check freshness")} (${age} ${T("يوم منذ الإتاحة","days since available")})</span>`})()}</p><p class=muted>${esc(s.latest.period_start)} | ${T("متاح","available")} ${esc(s.latest.available_date)}<br>${esc(s.source)} | ${esc(s.licence)}</p>
  <button data-series="${esc(s.series_id)}">${T("التعريف والتاريخ والمصدر","Definition & history")}</button></div>`).join("")}</div>
@@ -1512,6 +1514,8 @@ function introStrip(){const info=INTRO[view]||INTRO.home;
    :T("كمّل الرحلة","Continue the journey")+": "+esc(name(next))} ${T("←","→")}</button>`
   :`<button class=gold data-go="home">${T("خلصت الرحلة، ارجع للرئيسية","Journey done, back home")}</button>`;
  const cell=(label,text)=>`<div class=sumcard><span class=sumlabel>${label}</span><p>${esc(text)}</p></div>`;
+ if(state.guideHidden)return `<section class="notice noprint guide-compact" aria-label="${T("انت فين؟","Where are you?")}" style="margin-top:0">
+  <p style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:0"><b>${isMain?T(`الخطوة ${idx+1} من ${flow.length}`,`Step ${idx+1} of ${flow.length}`):T("شاشة مساعدة","Helper screen")}</b>${prevBtn}${nextBtn}<button id=guideShow class=ghost>${T("إظهار الشرح","Show guide")}</button></p></section>`;
  return `<section class="notice noprint" aria-label="${T("انت فين؟","Where are you?")}" style="margin-top:0">
   <div style="display:flex;gap:.35rem;flex-wrap:wrap;align-items:center"
    role="group" aria-label="${T("خطوات الرحلة الأساسية","Main journey steps")}">${dots}
@@ -1523,11 +1527,13 @@ function introStrip(){const info=INTRO[view]||INTRO.home;
   ${cell(T("الخطوة الجاية","Next step"),T(info[1],info[3]))}</div>
   ${gloss?`<p style="margin:0">${T("كلمة صعبة؟ دوس عليها:","Hard word? Tap it:")} ${gloss}</p>
   <p id=glossDef aria-live="polite" style="margin:.5rem 0 0" hidden></p>`:""}
-  <p style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:.8rem 0 0">${prevBtn}${nextBtn}</p>
+  <p style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:.8rem 0 0">${prevBtn}${nextBtn}<button id=guideHide class=ghost>${T("إخفاء الشرح في كل الشاشات","Hide guide on all screens")}</button></p>
  </section>`}
 function render(){document.body.classList.toggle("has-bottomnav",!!document.querySelector(".bottomnav"));
  const cur=NAV.find(n=>n[0]===view)||NAV[0];
- $("#main").innerHTML=`<nav class=crumb noprint aria-label="${T("مسار التنقل","Breadcrumb")}"><span>${T("بوصلة الاقتصاد","Economic Compass")}</span><span aria-hidden="true">${T("‹","›")}</span><b aria-current="page">${T(cur[1],cur[2])}</b><span class=crumbmeta>${T("لقطة","Snapshot")} ${esc(D.snapshot_id)} | ${esc(D.as_of)}</span><button id=copyLink class=ghost>${T("نسخ رابط الشاشة","Copy screen link")}</button></nav>`+introStrip()+(VIEWS[view]||VIEWS.home)();
+ $("#main").innerHTML=`<nav class=crumb noprint aria-label="${T("مسار التنقل","Breadcrumb")}"><span>${T("بوصلة الاقتصاد","Economic Compass")}</span><span aria-hidden="true">${T("‹","›")}</span><b aria-current="page">${T(cur[1],cur[2])}</b><span class=crumbmeta>${T("لقطة","Snapshot")} ${esc(D.snapshot_id)} | ${esc(D.as_of)}</span><button id=copyLink class=ghost>${T("نسخ رابط الشاشة","Copy screen link")}</button></nav>`+(view==="home"?"":introStrip())+(VIEWS[view]||VIEWS.home)();
+ const gh=$("#guideHide");if(gh)gh.onclick=()=>{state.guideHidden=true;save();render()};
+ const gs2=$("#guideShow");if(gs2)gs2.onclick=()=>{state.guideHidden=false;save();render()};
  const cl=$("#copyLink");if(cl)cl.onclick=async()=>{const url=location.href.split("#")[0]+"#"+view;
   try{await navigator.clipboard.writeText(url);cl.textContent=T("نُسخ الرابط ✓","Link copied ✓")}
   catch(e){prompt(T("انسخ الرابط:","Copy link:"),url)}};
@@ -2871,9 +2877,12 @@ VIEWS.reports=()=>{const r=curR(),ref=EC.fxRef(2,5);
  <button id="srcScenario" class="${state.reportSource!=="reference"?"gold":""}">${T("استخدم السيناريو الحالي","Use current scenario")} (${EC.fmt(r.fx.residual)})</button>
  <button id="srcRef" class="${state.reportSource==="reference"?"gold":""}">${T("المرجع","Reference")} (${EC.fmt(ref.residual)})</button></p>
  <p class="muted">${esc(T(EC.PEAK_NOTE_AR,EC.PEAK_NOTE_EN))}</p><p class="muted">${T("بوابة التطابق تتحقق من قيم السيناريو الموسومة منفصلة عن المرجع — تغيير الصدمة لا يكسر التنزيل.","Parity gate verifies labelled scenario values separately from reference.")}</p>
- <p>${["html","md","csv","json","svg","png","txt","xlsx","docx","pptx"].map(f=>
+ <p><b>${T("للإرسال لصانع قرار ابدأ من هنا:","To send to a decision maker, start here:")}</b>
+ <button id="printBtn" class="gold btn-lg">${T("مذكرة قرار — طباعة / PDF","Decision memo — Print / PDF")}</button>
+ <button data-report="html" class="btn-lg">${T("مذكرة HTML","HTML memo")}</button></p>
+ <p class=muted>${T("صيغ أخرى للتحليل والأرشفة:","Other formats for analysis and archiving:")}</p>
+ <p>${["md","csv","json","svg","png","txt","xlsx","docx","pptx"].map(f=>
   `<button data-report="${f}">${f.toUpperCase()}</button>`).join(" ")}
- <button id="printBtn">${T("طباعة / PDF","Print / PDF")}</button>
  <a class="btn" href="data/licensed-history-embedded.csv" download>${T("بيانات مرخصة CSV","Licensed CSV")}</a>
  <a class="btn" href="data/data.json" download>data.json</a></p>
  <div id="repOut" aria-live="polite"></div>
@@ -3290,15 +3299,16 @@ decision:["ما القرار الأنسب؟","What is the best decision?"]};
 NAV.forEach(n=>{if(V19_LABELS[n[0]]){n[1]=V19_LABELS[n[0]][0];n[2]=V19_LABELS[n[0]][1]}});
 /* ربط صريح: عنوان البطاقة = معنى السلسلة نفسها، لا أول سلسلة بالقسم */
 const V19_PULSE=[
- ["أسعار الغذاء — عدس تجزئة (جنيه/كجم)","Food prices — retail lentils (EGP/kg)","prices_wfp_egypt_retail_monthly_egp__price__2fa392f475"],
- ["التشغيل في مصر (ألف شخص)","Employment in Egypt (thousand persons)","labour_ilostat_egypt_quarterly__value__0ee8983a09"],
- ["تحويلات المصريين بالخارج (٪ من الناتج)","Remittances from abroad (% of GDP)","add2__energy__wb_peers_fragility_energy_annual__iso3_egy__series_remittances_received_pct_gdp__value"],
- ["الاحتياطي — شهور واردات","Reserves — months of imports","add2__energy__wb_peers_fragility_energy_annual__iso3_egy__series_reserves_months_of_imports__value"],
  ["نفط دبي","Dubai crude","add2__energy__wb_pinksheet_price_components_monthly__series_dubai_usd_bbl__value"],
  ["توليد الكهرباء من الغاز","Gas-fired electricity","add2__energy__ember_electricity_monthly_peers__iso3_egy__source_type_gas__generation_twh"],
+ ["الاحتياطي — شهور واردات","Reserves — months of imports","add2__energy__wb_peers_fragility_energy_annual__iso3_egy__series_reserves_months_of_imports__value"],
+ ["تحويلات المصريين بالخارج (٪ من الناتج)","Remittances from abroad (% of GDP)","add2__energy__wb_peers_fragility_energy_annual__iso3_egy__series_remittances_received_pct_gdp__value"],
  ["الدين الخارجي — ٪ من الدخل القومي","External debt — % of GNI","add2__energy__wb_peers_fragility_energy_annual__iso3_egy__series_external_debt_stock_pct_gni__value"],
- ["الحساب الجاري — ٪ من الناتج","Current account — % of GDP","add2__energy__wb_peers_fragility_retry_annual__iso3_egy__series_current_account_pct_gdp__value"]];
+ ["الحساب الجاري — ٪ من الناتج","Current account — % of GDP","add2__energy__wb_peers_fragility_retry_annual__iso3_egy__series_current_account_pct_gdp__value"],
+ ["التشغيل في مصر (ألف شخص)","Employment in Egypt (thousand persons)","labour_ilostat_egypt_quarterly__value__0ee8983a09"],
+ ["أسعار الغذاء — عدس تجزئة (جنيه/كجم)","Food prices — retail lentils (EGP/kg)","prices_wfp_egypt_retail_monthly_egp__price__2fa392f475"]];
 const V19_GAPS=[
+ ["سعر الذهب العالمي","World gold price","لا سلسلة ذهب مرخصة معروضة في هذه اللقطة — لا نضع نسبة ذهب/نفط قديمة مكان السعر.","No licensed gold series in this snapshot — we do not substitute a stale gold/oil ratio for the price."],
  ["التضخم الرسمي في مصر","Official inflation in Egypt","لا سلسلة مرخصة معروضة بعد — لا نضع رقم دولة أخرى مكانه.","No licensed series shown yet — we do not substitute another country's figure."],
  ["سعر الدولار اليومي","Daily dollar rate","تعريفه ما زال قيد الاعتماد — لا رقم مختلق.","Its definition is still pending approval — no invented figure."],
  ["الاستقرار النقدي","Monetary stability","يحتاج فائدة البنك المركزي والتضخم والاحتياطي الشهري بترخيص محسوم — فجوة معلنة لا سعر عدس.","Needs licensed policy rate, inflation and monthly reserves — a disclosed gap, not a lentil price."]];
@@ -3343,6 +3353,7 @@ VIEWS.home=()=>{const r=curR();
   if(!s||!s.latest)return`<div class="card"><span class="kpilabel">${T(ar,en)}</span><p class="muted">${T("غير متاح في هذه اللقطة — فجوة معلنة","Not in this snapshot — disclosed gap")}</p></div>`;
   return`<div class="card" data-hk="v19-pulse-${esc(id)}"><span class="kpilabel">${T(ar,en)}</span>
    <div class="kpi">${EC.fmt(s.latest.value,2)} <small>${esc(T({pct:"٪",twh:"تيراواط/ساعة",months:"شهر",KG:"جنيه/كجم","thousand persons":"ألف شخص"}[s.unit]||s.unit,s.unit))}</small></div>${spark(s.history)}
+   ${(()=>{const ageD=Math.round((Date.parse(D.as_of)-Date.parse(s.latest.period_end||s.latest.period_start))/864e5);const lim={monthly:180,quarterly:365,annual:730}[s.frequency]||365;return ageD>lim?`<p><span class="tag hyp">${T("رقم قديم — تحقق قبل الاستخدام","Stale figure — check before use")} (${Math.round(ageD/30.44)} ${T("شهرًا منذ نهاية الفترة","months since period end")})</span></p>`:""})()}
    <p class="muted">${esc(sLabel(s))}<br><b>${T("فترة الرقم","Period")}: ${esc(s.latest.period_start)}</b> · ${esc(s.source)}</p>
    ${xrayBtn(id,T(ar,en))}</div>`}).join("");
  const gapCards=V19_GAPS.map(([ar,en,na,ne])=>`<div class="card v19-gap"><span class="kpilabel">${T(ar,en)}</span>
@@ -3390,6 +3401,13 @@ shell=function(){_shellV19();
  const side=document.querySelector(".side");
  if(side&&side.insertAdjacentHTML&&!side.querySelector(".v19-modes"))
   side.insertAdjacentHTML("beforeend",v19ModeBar());
+ if(state.mode==="executive"){const CORE=["home","ops","sections","explorer","whatif","decision","alerts","trust","reports","method"];
+  document.querySelectorAll(".side [data-view]").forEach(b=>{if(!CORE.includes(b.dataset.view)){
+   const row=b.closest?b.closest(".navrow"):null;const el=row||b;if(el.style)el.style.display="none";}});
+  document.querySelectorAll(".side .navgroup").forEach(h=>{if(h.style)h.style.display="none";});
+  const sideEl2=document.querySelector(".side");
+  if(sideEl2&&sideEl2.insertAdjacentHTML&&!sideEl2.querySelector(".exec-note"))
+   sideEl2.insertAdjacentHTML("afterbegin",`<p class="sidehead exec-note">${T("وضع صانع القرار: 10 شاشات أساسية فقط — بدّل إلى «باحث / محلل» لكل الشاشات","Decision-maker mode: 10 core screens only — switch to Researcher for all screens")}</p>`);}
  const meta=document.querySelector("header.top .meta");
  if(meta)meta.innerHTML=T("بيانات مرخصة وافتراضية موسومة | صفر توقعات معتمدة",
   "Licensed &amp; labelled hypothetical data | 0 approved forecasts");};

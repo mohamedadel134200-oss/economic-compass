@@ -904,3 +904,5 @@ body.dark .okmsg{color:#7fe3c0}
 @media print{.v59-strip{display:none!important}}
 
 @media print{.v49-strip,.v64-strip,.v70-strip,.v2-asst-fab,.v2-asst-drawer{display:none!important}}
+
+body.mode-simple .labstrip,body.mode-simple [data-labstrip]{display:none!important}

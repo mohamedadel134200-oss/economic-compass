@@ -134,7 +134,7 @@ Docker/nginx في `deploy/` **ملفات مولدة لم تُنشر هنا** وT
 ملفات استيراد وتعليمات فقط — ليست PBIX ولا موصّلًا حيًا (V47). 8 تعريفات P0 محجوبة بلا مالكين. مدخلات الزائر محلية بالمتصفح فقط
 وتُطهَّر عند البدء؛ لا تُرفع للخارج.
 
-الاختبارات: محركات JS ‏565، شاشات DOM ‏230، تدقيق جودة مستقل 57،
+الاختبارات: محركات JS ‏565، شاشات DOM ‏236، تدقيق جودة مستقل 57،
 دوال Python ‏17 — كلها ناجحة في المراجعة الشاملة النهائية.
 
 ## English
@@ -227,5 +227,5 @@ labelled as such in English mode. Run: `python3 -m http.server 8000` then
 open http://localhost:8000 — tests: `node tests/run-tests.js`,
 `node tests/dom-smoke.js`, `node tests/run-quality-audit.js`,
 `python3 python/test_economic_compass.py`. Tests: JS engines 565,
-DOM screens 230, independent quality audit 57, Python functions 17 —
+DOM screens 236, independent quality audit 57, Python functions 17 —
 all passing in the final comprehensive review.
