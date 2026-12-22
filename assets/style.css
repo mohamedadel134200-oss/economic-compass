@@ -1097,3 +1097,9 @@ canvas.ec-spark{width:100%;height:42px;border:0;background:transparent;border-ra
   #exList table.ex-table td.ex-action{display:block;padding-top:.65rem}
   #exList table.ex-table td.ex-action button{width:100%;min-height:48px}
 }
+
+/* V82 market cards: forecast-first homepage, mobile-first, no overlap */
+.markets82 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1rem}
+.market-card h3{margin:.2rem 0}.market-card p{overflow-wrap:anywhere}
+body.ec-core nav.side .navrow{display:none}body.ec-core nav.side .navrow.ec-core-row{display:flex}
+@media(max-width:640px){.markets82 .grid{grid-template-columns:1fr}}

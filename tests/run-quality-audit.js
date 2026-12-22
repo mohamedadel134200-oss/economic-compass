@@ -138,8 +138,8 @@ ok(exists("V72-CHANGELOG-AR.md")
    && read("V72-CHANGELOG-AR.md").includes("7.0807"),
   "docs: V72 changelog present with horizon-aware Dubai MAE");
 ok(read("README.md").includes("V81") && read("README.md").includes("V75")
-   && read("index.html").includes('name="ec-build" content="81.8"'),
-  "docs: README + ec-build stamp at V81.8");
+   && read("index.html").includes('name="ec-build" content="87"'),
+  "docs: README + ec-build stamp at V87");
 ok(exists("V73-CHANGELOG-AR.md")
    && read("V73-CHANGELOG-AR.md").includes("صفر توقعات معتمدة")
    && read("V73-CHANGELOG-AR.md").includes("ليس SARIMA")
@@ -151,7 +151,7 @@ ok(exists("V74-CHANGELOG-AR.md")
    && read("V74-CHANGELOG-AR.md").includes("79.27"),
   "docs: V74 changelog present with frozen adoption verdict");
 
-for (const v of ["V75","V76","V77","V78","V79","V80","V81","V81.1","V81.2","V81.3","V81.4","V81.5","V81.6","V81.8"])
+for (const v of ["V75","V76","V77","V78","V79","V80","V81","V81.1","V81.2","V81.3","V81.4","V81.5","V81.6","V81.8","V82","V83","V84","V85","V86","V87"])
   ok(exists(v+"-CHANGELOG-AR.md") && read(v+"-CHANGELOG-AR.md").includes("صفر توقعات معتمدة"),
     "docs: "+v+" changelog present with zero-approved label");
 for (const name of ["updateCycle75","dataLedger76","additionsLedger77","plainTerm78","executiveReport79","decisionRoom80","acceptance80"])

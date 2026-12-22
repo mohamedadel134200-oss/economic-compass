@@ -285,7 +285,8 @@ function makeWorld(storage, opts) { opts = opts || {};
   w8.go("assistant");
   ok(w8.main().includes("مساعد بمصادر"), "V26 sourced assistant card present");
   w8.go("home");
-  ok(w8.pool().includes("المؤشرات الاقتصادية")&&w8.pool().includes("إدارة البيانات"), "V81.1 seven doors primary nav present");
+  ok(w8.pool().includes("تحليل الأسواق")&&w8.pool().includes("التقارير وإدارة البيانات"), "V82 six sections primary nav present");
+  ok(w8.main().includes("الأسواق الأربعة")&&w8.main().includes("95.30"), "V82 homepage four-market cards with Brent last value");
   w8.go("trust");
   ok(w8.main().includes("من أين جاءت الأرقام؟"),
     "V19 simplified term: trust heading");
@@ -332,7 +333,7 @@ function makeWorld(storage, opts) { opts = opts || {};
   ok(w8.el("niOut").innerHTML.includes("GDELT") && w8.main().includes("بلا عناوين مختلقة"),
      "V30 news screen sourced GDELT, no invented headlines");
   w8.go("home");
-  ok(w8.pool().includes("التوقعات")&&w8.pool().includes("السيناريوهات"), "V81.1 doors forecasts/scenarios present");
+  ok(w8.pool().includes("التوقعات")&&w8.pool().includes("ماذا لو؟"), "V82 sections forecasts/what-if present");
   const w11 = makeWorld({ "ec-lang": JSON.stringify("en") });
   await w11.start();
   for (const v of ["news","explain","peers","govmap","few","labor"]) {
@@ -381,7 +382,7 @@ function makeWorld(storage, opts) { opts = opts || {};
   ok(w8.el("biOut").innerHTML.includes("متطابقة"),
      "V49 bilingual parity shown on screen");
   w8.go("home");
-  ok(w8.pool().includes("المؤشرات الاقتصادية")&&w8.pool().includes("التقارير"), "V81.1 doors indicators/reports in nav");
+  ok(w8.pool().includes("تحليل الأسواق")&&w8.pool().includes("التقارير"), "V82 sections markets/reports in nav");
   const w14 = makeWorld({ "ec-lang": JSON.stringify("en") });
   await w14.start();
   for (const v of ["debt","builder","exports48","bilingual"]) {
@@ -496,7 +497,7 @@ function makeWorld(storage, opts) { opts = opts || {};
      && w8.main().includes("لا توصية قرار آلية"),
      "V70 screen shows panel checks and no-automated-recommendation label");
   w8.go("home");
-  ok(w8.pool().includes("السيناريوهات")&&w8.pool().includes("الرئيسية"), "V81.1 doors scenarios/home in nav");
+  ok(w8.pool().includes("ماذا لو؟")&&w8.pool().includes("الرئيسية"), "V82 sections what-if/home in nav");
   for (const v of ["index65", "inaction66", "conflict67", "evaluate68",
       "memory69", "opsroom70"]) {
     w14.go(v);

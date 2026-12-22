@@ -1233,7 +1233,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  A(appSrc64.includes("V64_NAV")&&appSrc64.includes("مختبرات V60–V64")
   &&EC.V60_V64.length===5
   &&!sw64.includes('addEventListener("push"')
-  &&sw64.includes("economic-compass-v81"),
+  &&sw64.includes("economic-compass-v87"),
   "V60-V64 UI wired: nav group, 5 engines, SW without push");
  console.log(`V60-V64 TOTAL ${n} tests passed`);
 }
@@ -1388,9 +1388,9 @@ console.log(`V2 TOTAL ${n} tests passed`);
  const appSrc70=require("fs").readFileSync("assets/app.js","utf8");
  const sw70=require("fs").readFileSync("sw.js","utf8");
  A(appSrc70.includes("V70_NAV")&&appSrc70.includes("مختبرات V65–V70")
-  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v81")
+  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v87")
   &&EC.openApiStatic({snapshot:D.snapshot_id,as_of:D.as_of})
-    .openapi.info.version==="V81.8",
+    .openapi.info.version==="V87",
   "V65-V70 UI wired: nav group, 6 engines, SW cache, OpenAPI current");
  A([EC.compositeIndex,EC.costOfInaction,EC.policyConflict,
     EC.decisionEvaluation,EC.economicMemory].every(f=>f(null).abstained)
@@ -1498,8 +1498,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&src.includes("EC.CHART_HEX")&&!src.includes("var(--chart"),
   "V71.4 svg direction=ltr attribute + explicit hex, no chart CSS vars");
  {const idx714=fs.readFileSync("index.html","utf8"),sw714=fs.readFileSync("sw.js","utf8");
-  ok(idx714.includes("assets/app.js?v=81.8")&&idx714.includes("assets/style.css?v=81.8")
-   &&sw714.includes("economic-compass-v81"),
+  ok(idx714.includes("assets/app.js?v=87")&&idx714.includes("assets/style.css?v=87")
+   &&sw714.includes("economic-compass-v87"),
    "V71.7 cache-bust ?v=71.7 + SW cache v71.7");}
  // V71.4 geometry regression: every section chart path multi-point,
  // inside frame, non-diagonal; gridlines horizontal solid.
@@ -1552,10 +1552,10 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&sw715.includes('cache: "reload"')&&sw715.includes('"no-cache"')
    &&sw715.includes("public-updates")&&sw715.includes("navigationPreload"),
    "V71.5 SW per-item reload install, revalidated shell, no-store updates");
-  ok(idx715.includes('name="ec-build" content="81.8"')
-   &&idx715.includes("manifest.webmanifest?v=81.8")
-   &&idx715.includes("assets/logo.jpg?v=81.8")
-   &&man715.includes("icon-192.png?v=81.8")
+  ok(idx715.includes('name="ec-build" content="87"')
+   &&idx715.includes("manifest.webmanifest?v=87")
+   &&idx715.includes("assets/logo.jpg?v=87")
+   &&man715.includes("icon-192.png?v=87")
    &&!src.includes('src="assets/logo.jpg"'),
    "V71.5 every shell asset versioned (manifest/icons/logo/build meta)");
   ok(ng715.includes('location = /sw.js')&&ng715.includes('"no-store"')
@@ -1568,8 +1568,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&!svg716.includes('role=img"')&&svg716.includes('width="680" height="348"'),
   "V71.7 chart viewBox/preserveAspectRatio/intrinsic size, quoted role");
  const app716=fs.readFileSync("assets/app.js","utf8");
- ok(app716.includes('EC.BUILD="81.8"')&&app716.includes("ec-purged-81.8")
-  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="81.8"'),
+ ok(app716.includes('EC.BUILD="87"')&&app716.includes("ec-purged-87")
+  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="87"'),
   "V71.7 build stamp match + stale-shell purge once");}
 
 // V71.7: Canvas screen charts — every section paints coloured multi-point
@@ -1985,9 +1985,9 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&JSON.stringify(hyA.horizons[0].weightHistory)===JSON.stringify(hyB.horizons[0].weightHistory),
   "V81.1 future revision 999@2030 changes no historical hybrid preds/weights");
  const appSrc=fs.readFileSync("assets/app.js","utf8");
- ok(appSrc.includes("NAVGROUPS.length=0;\nEC.DOORS78.forEach")
-  &&EC.DOORS78.length===7,
-  "V81.1 seven doors are primary navigation");
+ ok(appSrc.includes("EC.SECTIONS82.forEach")
+  &&appSrc.includes("markets82"),
+  "V82 six sections are primary navigation");
  console.log(`V81.1 TOTAL ${n} tests passed`);
 }
 
@@ -2308,7 +2308,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&css817.includes("container-type:inline-size"),
   "V81.8 cards key off actual container width, not viewport");
  ok(idx817.includes("V81.8 critical explorer table")
-   &&idx817.indexOf("V81.8 critical")>idx817.indexOf("assets/style.css?v=81.8"),
+   &&idx817.indexOf("V81.8 critical")>idx817.indexOf("assets/style.css?v=87"),
   "V81.8 inline critical table CSS after stylesheet survives stale CSS");
  console.log(`V81.8 explorer cascade TOTAL ${n} tests passed`);}
 
@@ -2318,3 +2318,36 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&(app818.match(/ex-wrap/g)||[]).length>=2,
   "V81.8 both explorer renderers emit ex-table/ex-wrap markup");
  console.log(`V81.8 explorer root TOTAL ${n} tests passed`);}
+
+// V82-V87 strategic refocus: four markets first, honest states.
+{const b82=EC.marketBoard82(D);
+ ok(b82.cards.length===4&&b82.approvedForecasts===0,"V82 four market cards, zero approved");
+ ok(b82.cards[0].lastValue===95.3&&b82.cards[1].lastValue===3821
+  &&b82.cards[2].lastValue===16.66,"V83 brent/gold/lng direct licensed last values");
+ ok(b82.cards[3].state==="insufficient"&&b82.cards[3].lastValue===null,
+  "V83 USD/EGP abstains licence-blocked, no invented value");
+ ok(b82.cards.slice(0,3).every(c=>c.next&&c.next.point!=null
+  &&["research","reference"].includes(c.state)),"V84 future points labelled research/reference");
+ const e84=EC.marketEngine84(D,"brent");
+ ok(e84.horizons.length===4&&e84.horizons.every(h=>h.n>=100&&h.bestMae!=null),
+  "V84 brent horizons 1/3/6/12 evaluated same cases");
+ ok(e84.horizons[0].unstable===true&&e84.horizons[0].point===95.3
+  &&e84.horizons[0].state==="reference","V84 stability gate refuses unstable ridge point");
+ const core83=JSON.parse(fs.readFileSync("data/forecast-core.json","utf8"));
+ ok(Object.keys(core83.series).length===5
+  &&Object.values(core83.series).every(s=>s.history.length===240),
+  "V83 forecast-core 5 licensed series x240 months");
+ const h85=EC.hybridMarkets85(D);
+ ok(h85.verdict==="frozen_not_approved"&&h85.approvedForecasts===0,
+  "V85 hybrid adoption frozen until criteria");
+ const r86=EC.forecastRegistry86(D);
+ ok(r86.immutable&&r86.entries.length===3
+  &&r86.entries.every(e=>e.actual===null&&e.status==="awaiting_actual"),
+  "V86 registry immutable awaiting actuals");
+ const a87=EC.acceptance87(D);
+ ok(a87.verdict==="VERIFIED WITH LIMITATIONS"&&a87.open.includes("scheduled_update_active"),
+  "V87 acceptance honest open items");
+ const app87=fs.readFileSync("assets/app.js","utf8");
+ ok(app87.includes("EC.SECTIONS82")&&app87.includes("markets82")
+  &&app87.includes("نتوقّع التغيّر"),"V82 six sections + slogan in UI layer");
+ console.log(`V82-V87 refocus TOTAL ${n} tests passed`);}

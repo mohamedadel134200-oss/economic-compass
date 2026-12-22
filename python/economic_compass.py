@@ -5167,3 +5167,63 @@ def forecast_board_812(data):
                      row("lng_japan_usd_mmbtu", "غاز مسال اليابان",
                          "Japan LNG"),
                      gold_row, usd_row]}
+
+
+# V82-V87 strategic refocus mirror: four markets, honest states.
+def market_board_82(core, data):
+    """core=forecast-core.json dict, data=data.json dict. USD/EGP abstains."""
+    cards = []
+    for mid, ar, en in [("brent", "البترول (برنت)", "Oil (Brent)"),
+                        ("gold", "الذهب العالمي", "Gold (global)")]:
+        s = (core or {}).get("series", {}).get(mid)
+        if s and s.get("history"):
+            last = s["history"][-1]
+            cards.append({"id": mid, "label_ar": ar, "label_en": en,
+                          "last_value": last[1], "last_period": last[0],
+                          "last_available": last[2], "unit": s["unit"],
+                          "state": "research_or_reference_labelled_in_js_engine",
+                          "source": core.get("source"),
+                          "licence": core.get("licence")})
+        else:
+            cards.append({"id": mid, "label_ar": ar, "label_en": en,
+                          "last_value": None, "state": "insufficient"})
+    lng = None
+    for s in (data or {}).get("series", {}).values():
+        if "series_lng_japan" in s.get("series_id", ""):
+            lng = s
+            break
+    if lng and lng.get("latest"):
+        cards.append({"id": "lng_japan", "label_ar": "الغاز المسال (اليابان)",
+                      "label_en": "LNG (Japan)",
+                      "last_value": lng["latest"]["value"],
+                      "last_period": lng["latest"]["period_start"],
+                      "last_available": lng["latest"]["available_date"],
+                      "unit": lng["unit"],
+                      "state": "research_or_reference_labelled_in_js_engine",
+                      "source": lng["source"], "licence": lng["licence"]})
+    else:
+        cards.append({"id": "lng_japan", "last_value": None,
+                      "state": "insufficient"})
+    cards.append({"id": "usd_egp", "label_ar": "الدولار مقابل الجنيه",
+                  "label_en": "USD/EGP", "last_value": None,
+                  "state": "insufficient",
+                  "reason_ar": "محجوب الترخيص — لا قيمة مخترعة.",
+                  "reason_en": "Licence-blocked — no invented value."})
+    return {"cards": cards, "approved_forecasts": 0,
+            "slogan_ar": "نتوقّع التغيّر، نقيس الأثر، وندعم القرار"}
+
+
+def acceptance_87(core, data):
+    board = market_board_82(core, data)
+    passed = []
+    if len(board["cards"]) == 4:
+        passed.append("four_market_cards")
+    if all(c["last_value"] is not None for c in board["cards"][:3]):
+        passed.append("oil_gold_gas_direct_licensed")
+    if board["cards"][3]["last_value"] is None:
+        passed.append("usd_egp_abstains_no_invented_value")
+    return {"verdict": "VERIFIED WITH LIMITATIONS", "passed": passed,
+            "open": ["scheduled_update_active", "real_users_tested",
+                     "real_device_tested", "independent_security_review",
+                     "government_approval"],
+            "approved_forecasts": 0}

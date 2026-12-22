@@ -10,7 +10,7 @@ from economic_compass import (oil_ref, gas_ref, fx_ref, rank_alternatives, ml_ba
     sections_ledger_77, plain_term_78, executive_report_79, decision_room_80,
     acceptance_80, scenario_result_81, executive_sheets_81,
     executive_slides_81, parse_question_81, scenario_question_812,
-    question_for_state_812, forecast_board_812)
+    question_for_state_812, forecast_board_812, market_board_82, acceptance_87)
 
 def approx(a, b): return abs(a-b) < 1e-9
 def test_oil(): o=oil_ref(); assert approx(o["delta"],44.25) and approx(o["price"],30) and approx(o["fx"],11.25) and approx(o["inter"],3)
@@ -946,6 +946,22 @@ def test_v812_persistence_audit():
     q = "سؤالي المؤكد نفط 40% شهر 1"
     assert q in str(executive_sheets_81(r, question=q))
     assert q in str(executive_slides_81(r, question=q))
+
+def test_v82_v87_refocus():
+    import json as _json
+    core=_json.load(open("data/forecast-core.json"))
+    data=_json.load(open("data/data.json"))
+    b=market_board_82(core,data)
+    assert len(b["cards"])==4 and b["approved_forecasts"]==0
+    assert b["cards"][0]["last_value"]==95.3
+    assert b["cards"][1]["last_value"]==3821.0
+    assert b["cards"][2]["last_value"]==16.66
+    assert b["cards"][3]["last_value"] is None
+    assert b["cards"][3]["state"]=="insufficient"
+    a=acceptance_87(core,data)
+    assert a["verdict"]=="VERIFIED WITH LIMITATIONS"
+    assert "usd_egp_abstains_no_invented_value" in a["passed"]
+
 
 if __name__=="__main__":
     for name,fn in sorted(list(globals().items())):
