@@ -10,7 +10,8 @@ from economic_compass import (oil_ref, gas_ref, fx_ref, rank_alternatives, ml_ba
     sections_ledger_77, plain_term_78, executive_report_79, decision_room_80,
     acceptance_80, scenario_result_81, executive_sheets_81,
     executive_slides_81, parse_question_81, scenario_question_812,
-    question_for_state_812, forecast_board_812, market_board_82, acceptance_87)
+    question_for_state_812, forecast_board_812, market_board_82, acceptance_87,
+    market_engine_84, hybrid_markets_85, forecast_registry_86, data_base_83)
 
 def approx(a, b): return abs(a-b) < 1e-9
 def test_oil(): o=oil_ref(); assert approx(o["delta"],44.25) and approx(o["price"],30) and approx(o["fx"],11.25) and approx(o["inter"],3)
@@ -363,6 +364,7 @@ def test_v50_v59_labs():
     oa = openapi_static(ctx)
     assert oa["ok"] and oa["live_api"] is False
     assert json.loads(oa["json"])["openapi"] == "3.1.0"
+    assert oa["openapi"]["info"]["version"] == "V87.2"
     assert len(oa["openapi"]["paths"]) == 2
     assert len(oa["openapi"]["x-local-engines"]["engines"]) == 51
     assert "no live API server" in oa["markdown"]
@@ -961,6 +963,36 @@ def test_v82_v87_refocus():
     a=acceptance_87(core,data)
     assert a["verdict"]=="VERIFIED WITH LIMITATIONS"
     assert "usd_egp_abstains_no_invented_value" in a["passed"]
+
+
+
+def test_v871_track_a_engines():
+    import json as _json
+    core=_json.load(open("data/forecast-core.json"))
+    data=_json.load(open("data/data.json"))
+    e=market_engine_84(core,data,"brent")
+    h=e["horizons"][0]
+    assert h["unstable"] and h["point"]==95.3 and h["point_model"]=="M0_last_value"
+    assert h["rejected_model"]=="Ridge_lag3" and abs(h["raw_point"]-77.71)<0.01
+    assert abs(h["lo"]-87.5)<1e-9 and abs(h["hi"]-103.1)<1e-9
+    assert abs(h["best_mae"]-4.933398736585038)<1e-9
+    assert abs(h["m0_mae"]-5.194444444444443)<1e-9 and h["n"]==180
+    g=market_engine_84(core,data,"gold")["horizons"][0]
+    assert abs(g["point"]-3710.37)<0.01 and abs(g["best_mae"]-55.6192)<1e-3
+    lng=market_engine_84(core,data,"lng_japan")["horizons"][0]
+    assert abs(lng["point"]-16.53)<0.01 and abs(lng["best_mae"]-0.6121)<1e-3
+    assert market_engine_84(core,data,"usd_egp")["state"]=="insufficient"
+    db=data_base_83(core,data)
+    assert db["markets"][3]["status"]=="licence_blocked" and db["markets"][3]["series"]==[]
+    b=market_board_82(core,data)
+    assert b["cards"][0]["state"]=="reference" and b["cards"][0]["next"]["point"]==95.3
+    assert b["cards"][1]["state"]=="research" and b["cards"][3]["last_value"] is None
+    r1=forecast_registry_86(core,data)
+    r2=forecast_registry_86(core,data,issued=r1["entries"])
+    assert len(r2["entries"])==3 and r2["persisted"] is False
+    hy=hybrid_markets_85(core,data)
+    assert hy["verdict"]=="frozen_not_approved" and hy["approved_forecasts"]==0
+    assert hy["replicated_markets"]==0
 
 
 if __name__=="__main__":

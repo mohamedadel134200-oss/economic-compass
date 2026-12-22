@@ -833,7 +833,7 @@ def ml_backtest_avail(points, min_train=40, horizons=None):
     return out
 
 def ml_backtest_horizons(points, min_train=40, horizons=(1, 3, 6, 12),
-                         availability="documented"):
+                         availability="documented", as_of=None):
     """V72 تقييم لكل أفق 1/3/6/12 فترة حيث تسمح البيانات (مرآة JS):
     الأصل أول إتاحة لآخر معروف، تدريب بنسخ متاحة حتى تلك اللحظة، هدف
     بعد horizon فترة نتيجته غير منشورة قبل الأصل، نفس الحالات لكل
@@ -889,10 +889,16 @@ def ml_backtest_horizons(points, min_train=40, horizons=(1, 3, 6, 12),
             if len(run) < need:
                 excluded += 1
                 continue
-            cases.append(dict(hist=[x[1] for x in run], actual=tv[-1][1],
+            # V87.1: مع as_of التقييم بأحدث نسخة متاحة حتى لحظة التقييم
+            # فقط؛ مراجعة مستقبلية لا تغيّر MAE قبل إتاحتها (مرآة JS).
+            scoring = [v for v in tv if v[2] <= as_of] if as_of else tv
+            if not scoring:
+                excluded += 1
+                continue
+            cases.append(dict(hist=[x[1] for x in run], actual=scoring[-1][1],
                               horizon=H, target=target, origin=origin,
                               origin_moment=origin_moment,
-                              actual_available=tv[-1][2],
+                              actual_available=scoring[-1][2],
                               actual_first_available=tv[0][2],
                               actual_vintages=[[v[2], v[1]] for v in tv],
                               seasonal_period=_seasonal_period(step_months)))
@@ -3232,7 +3238,7 @@ def openapi_static(ctx=None):
     ctx = ctx or {}
     doc = {"openapi": "3.1.0",
            "info": {"title": "Economic Compass — static data & local engines",
-                    "version": "V81.8",
+                    "version": "V87.2",
                     "description": "Static demo. Only HTTP resources are "
                     "data files; V20-V71 engines run locally. NO live API "
                     "server, no authentication, no write endpoint. "
@@ -3846,7 +3852,7 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         "COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf",
         "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE /usr/share/nginx/html/",
         "COPY assets/app.js assets/style.css assets/logo.jpg assets/icon-192.png assets/icon-512.png assets/icon-maskable-512.png assets/apple-touch-icon.png /usr/share/nginx/html/assets/",
-        "COPY data/data.json data/licensed-history-embedded.csv /usr/share/nginx/html/data/",
+        "COPY data/data.json data/licensed-history-embedded.csv data/forecast-core.json data/forecast-core.csv /usr/share/nginx/html/data/",
         "COPY data/public-updates/ /usr/share/nginx/html/data/public-updates/",
         "COPY python/economic_compass.py python/test_economic_compass.py python/README-AR.md /usr/share/nginx/html/python/",
         "EXPOSE 80",
@@ -5171,41 +5177,28 @@ def forecast_board_812(data):
 
 # V82-V87 strategic refocus mirror: four markets, honest states.
 def market_board_82(core, data):
-    """core=forecast-core.json dict, data=data.json dict. USD/EGP abstains."""
+    """core=forecast-core.json dict, data=data.json dict. USD/EGP abstains.
+    V87.1: البطاقات من محرك V84 نفسه (نقطة/حالة/MAE حقيقية، مرآة JS)
+    لا حالة مؤقتة نصية."""
     cards = []
     for mid, ar, en in [("brent", "البترول (برنت)", "Oil (Brent)"),
-                        ("gold", "الذهب العالمي", "Gold (global)")]:
-        s = (core or {}).get("series", {}).get(mid)
-        if s and s.get("history"):
-            last = s["history"][-1]
+                        ("gold", "الذهب العالمي", "Gold (global)"),
+                        ("lng_japan", "الغاز المسال (اليابان)", "LNG (Japan)")]:
+        e = market_engine_84(core, data, mid)
+        if e.get("ok"):
             cards.append({"id": mid, "label_ar": ar, "label_en": en,
-                          "last_value": last[1], "last_period": last[0],
-                          "last_available": last[2], "unit": s["unit"],
-                          "state": "research_or_reference_labelled_in_js_engine",
-                          "source": core.get("source"),
-                          "licence": core.get("licence")})
+                          "last_value": e["last_value"],
+                          "last_period": e["last_period"],
+                          "last_available": e["last_available"],
+                          "unit": e["unit"], "next": e["horizons"][0],
+                          "state": e["horizons"][0]["state"],
+                          "source": e["source"], "licence": e["licence"]})
         else:
             cards.append({"id": mid, "label_ar": ar, "label_en": en,
-                          "last_value": None, "state": "insufficient"})
-    lng = None
-    for s in (data or {}).get("series", {}).values():
-        if "series_lng_japan" in s.get("series_id", ""):
-            lng = s
-            break
-    if lng and lng.get("latest"):
-        cards.append({"id": "lng_japan", "label_ar": "الغاز المسال (اليابان)",
-                      "label_en": "LNG (Japan)",
-                      "last_value": lng["latest"]["value"],
-                      "last_period": lng["latest"]["period_start"],
-                      "last_available": lng["latest"]["available_date"],
-                      "unit": lng["unit"],
-                      "state": "research_or_reference_labelled_in_js_engine",
-                      "source": lng["source"], "licence": lng["licence"]})
-    else:
-        cards.append({"id": "lng_japan", "last_value": None,
-                      "state": "insufficient"})
+                          "last_value": None, "next": None,
+                          "state": "insufficient"})
     cards.append({"id": "usd_egp", "label_ar": "الدولار مقابل الجنيه",
-                  "label_en": "USD/EGP", "last_value": None,
+                  "label_en": "USD/EGP", "last_value": None, "next": None,
                   "state": "insufficient",
                   "reason_ar": "محجوب الترخيص — لا قيمة مخترعة.",
                   "reason_en": "Licence-blocked — no invented value."})
@@ -5227,3 +5220,191 @@ def acceptance_87(core, data):
                      "real_device_tested", "independent_security_review",
                      "government_approval"],
             "approved_forecasts": 0}
+
+
+# ===== V87.1 مرآة Python لمحركات V83-V86 (كانت اللوحة فقط بلا نقطة/دقة) =====
+_CORE83_META = {
+    "brent": ("البترول — برنت", "Oil — Brent", "$/bbl"),
+    "wti": ("البترول — WTI", "Oil — WTI", "$/bbl"),
+    "gold": ("الذهب العالمي", "Gold (global)", "$/troy oz"),
+    "henryhub": ("الغاز — Henry Hub (أمريكا)", "Gas — Henry Hub (US)", "$/mmbtu"),
+    "europe_gas": ("الغاز — أوروبا", "Gas — Europe", "$/mmbtu"),
+}
+
+def _core_series_83(core, data, sid):
+    if sid in _CORE83_META:
+        s = (core or {}).get("series", {}).get(sid)
+        if s and s.get("history"):
+            ar, en, unit = _CORE83_META[sid]
+            return dict(series_id=sid, label_ar=ar, label_en=en, unit=unit,
+                        history=s["history"], source=(core or {}).get("source"),
+                        licence=(core or {}).get("licence"), frequency="monthly")
+        return None
+    if sid in ("dubai", "lng_japan"):
+        frag = ("series_dubai_usd_bbl" if sid == "dubai"
+                else "series_lng_japan_usd_mmbtu")
+        for s in (data or {}).get("series", {}).values():
+            if frag in s.get("series_id", ""):
+                return dict(
+                    series_id=sid,
+                    label_ar="البترول — دبي" if sid == "dubai" else "الغاز المسال — اليابان (JKM تقريبي)",
+                    label_en="Oil — Dubai" if sid == "dubai" else "LNG — Japan",
+                    unit=s.get("unit"), history=s.get("history"),
+                    source=s.get("source"), licence=s.get("licence"),
+                    frequency="monthly")
+    return None
+
+def data_base_83(core, data):
+    """V83 قاعدة الأسعار الأربعة (مرآة JS): دولار/جنيه محجوب بلا قيم،
+    جرام الذهب المحلي محجوب، تكلفة غاز مصر فجوة معلنة."""
+    return dict(as_of=(data or {}).get("as_of"), markets=[
+        dict(id="oil", series=["brent", "wti", "dubai"], status="licensed_direct"),
+        dict(id="gold", series=["gold"], status="licensed_direct_global",
+             local_ar="جرام 24/21/18 بالجنيه: قيمة نظرية = (الأونصة×الدولار/جنيه÷31.1035)×العيار/24 — محجوبة حتى سلسلة دولار/جنيه مرخصة وعلاوة محلية موثقة؛ لا قيم مخترعة."),
+        dict(id="gas", series=["lng_japan", "henryhub", "europe_gas"],
+             status="licensed_direct_by_market",
+             egypt_ar="تكلفة الغاز المستورد لمصر: لا سلسلة مرخصة — فجوة معلنة، وHenry Hub ليس تكلفة مصر."),
+        dict(id="usd_egp", series=[], status="licence_blocked",
+             reason_ar="سلسلة IMF الشهرية ترخيصها فارغ في الكتالوج؛ لا قيم معروضة قبل تسجيل الترخيص.")],
+        approved_forecasts=0)
+
+def _metrics_84(oos, model):
+    rows = [r for r in (oos or []) if r.get("preds", {}).get(model) is not None]
+    if len(rows) < 3:
+        return None
+    errs = [abs(r["preds"][model] - r["actual"]) for r in rows]
+    mae = sum(errs) / len(errs)
+    rmse = math.sqrt(sum((r["preds"][model] - r["actual"]) ** 2 for r in rows) / len(rows))
+    smape = sum(2 * abs(r["preds"][model] - r["actual"]) /
+                (abs(r["actual"]) + abs(r["preds"][model]) or 1) for r in rows) / len(rows) * 100
+    m0 = [abs(r["preds"]["M0_last_value"] - r["actual"]) for r in rows]
+    m0mae = sum(m0) / len(m0)
+    q80 = _conformal_q(errs, 0.8)
+    return dict(n=len(rows), mae=mae, rmse=rmse, smape=smape,
+                rel_mae=mae / m0mae if m0mae else None, q80=q80,
+                coverage80=sum(1 for e in errs if e <= q80) / len(errs))
+
+_ENGINE_CACHE_84 = {}
+
+def market_engine_84(core, data, sid):
+    """V84 محرك سوق واحد (مرآة JS): 11 نموذجًا، آفاق 1/3/6/12، بوابة
+    ثبات 2.5×MAE، نقطة بحالتها ونطاق من أخطاء النقطة المعروضة.
+    كاش ببصمة محتوى السلسلة+تاريخ اللقطة (لا التاريخ وحده)."""
+    s = _core_series_83(core, data, sid)
+    _ck = None
+    if s and s.get("history"):
+        _ck = (sid, (data or {}).get("as_of"),
+               hash(json.dumps(s["history"])))
+        if _ck in _ENGINE_CACHE_84:
+            return json.loads(json.dumps(_ENGINE_CACHE_84[_ck]))
+    if not s or not s.get("history") or len(s["history"]) < 60:
+        return dict(id=sid, ok=False, state="insufficient", approved_forecasts=0,
+                    reason_ar="بيانات غير كافية أو محجوبة الترخيص — امتناع بلا رقم.")
+    as_of = (data or {}).get("as_of")
+    bt = ml_backtest_horizons(s["history"], min_train=60, as_of=as_of)
+    vals = [x[1] for x in s["history"]]
+    last = s["history"][-1]
+    models = forecast_models()
+    horizons = []
+    for hz in bt["horizons"]:
+        ranked = [m for m in hz["models"] if m.get("mae") is not None]
+        best = ranked[0] if ranked else None
+        m0 = next((m for m in ranked if m["model"] == "M0_last_value"), None)
+        def future(model):
+            try:
+                pred = models[model](vals, hz["horizon"],
+                                     dict(seasonal_period=12))[0]
+                return pred if _finite_any(pred) else None
+            except Exception:
+                return None
+        best_pred = future(best["model"]) if best else None
+        unstable = bool(best_pred is not None and best and best["mae"] > 0
+                        and abs(best_pred - last[1]) > 2.5 * best["mae"])
+        point_model = "M0_last_value" if unstable else (best["model"] if best else None)
+        met = _metrics_84(hz.get("oos"), point_model) if point_model else None
+        point = last[1] if unstable else best_pred
+        state = ("insufficient" if not best else
+                 "reference" if best["model"] == "M0_last_value" or unstable
+                 else "research")
+        horizons.append(dict(
+            horizon_months=hz["horizon"],
+            target_period=_add_periods(last[0], hz["horizon"], 1),
+            n=hz["n"], best_model=best["model"] if best else None,
+            best_mae=best["mae"] if best else None,
+            m0_mae=m0["mae"] if m0 else None,
+            dir_acc=best.get("dir_acc") if best else None,
+            metrics=met, point_model=point_model,
+            rejected_model=best["model"] if unstable else None,
+            point=point, raw_point=best_pred, unstable=unstable,
+            reference_point=last[1],
+            lo=point - met["q80"] if point is not None and met else None,
+            hi=point + met["q80"] if point is not None and met else None,
+            state=state,
+            ranking=[dict(model=m["model"], mae=m["mae"], rmse=m["rmse"],
+                          dir_acc=m.get("dir_acc"), n=m["n"])
+                     for m in ranked[:5]]))
+    out = dict(id=sid, ok=True, label_ar=s["label_ar"], label_en=s["label_en"],
+               unit=s["unit"], source=s["source"], licence=s["licence"],
+               last_value=last[1], last_period=last[0],
+               last_available=last[2], history_points=len(s["history"]),
+               issue_date=as_of, horizons=horizons, approved_forecasts=0)
+    if _ck:
+        _ENGINE_CACHE_84[_ck] = json.loads(json.dumps(out))
+    return out
+
+def hybrid_markets_85(core, data):
+    """V85 هجين الأسواق (مرآة JS): أوزان ماضٍ مؤهل فقط، اعتماد مجمد."""
+    markets = []
+    for sid in ("brent", "gold", "lng_japan", "henryhub"):
+        s = _core_series_83(core, data, sid)
+        if not s:
+            markets.append(dict(id=sid, ok=False, state="insufficient"))
+            continue
+        bt = ml_backtest_horizons(s["history"], min_train=60,
+                                  as_of=(data or {}).get("as_of"))
+        hy = hybrid_lab_74(bt)
+        eng = market_engine_84(core, data, sid)
+        beats_all = all(h["best_mae"] is not None and h["m0_mae"] is not None
+                        and h["best_mae"] < h["m0_mae"] for h in eng["horizons"])
+        markets.append(dict(id=sid, ok=True, label_ar=s["label_ar"], hybrid=hy,
+                            beats_m0_all_horizons=beats_all,
+                            horizons=[dict(horizon_months=h["horizon_months"],
+                                           best_model=h["best_model"],
+                                           best_mae=h["best_mae"],
+                                           m0_mae=h["m0_mae"], state=h["state"])
+                                      for h in eng["horizons"]]))
+    return dict(markets=markets, criteria=adoption_criteria_74(),
+                verdict="frozen_not_approved", approved_forecasts=0,
+                replicated_markets=sum(1 for m in markets
+                                       if m.get("ok") and m["beats_m0_all_horizons"]))
+
+def forecast_registry_86(core, data, issued=()):
+    """V86 سجل توقعات (مرآة JS): بلا تكرار، نسخ مستقلة، لا حفظ تلقائي."""
+    board = market_board_82(core, data)
+    entries = []
+    for c in board["cards"]:
+        nxt = c.get("next")
+        if not nxt or nxt.get("point") is None:
+            continue
+        entries.append(dict(
+            market=c["id"], issued_at=(data or {}).get("as_of"),
+            target_period=nxt["target_period"],
+            horizon_months=nxt["horizon_months"], model=nxt["best_model"],
+            point_model=nxt.get("point_model"), rejected_model=nxt.get("rejected_model"),
+            raw_point=nxt.get("raw_point"), origin_period=c.get("last_period"),
+            origin_available=c.get("last_available"), point=nxt["point"],
+            lo=nxt["lo"], hi=nxt["hi"], state=c["state"], actual=None,
+            error=None, status="awaiting_actual"))
+    seen, out = set(), []
+    for e in list(issued or ()) + entries:
+        if not isinstance(e, dict):
+            continue
+        key = (e.get("market"), e.get("target_period"),
+               e.get("horizon_months"), e.get("issued_at", e.get("issuedAt")))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(json.loads(json.dumps(e)))
+    return dict(entries=out, immutable=True, persisted=False,
+                approved_forecasts=0)
+

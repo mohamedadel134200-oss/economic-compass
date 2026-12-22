@@ -679,10 +679,15 @@ EC.mlBacktestHorizons=(points,opts={})=>{opts=opts&&typeof opts==="object"?opts:
     if(EC._consecutive(known[i][0],run[0][0],stepMonths))run.unshift(known[i]);
     else break;}
    if(run.length<need){excluded++;continue}
+   /* V87.1: عند تمرير asOf تُقيَّم الحالة بأحدث نسخة متاحة حتى لحظة
+      التقييم فقط؛ مراجعة مستقبلية (999 متاحة 2030) لا تغيّر MAE قبل
+      إتاحتها. بلا asOf يبقى التقييم بأحدث نسخة (رجعي معلن). */
+   const scoringVintages=opts.asOf?targetVintages.filter(v=>v[2]<=opts.asOf):targetVintages;
+   if(!scoringVintages.length){excluded++;continue}
    cases.push({hist:run.map(x=>x[1]),
-    actual:targetVintages[targetVintages.length-1][1],
+    actual:scoringVintages[scoringVintages.length-1][1],
     horizon:H,target,origin,originMoment,
-    actualAvailable:targetVintages[targetVintages.length-1][2],
+    actualAvailable:scoringVintages[scoringVintages.length-1][2],
     actualFirstAvailable:targetVintages[0][2],
     actualVintages:targetVintages.map(v=>[v[2],v[1]]),
     seasonalPeriod:EC._seasonalPeriod(stepMonths)});}
@@ -1992,7 +1997,7 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
  <a class=skiplink href="#main" id=skipLink>${T("تخطَّ إلى المحتوى","Skip to content")}</a>
  <div id=storeWarn class="notice err" role=alert hidden></div>
  <header class=top><button class=ghost id=menuBtn aria-label="${T("القائمة","Menu")}" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
- <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=87" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=87.2" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=brand><h1>${T("بوصلة الاقتصاد","Economic Compass")}</h1>
  <p>${T("افهم الحاضر، اختبر المستقبل، وقارن قراراتك قبل تنفيذها","Reading indicators, anticipating the future")}</p>
  <div class=team>${T("فريق بوصلة القرار","Decision Compass Team")}</div></div>
@@ -2021,7 +2026,10 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
  <button id=clearWs>${T("مسح مساحة العمل","Clear workspace")}</button>
  <p class=muted>${T("مدخلاتك محلية وقد تزول بمسح ذاكرة المتصفح. لا تُرفع للخارج.","Inputs stay local; clearing browser storage removes them.")}</p>
  </nav><main id=main tabindex=-1></main></div>
- ${(()=>{const bn=[["home","الرئيسية","Home"],["whatif","جرّب صدمة","Shock"],["energy","الطاقة","Energy"],["reports","نزّل تقرير","Report"],["decision","القرار","Decide"]].filter(n=>!hiddenNav().includes(n[0]));
+ ${(()=>{const bn=(state.mode==="pro"
+   ?[["home","الرئيسية","Home"],["whatif","جرّب صدمة","Shock"],["energy","الطاقة","Energy"],["reports","نزّل تقرير","Report"],["decision","القرار","Decide"]]
+   :[["home","الرئيسية","Home"],["markets82","الأسواق","Markets"],["whatif","جرّب صدمة","Shock"],["reports","نزّل تقرير","Report"],["decisionroom80","غرفة القرار","Decision room"]])
+   .filter(n=>!hiddenNav().includes(n[0]));
   return bn.length?`<nav class=bottomnav aria-label="${T("تنقل سريع","Quick nav")}">${bn.map(n=>`<button data-view="${n[0]}" class="${view===n[0]?"active":""}" ${view===n[0]?'aria-current="page"':""}>${T(n[1],n[2])}</button>`).join("")}</nav>`:""})()}
  <footer><svg class=motif-lotus aria-hidden="true" focusable="false" viewBox="0 0 64 48"><path d="M32 4 C38 16 38 28 32 40 C26 28 26 16 32 4Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 14 C22 18 28 26 30 38 C20 36 13 27 12 14Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M52 14 C42 18 36 26 34 38 C44 36 51 27 52 14Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 44 Q32 36 56 44" fill="none" stroke="#C99A39" stroke-width="2"/></svg>
  ${T("بوصلة الاقتصاد — فريق بوصلة القرار | نسخة بحثية تجريبية، لا اعتماد تشغيلي/حكومي، صفر توقعات معتمدة. الأرقام الافتراضية موسومة وليست أرقامًا حكومية فعلية.",
@@ -2087,11 +2095,14 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
   fontScale=1;lang="ar";document.body.classList.remove("dark");shell();render()}};
  const gs=$("#globalSearch");gs.oninput=()=>{const q=gs.value.trim().toLowerCase();const box=$("#searchRes");
   if(!q){box.hidden=true;gs.setAttribute("aria-expanded","false");return}
-  const hits=[...NAV.filter(n=>!hiddenNav().includes(n[0])&&(n[1]+" "+n[2]).toLowerCase().includes(q)).map(n=>[T(n[1],n[2]),n[0]]),
+  const coreOnlySearch=state.mode!=="pro";
+  const hits=[...NAV.filter(n=>!hiddenNav().includes(n[0])
+     &&(!coreOnlySearch||(EC.CORE82||[]).includes(n[0]))
+     &&(n[1]+" "+n[2]).toLowerCase().includes(q)).map(n=>[T(n[1],n[2]),n[0]]),
    ...(hiddenNav().includes("explorer")?[]:Object.values(D.series)
      .filter(x=>(x.label_ar+" "+(x.label_en||"")+" "+x.series_id).toLowerCase().includes(q))
      .slice(0,6).map(x=>[sLabel(x),"explorer"])),
-   ...(hiddenNav().includes("tools")?[]:D.additions
+   ...(coreOnlySearch||hiddenNav().includes("tools")?[]:D.additions
      .filter(a=>(a.name_ar+" "+(a.name_en||"")).toLowerCase().includes(q)).slice(0,6)
      .map(a=>[`A${a.id} ${lang==="en"?(a.name_en||a.name_ar):a.name_ar}`,"tools"]))];
   box.hidden=false;gs.setAttribute("aria-expanded","true");
@@ -2167,7 +2178,7 @@ VIEWS.home=()=>{const fx=EC.fxRef(2,5);
  <p class=hero-actions><button class="gold btn-lg" data-go=whatif>${T("جرّب أزمة طاقة","Try an energy crisis")}</button>
  <button class=btn-lg data-go=ops>${T("افتح المنصة","Open platform")}</button>
  <button class="ghost-light btn-lg" data-go=method>${T("المنهجية والحدود","Methodology & limits")}</button></p></div>
- <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=87" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=87.2" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=hero-meta><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span><span>${T("تاريخ المعرفة","As of")} <b>${esc(D.as_of)}</b></span>
  <span>${T("فجوة افتراضية","Hypothetical gap")} <b>${EC.fmt(fx.gap)} ${T("مليار دولار","bn USD")}</b></span>
  <span>${T("متبقٍ افتراضي بعد تمويل 2 مليار","Hypothetical residual after 2bn")} <b>${EC.fmt(fx.residual)} ${T("مليار","bn")}</b></span></div></div></div>
@@ -3427,9 +3438,9 @@ EC.forecastBoard812=D=>{
   ?rowFrom(goldC[0],"gold_direct","الذهب المباشر","Direct gold")
   :abstain("gold_direct","الذهب المباشر","Direct gold",
     goldC.length>1?"أكثر من سلسلة ذهب مباشرة محتملة — امتناع بدل اختيار صامت"
-     :"لا سلسلة ذهب مباشرة مرخصة في اللقطة — النسبة المشتقة ليست سعر ذهب",
+     :"لا سلسلة ذهب مباشرة ضمن سلاسل اللقطة الـ33 في هذه اللوحة؛ الذهب العالمي المرخص في «الأسواق الأربعة/محركات التنبؤ» بحالة بحثية، والنسبة المشتقة ليست سعر ذهب",
     goldC.length>1?"Multiple possible direct-gold series — abstaining instead of silently picking one"
-     :"No licensed direct gold series in snapshot — derived ratio is not a gold price");
+     :"No direct gold series among this board's 33 snapshot series; licensed global gold is in Four markets/Forecast engines, research-labelled; a derived ratio is not a gold price");
  const usdC=all.filter(x=>x.series_id.includes("usd_egp")
   &&!/annual/.test(x.series_id));
  const usdAnnual=all.some(x=>x.series_id.includes("usd_egp")
@@ -3639,8 +3650,8 @@ EC.sourcedAnswer=(qRaw,ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
    citations:[cite(en?"What-if engine (hypothetical)":"محرك «ماذا لو» (افتراضي)",
     en?"Declared equation, no energy double-count":"معادلة معلنة بلا ازدواج طاقة")]};}
  if(/(ذهب|gold)/.test(q)&&/(سعر|price|كم)/.test(q))
-  return abstain(en?"Abstention: no licensed gold price series in this snapshot (only a documented gold/oil ratio) — no invented price."
-   :"امتناع: لا سلسلة سعر ذهب مرخصة في هذه اللقطة (فقط نسبة ذهب/نفط موثقة) — لا سعر مختلق.");
+  return abstain(en?"Licensed global gold (monthly, research-labelled) is in Four markets / Forecast engines; the local gram and USD/EGP remain licence-blocked — no invented price here."
+   :"الذهب العالمي المرخص (شهري، بحالة بحثية) في «الأسواق الأربعة/محركات التنبؤ»؛ جرام الذهب المحلي والدولار/جنيه محجوبا الترخيص — لا سعر مخترع هنا.");
  const series=(Array.isArray(ctx.series)?ctx.series:Object.values(ctx.series||{}))
   .filter(x=>x&&x.latest&&(!asOf||!x.latest.available_date||x.latest.available_date<=asOf));
  const STOP=new Set(["سعر","world","monthly","شهري","سنوي","مصر","egypt","annual","price","value","قيمة","آخر","latest","what","ماهو","كم"]);
@@ -4192,7 +4203,7 @@ VIEWS.home=()=>{const r=curR();const all=Object.values(ALL());
  </div><p class="persona-benefit"><b>${T("ماذا تستفيد؟","What do you gain?")}</b> ${T(persona[4],persona[5])}</p>
  <p class="muted">${T("تجربتك مضبوطة كـ","Your experience is set as")} <b>${T(persona[1],persona[2])}</b> —
  <button data-go="${persona[3]}">${T("ابدأ من الشاشة الأنسب","Start at the best screen")}</button></p></details></div>
- <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=87" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
+ <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=87.2" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
  <div class="hero-meta"><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span>
  <span>${T("فجوة سيناريوك","Your scenario gap")} <b>${EC.fmt(r.fx.gap)} ${T("مليار $","$bn")}</b></span>
  <span>${T("متبقٍ بسيناريوك","Your residual")} <b>${EC.fmt(r.fx.residual)}</b></span>
@@ -4796,7 +4807,7 @@ const V19_PULSE=[
  ["التشغيل في مصر (ألف شخص)","Employment in Egypt (thousand persons)","labour_ilostat_egypt_quarterly__value__0ee8983a09"],
  ["أسعار الغذاء — عدس تجزئة (جنيه/كجم)","Food prices — retail lentils (EGP/kg)","prices_wfp_egypt_retail_monthly_egp__price__2fa392f475"]];
 const V19_GAPS=[
- ["سعر الذهب العالمي","World gold price","لا سلسلة ذهب مرخصة معروضة في هذه اللقطة — لا نضع نسبة ذهب/نفط قديمة مكان السعر.","No licensed gold series in this snapshot — we do not substitute a stale gold/oil ratio for the price."],
+ ["جرام الذهب المحلي","Local gold gram","الذهب العالمي المرخص معروض في بطاقات الأسواق الأربعة أعلاه؛ جرام الذهب المحلي 24/21/18 محجوب حتى سلسلة دولار/جنيه مرخصة وعلاوة محلية موثقة — لا رقم مخترع.","Licensed global gold is in the four-market cards above; the local 24/21/18 gram is blocked until a licensed USD/EGP series and documented local premium exist — no invented figure."],
  ["التضخم الرسمي في مصر","Official inflation in Egypt","لا سلسلة مرخصة معروضة بعد — لا نضع رقم دولة أخرى مكانه.","No licensed series shown yet — we do not substitute another country's figure."],
  ["سعر الدولار اليومي","Daily dollar rate","تعريفه ما زال قيد الاعتماد — لا رقم مختلق.","Its definition is still pending approval — no invented figure."],
  ["الاستقرار النقدي","Monetary stability","يحتاج فائدة البنك المركزي والتضخم والاحتياطي الشهري بترخيص محسوم — فجوة معلنة لا سعر عدس.","Needs licensed policy rate, inflation and monthly reserves — a disclosed gap, not a lentil price."]];
@@ -4859,7 +4870,7 @@ VIEWS.home=()=>{const r=curR();
   <p class="herowarn" role="note">${T("نسخة بحثية تجريبية: الأرقام الافتراضية موسومة، ولا توقعات معتمدة ولا اعتماد حكومي.",
   "Experimental research: hypothetical figures are labelled; no approved forecasts, no government approval.")}</p>
   </div>
-  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=87" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
+  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=87.2" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
   </div><svg class="motif-wave" aria-hidden="true" focusable="false" viewBox="0 0 600 24" preserveAspectRatio="none"><path d="M0 10 Q37.5 1 75 10 T150 10 T225 10 T300 10 T375 10 T450 10 T525 10 T600 10" fill="none" stroke="currentColor" stroke-width="2"/></svg></section>
   ${(()=>{const card=c=>`<button class="card v19-choice" data-go="${c[0]}">${v19Icon(c[0])}
    <b>${T(c[1],c[2])}</b><span>${T(c[3],c[4])}</span></button>`;
@@ -4900,8 +4911,9 @@ shell=function(){_shellV19();
    const row=b.closest?b.closest(".navrow"):null;const el=row||b;if(el.style)el.style.display="none";}});
   document.querySelectorAll(".side .navgroup").forEach(h=>{if(h.style)h.style.display="none";});
   const sideEl2=document.querySelector(".side");
-  if(sideEl2&&sideEl2.insertAdjacentHTML&&!sideEl2.querySelector(".exec-note"))
-   sideEl2.insertAdjacentHTML("afterbegin",`<p class="sidehead exec-note">${state.mode==="executive"?T("وضع صانع القرار: 10 شاشات أساسية فقط — بدّل إلى «باحث / محلل» لكل الشاشات","Decision-maker mode: 10 core screens only — switch to Researcher for all screens"):T("الوضع المبسّط: 8 شاشات أساسية فقط — بدّل إلى «باحث / محلل» لكل الشاشات","Simple mode: 8 core screens only — switch to Researcher for all screens")}</p>`);}
+  if(sideEl2&&sideEl2.insertAdjacentHTML&&!sideEl2.querySelector(".exec-note")){
+   const coreN=(EC.CORE82||[]).length||16;
+   sideEl2.insertAdjacentHTML("afterbegin",`<p class="sidehead exec-note">${state.mode==="executive"?T(`وضع صانع القرار: ${coreN} شاشة أساسية فقط — بدّل إلى «باحث / محلل» لكل الشاشات`,`Decision-maker mode: ${coreN} core screens only — switch to Researcher for all screens`):T(`الوضع المبسّط: ${coreN} شاشة أساسية فقط — بدّل إلى «باحث / محلل» لكل الشاشات`,`Simple mode: ${coreN} core screens only — switch to Researcher for all screens`)}</p>`);}}
  const meta=document.querySelector("header.top .meta");
  if(meta)meta.innerHTML=T("بيانات مرخصة وافتراضية موسومة | صفر توقعات معتمدة",
   "Licensed &amp; labelled hypothetical data | 0 approved forecasts");};
@@ -6493,14 +6505,14 @@ if(typeof window!=="undefined"&&window.addEventListener)
 /* V71.7: build stamp must match index.html ec-build. A mixed stale
    shell (fresh index + old app.js or vice versa, the live diagonal
    chart failure) purges platform caches + SW once and reloads. */
-EC.BUILD="87";
+EC.BUILD="87.2";
 if(typeof document!=="undefined"&&typeof location!=="undefined"){
  const meta=document.querySelector('meta[name="ec-build"]');
  const pageBuild=meta&&meta.getAttribute("content");
  let purged=false;
- try{purged=sessionStorage.getItem("ec-purged-87")==="1"}catch(e){}
+ try{purged=sessionStorage.getItem("ec-purged-87.2")==="1"}catch(e){}
  if(pageBuild&&pageBuild!==EC.BUILD&&!purged){
-  try{sessionStorage.setItem("ec-purged-87","1")}catch(e){}
+  try{sessionStorage.setItem("ec-purged-87.2","1")}catch(e){}
   const done=()=>location.reload();
   const jobs=[];
   if(typeof caches!=="undefined")jobs.push(caches.keys().then(ks=>Promise.all(
@@ -8062,7 +8074,7 @@ EC.archiveCompare=(a,b)=>{
 EC.openApiStatic=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
  const doc={openapi:"3.1.0",
   info:{title:"Economic Compass — static data & local engines",
-   version:"V87",
+   version:"V87.2",
    description:"Static GitHub Pages demo. The only HTTP resource is "
     +"data/data.json. All V20-V71 engines run locally in the browser or "
     +"the downloadable Python package; there is NO live API server, "
@@ -8545,7 +8557,7 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf",
   "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE /usr/share/nginx/html/",
   "COPY assets/app.js assets/style.css assets/logo.jpg assets/icon-192.png assets/icon-512.png assets/icon-maskable-512.png assets/apple-touch-icon.png /usr/share/nginx/html/assets/",
-  "COPY data/data.json data/licensed-history-embedded.csv /usr/share/nginx/html/data/",
+  "COPY data/data.json data/licensed-history-embedded.csv data/forecast-core.json data/forecast-core.csv /usr/share/nginx/html/data/",
   "COPY data/public-updates/ /usr/share/nginx/html/data/public-updates/",
   "COPY python/economic_compass.py python/test_economic_compass.py python/README-AR.md /usr/share/nginx/html/python/",
   "EXPOSE 80",
@@ -10241,12 +10253,16 @@ EC._metrics84=(oos,model)=>{
  const resids=errs.slice().sort((a,b)=>a-b);
  const q80=EC._conformalQ?EC._conformalQ(resids,0.8):resids[Math.floor(resids.length*0.8)];
  const cov80=errs.filter(e=>e<=q80).length/errs.length;
- return{n:rows.length,mae,rmse,smape,mase:m0mae?mae/m0mae:null,q80,coverage80:cov80};};
+ return{n:rows.length,mae,rmse,smape,relMae:m0mae?mae/m0mae:null,mase:m0mae?mae/m0mae:null,q80,coverage80:cov80};}; /* relMae=MAE/M0 على نفس الحالات؛ mase اسم قديم لنفس النسبة لا MASE الكلاسيكي */
 /* V84 محرك سوق واحد: منافسة 11 نموذجًا لكل أفق + نقطة مستقبلية من أفضل
    نموذج بحثي ومن M0 المرجعي + نطاق امتثالي من أخطاء OOS نفسها. */
 EC._engineCache84={};
+EC._historyFingerprint84=h=>{let x=2166136261;const str=JSON.stringify(h||[]);
+ for(let i=0;i<str.length;i++){x^=str.charCodeAt(i);x=Math.imul(x,16777619)}
+ return (h?h.length:0)+":"+(x>>>0).toString(16)};
 EC.marketEngine84=(D,id,opts={})=>{
- const _ck=id+'|'+((D&&D.as_of)||'');
+ const _s=EC.coreSeries83(D,id);
+ const _ck=id+'|'+((D&&D.as_of)||'')+'|'+EC._historyFingerprint84(_s&&_s.history);
  if(EC._engineCache84[_ck])return EC._engineCache84[_ck];
  const _out=EC._marketEngine84Raw(D,id,opts);
  EC._engineCache84[_ck]=_out;return _out;};
@@ -10256,7 +10272,7 @@ EC._marketEngine84Raw=(D,id,opts={})=>{
   return{id,ok:false,state:"insufficient",approvedForecasts:0,
    reason_ar:"بيانات غير كافية أو محجوبة الترخيص — امتناع بلا رقم.",
    reason_en:"Insufficient or licence-blocked data — abstention, no number."};
- const bt=EC.mlBacktestHorizons(s.history,{minTrain:60,horizons:[1,3,6,12]});
+ const bt=EC.mlBacktestHorizons(s.history,{minTrain:60,horizons:[1,3,6,12],asOf:(D&&D.as_of)||null});
  const vals=s.history.map(x=>x[1]);
  const last=s.history[s.history.length-1];
  const models=EC.forecastModels();
@@ -10267,18 +10283,23 @@ EC._marketEngine84Raw=(D,id,opts={})=>{
   const future=model=>{try{const r=models[model](vals,hz.horizon,
     {seasonalPeriod:12});return r&&isFinite(r.pred)?r.pred:null}catch(e){return null}};
   const bestPred=best?future(best.model):null;
-  const met=best?EC._metrics84(hz.oos,best.model):null;
   const target=EC._addPeriods(last[0],hz.horizon,1);
   /* بوابة ثبات: نقطة تنحرف عن آخر قيمة بأكثر من 2.5×MAE التاريخي
      تُرفض كنقطة بحثية وتُعرض المرجعية بدلها بلا إخفاء. */
   const unstable=bestPred!=null&&best&&best.mae>0
    &&Math.abs(bestPred-last[1])>2.5*best.mae;
+  /* V87.1: النطاق والمقاييس المعروضة تخص النقطة المعروضة فعلًا؛ عند
+     رفض بوابة الثبات النقطة مرجعية M0 فنطاقها من أخطاء M0 لا النموذج
+     المرفوض، مع إعلان النموذج المرفوض ونقطته الخام. */
+  const pointModel=unstable?"M0_last_value":(best?best.model:null);
+  const met=pointModel?EC._metrics84(hz.oos,pointModel):null;
   const state=!best?"insufficient"
    :(best.model==="M0_last_value"||unstable?"reference":"research");
   return{horizonMonths:hz.horizon,targetPeriod:target,n:hz.n,
    bestModel:best?best.model:null,bestMae:best?best.mae:null,
    m0Mae:m0?m0.mae:null,dirAcc:best?best.dirAcc:null,
-   metrics:met,point:unstable?last[1]:bestPred,rawPoint:bestPred,unstable:!!unstable,referencePoint:last[1],
+   metrics:met,pointModel,rejectedModel:unstable?best.model:null,
+   point:unstable?last[1]:bestPred,rawPoint:bestPred,unstable:!!unstable,referencePoint:last[1],
    lo:(unstable?last[1]:bestPred)!=null&&met?(unstable?last[1]:bestPred)-met.q80:null,
    hi:(unstable?last[1]:bestPred)!=null&&met?(unstable?last[1]:bestPred)+met.q80:null,
    interval_ar:"نطاق امتثالي 80% من أخطاء خارج العينة لنفس النموذج والأفق — وصفي لا معاير اعتمادًا.",
@@ -10316,11 +10337,11 @@ EC.hybridMarkets85=D=>{
  const markets=ids.map(id=>{
   const s=EC.coreSeries83(D,id);
   if(!s)return{id,ok:false,state:"insufficient"};
-  const bt=EC.mlBacktestHorizons(s.history,{minTrain:60,horizons:[1,3,6,12]});
+  const bt=EC.mlBacktestHorizons(s.history,{minTrain:60,horizons:[1,3,6,12],asOf:(D&&D.as_of)||null});
   const hy=EC.hybridLab74(bt);
   const eng=EC.marketEngine84(D,id);
   const beatsAll=eng.horizons.every(h=>h.bestMae!=null&&h.m0Mae!=null&&h.bestMae<h.m0Mae);
-  return{id,ok:true,label_ar:s.label_ar,hybrid:hy,beatsM0AllHorizons:beatsAll,
+  return{id,ok:true,label_ar:s.label_ar,label_en:s.label_en,hybrid:hy,beatsM0AllHorizons:beatsAll,
    horizons:eng.horizons.map(h=>({horizonMonths:h.horizonMonths,
     bestModel:h.bestModel,bestMae:h.bestMae,m0Mae:h.m0Mae,state:h.state}))};});
  const replicated=markets.filter(m=>m.ok&&m.beatsM0AllHorizons).length;
@@ -10335,12 +10356,23 @@ EC.forecastRegistry86=(D,issued=[])=>{
  const entries=board.cards.filter(c=>c.next&&c.next.point!=null).map(c=>({
   market:c.id,issuedAt:(D&&D.as_of)||null,targetPeriod:c.next.targetPeriod,
   horizonMonths:c.next.horizonMonths,model:c.next.bestModel,
+  pointModel:c.next.pointModel||c.next.bestModel,
+  rejectedModel:c.next.rejectedModel||null,rawPoint:c.next.rawPoint??null,
+  originPeriod:c.lastPeriod||null,originAvailable:c.lastAvailable||null,
   point:c.next.point,lo:c.next.lo,hi:c.next.hi,state:c.state,
   actual:null,error:null,status:"awaiting_actual"}));
- const all=[...(Array.isArray(issued)?issued:[]),...entries];
- return{entries:all,immutable:true,approvedForecasts:0,
-  rule_ar:"التوقع المسجل لا يُعدّل بعد ظهور الفعلي؛ أي تصحيح إصدار مستقل بتاريخه.",
-  rule_en:"Issued forecasts are never edited after actuals; corrections are separate dated issues."};};
+ /* V87.1: بلا تكرار لإصدار مسجل سلفًا، ونسخ مجمدة لا مراجع حية قابلة
+    للتعديل من الخارج. السجل لا يُحفظ تلقائيًا في المتصفح؛ ملف JSON
+    المنزَّل هو سجل الإصدار، وإعادة توليده من لقطة أحدث إصدار جديد. */
+ const seen=new Set();const all=[];
+ for(const e of [...(Array.isArray(issued)?issued:[]),...entries]){
+  if(!e||typeof e!=="object")continue;
+  const key=[e.market,e.targetPeriod,e.horizonMonths,e.issuedAt].join("|");
+  if(seen.has(key))continue;seen.add(key);
+  all.push(Object.freeze(JSON.parse(JSON.stringify(e))));}
+ return{entries:all,immutable:true,persisted:false,approvedForecasts:0,
+  rule_ar:"التوقع المسجل لا يُعدّل بعد ظهور الفعلي؛ أي تصحيح إصدار مستقل بتاريخه. السجل لا يُحفظ تلقائيًا — نزّل JSON ليكون سجل الإصدار.",
+  rule_en:"Issued forecasts are never edited after actuals; corrections are separate dated issues. The registry is not auto-persisted — download the JSON as the issue record."};};
 EC.updateReport86=D=>({scheduled:"prepared_not_active",
  blocker_ar:"تفعيل الجدولة يحتاج صلاحية workflows لمالك المستودع؛ لا سجل تشغيل مختلق.",
  blocker_en:"Scheduling needs repository-owner workflows permission; no fabricated run log.",
@@ -10365,7 +10397,11 @@ EC.acceptance87=D=>{
   jury_ar:["المنصة تتوقع برنت والذهب العالمي والغاز المسال شهريًا بآفاق 1/3/6/12 بحالة بحثية/مرجعية معلنة ودقة تاريخية لكل أفق.",
    "الدولار/جنيه محجوب الترخيص فيمتنع بلا رقم مخترع.",
    "الهجين يعمل بحثيًا والاعتماد مجمد حتى تتحقق المعايير المعلنة كلها.",
-   "التميّز: تنبؤ + تفسير + محاكاة أثر على مصر + دعم قرار بالعربية في تجربة واحدة."]};};
+   "التميّز: تنبؤ + تفسير + محاكاة أثر على مصر + دعم قرار بالعربية في تجربة واحدة."],
+  jury_en:["The platform forecasts Brent, global gold and LNG monthly at 1/3/6/12 horizons, research/reference-labelled with historical accuracy per horizon.",
+   "USD/EGP is licence-blocked and abstains with no invented number.",
+   "The hybrid runs as research; adoption stays frozen until all pre-declared criteria are met.",
+   "Distinction: forecast + explanation + Egypt impact simulation + decision support in Arabic, in one experience."]};};
 EC.V82_V87=["refocus_six_sections_four_market_cards","forecast_core_licensed_brent_gold_gas_usdegp_blocked",
  "four_market_engines_horizons_1_3_6_12_four_states","hybrid_past_performance_weights_adoption_frozen",
  "forecast_registry_immutable_update_cycle_reports","acceptance_jury_verified_with_limitations"];
@@ -10395,8 +10431,9 @@ EC.SECTIONS82.forEach(d=>NAVGROUPS.push([d.ar,d.en,
 {const assigned=new Set(NAVGROUPS.flatMap(g=>g[2]));
  const rest=NAV.map(n=>n[0]).filter(id=>!assigned.has(id));
  if(rest.length)NAVGROUPS[5][2].push(...rest);}
-EC.CORE82=["home","markets82","forecast84","sections","explorer","whatif",
- "decisionroom80","reports","exec79","hybrid85","update86","accept87","trust"];
+EC.CORE82=["home","markets82","ops","forecast84","sections","explorer","whatif",
+ "decisionroom80","decision","reports","exec79","hybrid85","update86","accept87",
+ "trust","method"];
 Object.assign(INTRO,{
  markets82:["الأسواق الأربعة أولًا: آخر سعر، نقطة مستقبلية بحالتها، نطاق، ودقة تاريخية — والدولار/جنيه يمتنع بلا قيمة مخترعة.","افتح محركات التنبؤ للتفاصيل.","Four markets first: last price, labelled future point, band, historical accuracy — USD/EGP abstains.","Open forecast engines for detail.","forecast84",["snapshot","abstain"]],
  forecast84:["محرك لكل سوق وآفاق 1/3/6/12 شهرًا بنفس حالات الاختبار لكل النماذج، وحالة كل نقطة معلنة.","راجع الهجين ومعايير الاعتماد.","An engine per market, horizons 1/3/6/12 months, identical cases, labelled state per point.","Review hybrid criteria.","hybrid85",["mae","abstain"]],
@@ -10415,7 +10452,8 @@ const marketCards82=()=>{
   <p>${T("النقطة القادمة","Next point")} (${esc(c.next.targetPeriod)}): <b>${EC.fmt(c.next.point,2)}</b>
    ${c.next.point>c.lastValue?"▲":c.next.point<c.lastValue?"▼":"■"}<br>
    <span class="muted">${T("نطاق 80%","80% band")} ${EC.fmt(c.next.lo,2)} – ${EC.fmt(c.next.hi,2)} ·
-   ${esc(c.next.bestModel)} · MAE ${EC.fmt(c.next.bestMae,3)} (n=${c.next.n})</span></p>
+   ${esc(c.next.bestModel)} · MAE ${EC.fmt(c.next.bestMae,3)} (n=${c.next.n})</span>
+   ${c.next.unstable?`<br><span class="notice">${T("بوابة الثبات رفضت نقطة "+esc(c.next.rejectedModel)+" الخام "+EC.fmt(c.next.rawPoint,2)+" (انحراف >2.5×MAE) فتُعرض النقطة المرجعية ونطاقها من أخطاء M0","Stability gate rejected raw "+esc(c.next.rejectedModel)+" point "+EC.fmt(c.next.rawPoint,2)+" (>2.5xMAE); reference point shown with M0-error band")}</span>`:""}</p>
   <p class="muted">${esc(EC.publicText(c.source,lang,state.mode==="pro"))} | ${esc(c.licence)} | ${T("متاح","available")} ${esc(c.lastAvailable)}</p>`
   :`<p class="notice">${esc(T(c.reason_ar,c.reason_en))}</p>`}
   <p><button data-go="forecast84" class="gold">${T("عرض التفاصيل","Details")}</button></p>
@@ -10439,12 +10477,12 @@ VIEWS.forecast84=()=>{
    if(!e.ok)return `<div class="card"><h3>${esc(id)}</h3>${stateTag82("insufficient")}</div>`;
    return `<div class="card"><h3>${esc(T(e.label_ar,e.label_en))} — ${EC.fmt(e.lastValue,2)} ${esc(EC.unitLabel(e.unit,lang))} (${esc(e.lastPeriod)})</h3>
    <p class="muted">${esc(EC.publicText(e.source,lang,state.mode==="pro"))} | ${esc(e.licence)} | ${T("متاح","available")} ${esc(e.lastAvailable)} | ${T("إصدار اللقطة","snapshot")} ${esc(e.issueDate||"—")}</p>
-   ${tbl80([T("الأفق","Horizon"),T("الفترة المستهدفة","Target"),T("النقطة","Point"),T("نطاق 80%","80% band"),T("النموذج","Model"),"MAE","RMSE","sMAPE%","MASE",T("اتجاه","Direction"),"n",T("الحالة","State")],
+   ${tbl80([T("الأفق","Horizon"),T("الفترة المستهدفة","Target"),T("النقطة","Point"),T("نطاق 80%","80% band"),T("النموذج","Model"),"MAE","RMSE","sMAPE%","MAE/M0",T("اتجاه","Direction"),"n",T("الحالة","State")],
     e.horizons.map(h=>`<tr><td>${h.horizonMonths} ${T("شهر","mo")}</td><td>${esc(h.targetPeriod)}</td>
      <td><b>${EC.fmt(h.point,2)}</b></td><td>${EC.fmt(h.lo,2)} – ${EC.fmt(h.hi,2)}</td>
-     <td>${esc(h.bestModel||"—")}</td><td>${EC.fmt(h.bestMae,3)}</td>
+     <td>${esc(h.bestModel||"—")}${h.unstable?`<br><span class="muted">${T("مرفوض بالثبات: خام "+EC.fmt(h.rawPoint,2)+" ← مرجعي M0","stability-rejected: raw "+EC.fmt(h.rawPoint,2)+" → M0 reference")}</span>`:""}</td><td>${EC.fmt(h.bestMae,3)}</td>
      <td>${h.metrics?EC.fmt(h.metrics.rmse,3):"—"}</td><td>${h.metrics?EC.fmt(h.metrics.smape,2):"—"}</td>
-     <td>${h.metrics&&h.metrics.mase!=null?EC.fmt(h.metrics.mase,3):"—"}</td>
+     <td>${h.metrics&&h.metrics.relMae!=null?EC.fmt(h.metrics.relMae,3):"—"}</td>
      <td>${h.dirAcc!=null?EC.fmt(h.dirAcc*100,1)+"%":"—"}</td><td>${h.n}</td>
      <td>${stateTag82(h.state)}</td></tr>`))}
    <p class="muted">${esc(T(e.note_ar,e.note_en))}</p></div>`}).join("")
@@ -10459,9 +10497,16 @@ VIEWS.hybrid85=()=>{
   ["0",T("توقعات معتمدة","approved forecasts")],
   [T("مجمد","Frozen"),T("اعتماد الدمج الديناميكي","dynamic blending adoption")]])
  +tbl80([T("السوق","Market"),T("الأفق","Horizon"),T("أفضل نموذج","Best"),"MAE","M0 MAE",T("الحالة","State")],
-  h.markets.flatMap(m=>m.ok?m.horizons.map(x=>`<tr><td>${esc(m.label_ar)}</td><td>${x.horizonMonths}</td>
+  h.markets.flatMap(m=>m.ok?m.horizons.map(x=>`<tr><td>${esc(T(m.label_ar,m.label_en||m.label_ar))}</td><td>${x.horizonMonths}</td>
    <td>${esc(x.bestModel||"—")}</td><td>${EC.fmt(x.bestMae,3)}</td><td>${EC.fmt(x.m0Mae,3)}</td>
    <td>${stateTag82(x.state)}</td></tr>`):[]))
+ +`<h3>${T("نتائج الهجين نفسها (حالات مشتركة لكل الطرق)","Hybrid results themselves (common cases across methods)")}</h3>`
+ +tbl80([T("السوق","Market"),T("الأفق","Horizon"),T("أفضل طريقة هجينة وصفيًا","Best hybrid method (descriptive)"),T("MAE هجين (مشترك)","Hybrid MAE (common)"),"M0 MAE",T("حالات مشتركة","Common n"),T("يتفوق على M0؟","Beats M0?")],
+  h.markets.flatMap(m=>m.ok?m.hybrid.horizons.map(hz=>{const bm=hz.methods.find(x=>x.method===hz.bestDescriptive);
+   return `<tr><td>${esc(m.label_ar)}</td><td>${hz.horizon}</td><td>${esc(hz.bestDescriptive||"—")}</td>
+   <td>${bm&&bm.maeCommonCases!=null?EC.fmt(bm.maeCommonCases,3):"—"}</td>
+   <td>${bm&&bm.m0MaeCommonCases!=null?EC.fmt(bm.m0MaeCommonCases,3):"—"}</td>
+   <td>${hz.commonCases}</td><td>${bm&&bm.maeCommonCases!=null&&bm.m0MaeCommonCases!=null?(bm.maeCommonCases<bm.m0MaeCommonCases?T("نعم وصفيًا","yes, descriptively"):T("لا","no")):"—"}</td></tr>`}):[]))
  +`<p class="notice">${esc(T(h.reason_ar,h.reason_en))}</p>
  <h3>${T("معايير الاعتماد المعلنة مسبقًا","Pre-declared adoption criteria")}</h3>
  <ol>${h.criteria.criteria.map(c=>`<li>${esc(EC.plainStatus812(c,lang))}</li>`).join("")}</ol></div>`;};
@@ -10474,7 +10519,7 @@ VIEWS.update86=()=>{
  <p>${u.cycle.map(c=>`<span class="tag">${esc(EC.plainStatus812(c,lang))}</span>`).join(" ← ")}</p>
  <h3>${T("سجل التوقعات الصادرة","Issued forecast registry")}</h3>
  ${tbl80([T("السوق","Market"),T("الإصدار","Issued"),T("المستهدف","Target"),T("النقطة","Point"),T("النطاق","Band"),T("النموذج","Model"),T("الفعلي","Actual"),T("الحالة","State")],
-  r.entries.map(e=>`<tr><td>${esc(e.market)}</td><td>${esc(e.issuedAt||"—")}</td><td>${esc(e.targetPeriod)}</td>
+  r.entries.map(e=>`<tr><td>${esc(T({brent:"برنت",gold:"الذهب العالمي",lng_japan:"الغاز المسال (اليابان)"}[e.market]||e.market,{brent:"Brent",gold:"Gold (global)",lng_japan:"LNG (Japan)"}[e.market]||e.market))}</td><td>${esc(e.issuedAt||"—")}</td><td>${esc(e.targetPeriod)}</td>
    <td>${EC.fmt(e.point,2)}</td><td>${EC.fmt(e.lo,2)} – ${EC.fmt(e.hi,2)}</td><td>${esc(e.model||"—")}</td>
    <td>${e.actual==null?T("بانتظار الصدور","awaiting"):""}</td><td>${stateTag82(e.state)}</td></tr>`))}
  <p class="muted">${esc(T(r.rule_ar,r.rule_en))}</p>
@@ -10488,7 +10533,7 @@ VIEWS.accept87=()=>{
  +kpi80([[a.passed.length,T("فحص مجتاز","checks passed")],[a.open.length,T("بند مفتوح","open items")],
   ["0",T("توقعات معتمدة","approved forecasts")]])
  +`<h3>${T("المفتوح بصدق","Honestly open")}</h3><p>${a.open.map(x=>`<span class="tag block">${esc(EC.plainStatus812(x,lang))}</span>`).join(" ")}</p>
- <h3>${T("أسئلة اللجنة","Jury questions")}</h3><ol>${a.jury_ar.map(q=>`<li>${esc(q)}</li>`).join("")}</ol>
+ <h3>${T("أسئلة اللجنة","Jury questions")}</h3><ol>${(lang==="en"?a.jury_en:a.jury_ar).map(q=>`<li>${esc(q)}</li>`).join("")}</ol>
  <p><button id="accept87Dl">${T("تنزيل تقرير القبول JSON","Download acceptance JSON")}</button></p></div>`;};
 const _render87=render;
 render=function(){_render87();

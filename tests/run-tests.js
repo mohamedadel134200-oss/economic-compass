@@ -1233,7 +1233,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  A(appSrc64.includes("V64_NAV")&&appSrc64.includes("مختبرات V60–V64")
   &&EC.V60_V64.length===5
   &&!sw64.includes('addEventListener("push"')
-  &&sw64.includes("economic-compass-v87"),
+  &&sw64.includes("economic-compass-v87.2"),
   "V60-V64 UI wired: nav group, 5 engines, SW without push");
  console.log(`V60-V64 TOTAL ${n} tests passed`);
 }
@@ -1388,9 +1388,9 @@ console.log(`V2 TOTAL ${n} tests passed`);
  const appSrc70=require("fs").readFileSync("assets/app.js","utf8");
  const sw70=require("fs").readFileSync("sw.js","utf8");
  A(appSrc70.includes("V70_NAV")&&appSrc70.includes("مختبرات V65–V70")
-  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v87")
+  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v87.2")
   &&EC.openApiStatic({snapshot:D.snapshot_id,as_of:D.as_of})
-    .openapi.info.version==="V87",
+    .openapi.info.version==="V87.2",
   "V65-V70 UI wired: nav group, 6 engines, SW cache, OpenAPI current");
  A([EC.compositeIndex,EC.costOfInaction,EC.policyConflict,
     EC.decisionEvaluation,EC.economicMemory].every(f=>f(null).abstained)
@@ -1498,8 +1498,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&src.includes("EC.CHART_HEX")&&!src.includes("var(--chart"),
   "V71.4 svg direction=ltr attribute + explicit hex, no chart CSS vars");
  {const idx714=fs.readFileSync("index.html","utf8"),sw714=fs.readFileSync("sw.js","utf8");
-  ok(idx714.includes("assets/app.js?v=87")&&idx714.includes("assets/style.css?v=87")
-   &&sw714.includes("economic-compass-v87"),
+  ok(idx714.includes("assets/app.js?v=87.2")&&idx714.includes("assets/style.css?v=87.2")
+   &&sw714.includes("economic-compass-v87.2"),
    "V71.7 cache-bust ?v=71.7 + SW cache v71.7");}
  // V71.4 geometry regression: every section chart path multi-point,
  // inside frame, non-diagonal; gridlines horizontal solid.
@@ -1552,10 +1552,10 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&sw715.includes('cache: "reload"')&&sw715.includes('"no-cache"')
    &&sw715.includes("public-updates")&&sw715.includes("navigationPreload"),
    "V71.5 SW per-item reload install, revalidated shell, no-store updates");
-  ok(idx715.includes('name="ec-build" content="87"')
-   &&idx715.includes("manifest.webmanifest?v=87")
-   &&idx715.includes("assets/logo.jpg?v=87")
-   &&man715.includes("icon-192.png?v=87")
+  ok(idx715.includes('name="ec-build" content="87.2"')
+   &&idx715.includes("manifest.webmanifest?v=87.2")
+   &&idx715.includes("assets/logo.jpg?v=87.2")
+   &&man715.includes("icon-192.png?v=87.2")
    &&!src.includes('src="assets/logo.jpg"'),
    "V71.5 every shell asset versioned (manifest/icons/logo/build meta)");
   ok(ng715.includes('location = /sw.js')&&ng715.includes('"no-store"')
@@ -1568,8 +1568,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&!svg716.includes('role=img"')&&svg716.includes('width="680" height="348"'),
   "V71.7 chart viewBox/preserveAspectRatio/intrinsic size, quoted role");
  const app716=fs.readFileSync("assets/app.js","utf8");
- ok(app716.includes('EC.BUILD="87"')&&app716.includes("ec-purged-87")
-  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="87"'),
+ ok(app716.includes('EC.BUILD="87.2"')&&app716.includes("ec-purged-87.2")
+  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="87.2"'),
   "V71.7 build stamp match + stale-shell purge once");}
 
 // V71.7: Canvas screen charts — every section paints coloured multi-point
@@ -2308,7 +2308,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&css817.includes("container-type:inline-size"),
   "V81.8 cards key off actual container width, not viewport");
  ok(idx817.includes("V81.8 critical explorer table")
-   &&idx817.indexOf("V81.8 critical")>idx817.indexOf("assets/style.css?v=87"),
+   &&idx817.indexOf("V81.8 critical")>idx817.indexOf("assets/style.css?v=87.2"),
   "V81.8 inline critical table CSS after stylesheet survives stale CSS");
  console.log(`V81.8 explorer cascade TOTAL ${n} tests passed`);}
 
@@ -2350,4 +2350,50 @@ console.log(`V2 TOTAL ${n} tests passed`);
  const app87=fs.readFileSync("assets/app.js","utf8");
  ok(app87.includes("EC.SECTIONS82")&&app87.includes("markets82")
   &&app87.includes("نتوقّع التغيّر"),"V82 six sections + slogan in UI layer");
- console.log(`V82-V87 refocus TOTAL ${n} tests passed`);}
+ ok(a87.jury_en.length===4&&a87.jury_ar.length===4,"V87.1 jury answers AR+EN");
+ ok(app87.includes('EC.BUILD="87.2"'),"V87.2 build stamp");
+ ok(!app87.includes("لا سلسلة ذهب مرخصة معروضة")&&app87.includes("جرام الذهب المحلي"),
+  "V87.1 no stale gold-gap text vs licensed global gold");
+ ok(app87.includes('"decisionroom80","decision"')&&app87.includes("coreOnlySearch"),
+  "V87.1 core screens unified; search core-only outside pro");
+ console.log(`V82-V87.2 refocus TOTAL ${n} tests passed`);}
+
+// V87.1 Track-A review fixes: cache fingerprint, stability band, relMae,
+// registry dedupe/freeze, asOf scoring leakage, hybrid view numbers.
+{const e871=EC.marketEngine84(D,"brent");
+ ok(e871.horizons[0].unstable&&e871.horizons[0].pointModel==="M0_last_value"
+  &&e871.horizons[0].rejectedModel==="Ridge_lag3"
+  &&Math.abs(e871.horizons[0].lo-87.5)<1e-9&&Math.abs(e871.horizons[0].hi-103.1)<1e-9,
+  "V87.1 stability-rejected point uses M0-error band 87.50-103.10");
+ ok(Math.abs(e871.horizons[0].metrics.relMae-1)<1e-12
+  &&Math.abs(e871.horizons[0].bestMae-4.933398736585038)<1e-9,
+  "V87.1 relMae is MAE/M0 of displayed point, best MAE kept");
+ const Dmut=JSON.parse(JSON.stringify(D));
+ for(const s of Object.values(Dmut.series))
+  if(s.series_id.includes("series_lng_japan"))s.history[s.history.length-1][1]=99.99;
+ ok(EC.marketEngine84(Dmut,"lng_japan").lastValue===99.99,
+  "V87.1 engine cache keyed by history fingerprint, not as_of alone");
+ const prior=EC.forecastRegistry86(D).entries;
+ const reg871=EC.forecastRegistry86(D,prior);
+ ok(reg871.entries.length===3&&reg871.persisted===false
+  &&Object.isFrozen(reg871.entries[0]),
+  "V87.1 registry dedupes prior issues, frozen copies, not auto-persisted");
+ const synth871=revise=>{const pts=[];let v=100;
+  for(let y=2010;y<=2024;y++)for(let m=1;m<=12;m++){v+=((y*12+m)%7)-3;
+   const p=y+"-"+String(m).padStart(2,"0")+"-01";
+   const av=m===12?(y+1)+"-01-10":y+"-"+String(m+1).padStart(2,"0")+"-10";
+   pts.push([p,p==="2020-06-01"?107:v,av]);
+   if(revise&&p==="2020-06-01")pts.push([p,999,"2030-01-10"]);}return pts;};
+ const mae871=rev=>EC.mlBacktestHorizons(synth871(rev),
+  {minTrain:60,horizons:[1],asOf:"2025-01-01"}).horizons[0].models
+  .find(m=>m.model==="M0_last_value").mae;
+ ok(Math.abs(mae871(false)-mae871(true))<1e-12,
+  "V87.1 future revision 107->999@2030 does not change asOf scoring MAE");
+ const app871=fs.readFileSync("assets/app.js","utf8");
+ ok(app871.includes("نتائج الهجين نفسها")&&app871.includes("بوابة الثبات رفضت")
+  &&app871.includes('"MAE/M0"'),
+  "V87.1 hybrid results + stability disclosure + MAE/M0 label in UI");
+ ok(fs.readFileSync(".github/workflows/pages.yml","utf8").includes("data/forecast-core.json")
+   &&fs.readFileSync("deploy/Dockerfile","utf8").includes("data/forecast-core.csv"),
+  "V87.2 forecast-core downloads staged in Pages + Docker (no live 404)");
+ console.log(`V87.2 merged track-A TOTAL ${n} tests passed`);}

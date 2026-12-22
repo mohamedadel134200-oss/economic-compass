@@ -512,9 +512,9 @@ function makeWorld(storage, opts) { opts = opts || {};
   const w18 = makeWorld({}); await w18.start();
   const home18 = w18.main();
   ok(home18.indexOf("نفط دبي") < home18.indexOf("عدس تجزئة") &&
-     home18.includes("سعر الذهب العالمي") &&
+     home18.includes("الذهب العالمي") && home18.includes("جرام الذهب المحلي") &&
      (home18.match(/رقم قديم — تحقق قبل الاستخدام/g) || []).length === 2,
-    "UX home: oil before lentils, gold gap declared, 2 stale badges (lentils+employment)");
+    "UX home: oil before lentils, licensed global gold + local-gram gap, 2 stale badges");
   ok(!home18.includes("بتعمل ايه هنا؟") && home18.includes("ماذا تريد أن تعرف اليوم؟"), "V70.3 home question first, no guide strip");
   w18.go("ops");
   ok(!w18.main().includes("فضة") && w18.main().includes("الاحتياطي بالأشهر") &&
@@ -546,8 +546,13 @@ function makeWorld(storage, opts) { opts = opts || {};
      wi.includes("<details><summary>لماذا هذه الأرقام؟"),
     "V70.4 whatif: presets + result before sliders, baseline explanation collapsed");
   ok(w20.pool().includes("النتيجة فورًا:"), "V70.4 whatif: instant result headline rendered");
-  ok(SRC.includes("الوضع المبسّط: 8 شاشات أساسية فقط") && SRC.includes('"home","ops","sections","whatif","decision","reports","trust","method"'),
-    "V70.4 simple mode: 8 core screens note in sidebar");
+  ok(SRC.includes("شاشة أساسية فقط") && SRC.includes("EC.CORE82") &&
+     !SRC.includes("الوضع المبسّط: 8 شاشات") && !SRC.includes("10 شاشات أساسية"),
+    "V87.1 simple/executive note count is live from CORE82, no stale 8/10");
+  ok(w20.pool().includes('data-view="markets82"') && w20.pool().includes('data-view="decisionroom80"'),
+    "V87.1 simple bottom nav uses core markets/decision-room screens");
+  ok(!home20.includes("لا سلسلة ذهب مرخصة معروضة") && home20.includes("جرام الذهب المحلي"),
+    "V87.1 home gold gap text matches licensed global gold (local gram blocked)");
   const w21 = makeWorld({}); await w21.start(); w21.go("gaps71");
   ok(w21.main().includes("سجل الفجوات المثبتة") && w21.main().includes("G71-10") &&
      w21.main().includes("3/10") && !w21.main().includes("NaN"),
