@@ -3,7 +3,12 @@ import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from economic_compass import (oil_ref, gas_ref, fx_ref, rank_alternatives, ml_backtest,
     ml_backtest_avail, whatif, min_financing, delay_loss, common_rebase,
-    transform_series, parse_import_number, ridge_lag, decompose)
+    transform_series, parse_import_number, ridge_lag, decompose,
+    ml_backtest_horizons, series_backtest, forecast_models,
+    model_cards_73, hybrid_lab_74, adoption_criteria_74,
+    update_cycle_75, rollback_update_75, data_ledger_76, additions_ledger_77,
+    sections_ledger_77, plain_term_78, executive_report_79, decision_room_80,
+    acceptance_80)
 
 def approx(a, b): return abs(a-b) < 1e-9
 def test_oil(): o=oil_ref(); assert approx(o["delta"],44.25) and approx(o["price"],30) and approx(o["fx"],11.25) and approx(o["inter"],3)
@@ -23,12 +28,12 @@ def test_rank_rename():
 def test_ml():
     vals=[80+math.sin(i/9)*8+i*0.02 for i in range(200)]
     res=ml_backtest(vals)
-    assert len(res)==5 and all(r["n"]==140 and r["mae"] is not None for r in res)
+    assert len(res)==11 and all(r["n"]==140 and r["mae"] is not None for r in res)
     assert res==sorted(res,key=lambda r:r["mae"])
 def test_ml_avail_and_zero_cost():
     pts=[(f"{2016+i//12}-{i%12+1:02d}-01",80+i*0.1,f"{2016+i//12}-{i%12+1:02d}-28") for i in range(120)]
     res=ml_backtest_avail(pts)
-    assert len(res)==5 and all(r["n"]>0 for r in res)
+    assert len(res)==11 and all(r["n"]>0 for r in res)
     r=rank_alternatives([dict(name="A",amount=2,month=1,cost=0.0),dict(name="B",amount=2,month=1,cost=0.1)])
     assert r["choice"]["name"]=="A"  # تكلفة صفر معروفة لا مجهولة
 
@@ -632,6 +637,152 @@ def test_v71_proven_gaps():
     assert a["backtest_mae"]==b["backtest_mae"]==0.0  # later revision must not leak into origins
     gl=gap_ledger_v71()
     assert len(gl)==10 and sum(x["status"]=="closed" for x in gl)==3
+
+def test_v719_financing_transfer():
+    from economic_compass import (whatif, fx_ref, financing_lines,
+                                  bilingual_report, report_fingerprint)
+    f = whatif(20, 40, 10, 2, 2)["fx"]  # حالة المراجعة
+    assert approx(f["gap"], 2.594) and approx(f["final_gap"], 0.594)
+    assert approx(f["peak_before"], 6.939) and approx(f["peak_after"], 4.939)
+    assert approx(f["peak_improvement"], 2.0)
+    assert f["peak_month_before"] == 3 and f["peak_month_after"] == 3
+    assert f["intervention_cost"] is None  # مجهولة بلا معدل، ليست صفرًا
+    assert approx(whatif(20, 40, 10, 2, 2, cost_rate=0.05)["fx"]
+                  ["intervention_cost"], 0.1)
+    assert approx(f["cost_of_inaction_gap"], 2.594)
+    assert approx(f["delay1_effect"], 0.0) and approx(f["delay3_effect"], 2.0)
+    assert approx(f["delay6_final_gap"], 2.594)
+    ref = fx_ref(fin=2, fin_month=5)
+    assert approx(ref["gap"], 2.744) and approx(ref["residual"], 0.744)
+    assert approx(ref["peak_before"], 7.014)
+    for lang in ("ar", "en"):
+        lines = financing_lines(f, lang, "scenario")
+        assert any("4.939" in l for l in lines)
+        assert any("6.939" in l for l in lines)
+    bi = bilingual_report(dict(snapshot="S", as_of="2026-12-22", fx=f, items=[]))
+    assert bi["ok"] and "4.939" in bi["md"]
+    fp = report_fingerprint(dict(snapshot="S", as_of="2026-12-22", fx=f, items=[]))
+    assert "peak_after=4.939" in fp["canonical"]
+    assert "intervention_cost=unknown" in fp["canonical"]
+
+def test_v72_horizon_and_personal():
+    import json, os
+    from economic_compass import (ml_backtest_avail, ml_backtest_horizons,
+                                  series_backtest)
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    D = json.load(open(os.path.join(root, "data", "data.json"), encoding="utf-8"))
+    dubai = [s for s in D["series"].values()
+             if "dubai_usd_bbl" in s["series_id"]][0]
+    eff = ml_backtest_avail(dubai["history"], 40)
+    drift = [r for r in eff if r["model"] == "Drift"][0]
+    assert drift["horizon_steps"] == 2
+    assert abs(drift["mae"] - 7.0807) < 0.00005  # واعٍ بالأفق، لا 7.0171
+    hz = ml_backtest_horizons(dubai["history"], 40, (1, 3, 6, 12))
+    assert [h["n"] for h in hz["horizons"]] == [200, 198, 195, 189]
+    assert all(m["n"] == h["n"] for h in hz["horizons"] for m in h["models"])
+    # V73: 11 models — ARMA-approx H1, M0 H3, ETS H6, tie H12
+    assert hz["horizons"][0]["best"] == "ARMA11_approx_OLS"
+    assert hz["horizons"][1]["best"] == "M0_last_value"
+    assert hz["horizons"][2]["best"] == "ETS_ANN"
+    assert hz["horizons"][3]["best"] is None and hz["horizons"][3]["tie"]
+    pers = dict(series_id="p", personal=True,
+                history=[[f"2025-{i+1:02d}-01", 100 + i*3, None]
+                         for i in range(12)])
+    pr = series_backtest(pers)
+    assert pr["horizons"][0]["n"] == 6 and pr["min_train"] == 6
+    ridge = [m for m in pr["horizons"][0]["models"]
+             if m["model"] == "Ridge_lag3"][0]
+    m0 = [m for m in pr["horizons"][0]["models"]
+          if m["model"] == "M0_last_value"][0]
+    assert ridge["status"] == "fallback_last_value_insufficient_training"
+    assert ridge["trained"] == 0 and ridge["fallback"] == 6
+    assert approx(ridge["mae"], m0["mae"])
+    assert pr["horizons"][2]["status"] == "insufficient_data"
+    assert pr["horizons"][3]["status"] == "insufficient_data"
+
+
+def test_v73_competition():
+    import json as _json, os as _os
+    dub = None
+    for cand in ("data/data.json", "../data/data.json"):
+        if _os.path.exists(cand):
+            D = _json.load(open(cand))
+            dub = [x for x in D["series"].values()
+                   if "dubai_usd_bbl" in x["series_id"]][0]
+            break
+    assert dub is not None
+    r = ml_backtest_horizons(dub["history"], min_train=40,
+                             horizons=(1, 3, 6, 12))
+    assert [h["n"] for h in r["horizons"]] == [200, 198, 195, 189]
+    assert all(len(h["models"]) == 11 for h in r["horizons"])
+    mae = lambda hi, mid: [m["mae"] for m in r["horizons"][hi]["models"]
+                           if m["model"] == mid][0]
+    assert abs(mae(0, "ARMA11_approx_OLS") - 4.4801) < 5e-5
+    assert abs(mae(0, "GBT_stumps") - 4.6565) < 5e-5
+    assert abs(mae(0, "ETS_ANN") - 4.6304) < 5e-5
+    assert r["horizons"][3]["tie"] and r["horizons"][3]["best"] is None
+    cards = {c["id"]: c["status"] for c in model_cards_73()}
+    assert cards["SARIMA"] == "not_run_unavailable"
+    assert cards["XGBoost"] == "not_run_unavailable"
+    assert cards["LSTM_GRU"] == "not_run_unavailable"
+    assert sum(1 for v in cards.values() if v.startswith("run")) == 11
+    fm = forecast_models()
+    short = [100.0 + i for i in range(10)]
+    assert fm["GBT_stumps"](short, 1)[1].startswith("fallback")
+    assert "36" in fm["GBT_stumps"](short, 1)[2]
+    assert fm["SeasonalNaive"](short, 1, {})[2].endswith("unavailable_for_frequency") or "unavailable" in fm["SeasonalNaive"](short, 1, {})[2]
+
+def test_v74_hybrid():
+    import json as _json, os as _os
+    dub = None
+    for cand in ("data/data.json", "../data/data.json"):
+        if _os.path.exists(cand):
+            D = _json.load(open(cand))
+            dub = [x for x in D["series"].values()
+                   if "dubai_usd_bbl" in x["series_id"]][0]
+            break
+    assert dub is not None
+    hy = hybrid_lab_74(series_backtest(dub))
+    assert len(hy["horizons"]) == 4
+    assert all(len(h["methods"]) == 5 for h in hy["horizons"])
+    dyn = [m for m in hy["horizons"][0]["methods"]
+           if m["method"] == "DynamicInverseMAE2"][0]
+    assert abs(dyn["mae"] - 4.5256) < 5e-5 and dyn["beats_m0"]
+    assert dyn["dm_p"] > 0.05 and dyn["placebo_p"] > 0.05
+    assert hy["adoption"] == "frozen_criteria_not_met_on_this_series"
+    assert hy["approved_forecasts"] == 0
+    cal = hy["horizons"][0]["calibration"]["M0_last_value"]
+    assert abs(cal["level80"]["actual"] - 79.27) < 0.05
+    assert abs(cal["level90"]["actual"] - 89.02) < 0.05
+    assert len(adoption_criteria_74()["criteria"]) == 5
+    assert len(hy["registry"]) == 8
+
+def test_v75_v80_review_closure():
+    import json as _json
+    D = _json.load(open("data/data.json"))
+    cur = [{"series_id":"x","period_start":"2025-01-01","value":1,"unit":"u",
+            "source":"s","licence":"CC BY 4.0","available_date":"2025-02-01"}]
+    cand = [dict(cur[0], value=2)]
+    assert update_cycle_75(cur, cand)["status"] == "staged_awaiting_human_approval"
+    pub = update_cycle_75(cur, cand, human_approved=True)
+    assert pub["publishable"] and pub["diff"]["revisions"][0]["delta"] == 1
+    assert rollback_update_75(pub["published_rows"], pub["rollback_rows"])["rows"][0]["value"] == 1
+    bad = update_cycle_75(cur, [dict(cur[0], value=None)], human_approved=True)
+    assert bad["status"] == "quarantined_not_published"
+    assert data_ledger_76(D)["unexplained_difference"] == 264
+    assert additions_ledger_77(D)["counts"] == {"total":58,"computed":12,"abstention":7,"explanation":39}
+    assert sections_ledger_77(D)["counts"]["partial"] == 9
+    assert plain_term_78("MAE")["known"]
+    rep = executive_report_79(fx_ref(2, 2, -0.15))
+    assert len(rep["sheets"]) == 7 and len(rep["slides"]) == 6
+    dr = decision_room_80(20, 40, 10, 2, 2)
+    assert abs(dr["result"]["gap"] - 2.594) < 1e-9
+    assert abs(dr["result"]["residual"] - 0.594) < 1e-9
+    assert dr["result"]["peak_before"] == 6.939 and dr["result"]["peak_after"] == 4.939
+    assert decision_room_80(oil_shock=20)["abstained"]
+    acc = acceptance_80(D, {"update_cycle": True})
+    assert acc["verdict"] == "VERIFIED WITH LIMITATIONS"
+    assert "real_users_tested" in acc["open"]
 
 if __name__=="__main__":
     for name,fn in sorted(list(globals().items())):

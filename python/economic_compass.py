@@ -23,14 +23,17 @@ def decompose(q0,p0,fx0,q1,p1,fx1):
 def oil_ref():  return decompose(30,75,50,30,95,55)   # 44.25 = 30+11.25+3
 def gas_ref():  return decompose(21,10,50,21,14,55)   # 5.67 = 4.2+1.05+0.42
 
-def fx_ref(fin=0.0, fin_month=1, extra=0.0):
+def fx_ref(fin=0.0, fin_month=1, extra=0.0, cost_rate=None):
     """سيولة دولارية افتراضية: فجوة 2.744 وذروة 7.014 شهر 3 (بلا ازدواج طاقة).
     إفصاح الذروة: 7.014 بتوقيت مسطح عند المرجع مقابل 7.177 بتقويم المحرك
     المجمد، والفرق 0.163 معلن للمطابقة؛ ذروة السيناريو تتحرك مع extra."""
     if isinstance(fin,bool) or not isinstance(fin,(int,float)) or fin!=fin or fin in (float("inf"),float("-inf")) or fin<0 \
        or isinstance(extra,bool) or not isinstance(extra,(int,float)) or extra!=extra or extra in (float("inf"),float("-inf")) \
-       or not isinstance(fin_month,int) or isinstance(fin_month,bool) or not 1<=fin_month<=6:
-        raise ValueError("fx_ref: fin finite>=0, extra finite, fin_month int 1-6")
+       or not isinstance(fin_month,int) or isinstance(fin_month,bool) or not 1<=fin_month<=6 \
+       or (cost_rate is not None and (isinstance(cost_rate,bool)
+           or not isinstance(cost_rate,(int,float)) or not math.isfinite(cost_rate)
+           or cost_rate<0)):
+        raise ValueError("fx_ref: fin finite>=0, extra finite, fin_month int 1-6, cost_rate finite>=0 or None (unknown)")
     resources, uses = 34.4, 37.144 + extra
     gap = uses - resources
     monthly = [m + extra/6 for m in (1.2, 2.4, 3.414, -1.5, -1.2, -1.57)]  # extra موزع على 6 أشهر
@@ -40,13 +43,173 @@ def fx_ref(fin=0.0, fin_month=1, extra=0.0):
         if cum > peak: peak, peak_month = cum, i
         rows.append(dict(month=i, flow=m, cum=cum,
                          after_fin=cum - (fin if i >= fin_month else 0)))
+    # V71.9: ذروة قبل/بعد القرار، التحسن، تكلفة تدخل مجهولة بلا معدل (ليست
+    # صفرًا)، تكلفة عدم التدخل، أثر تأخير 1/3/6، فجوة نهائية — مرآة JS.
+    peak_after = max(r["after_fin"] for r in rows)
+    peak_month_after = next(r["month"] for r in rows if r["after_fin"] == peak_after)
+    residual = max(0.0, gap - fin)
+    def _delay(d):
+        pa = max(r["cum"] - (fin if r["month"] >= fin_month + d else 0) for r in rows)
+        return dict(months=d, fin_month=fin_month + d, peak_after=pa,
+                    effect=pa - peak_after,
+                    final_gap=max(0.0, gap) if fin_month + d > 6 else residual)
+    delays = [_delay(d) for d in (1, 3, 6)]
     return dict(resources=resources, uses=uses, gap=gap, fin=fin, fin_month=fin_month,
-                residual=max(0.0, gap-fin), peak=peak, peak_month=peak_month, rows=rows,
+                residual=residual, final_gap=residual, peak=peak, peak_month=peak_month,
+                rows=rows, peak_before=peak, peak_month_before=peak_month,
+                peak_after=peak_after, peak_month_after=peak_month_after,
+                peak_improvement=peak - peak_after, cost_rate=cost_rate,
+                intervention_cost=None if cost_rate is None else fin * cost_rate,
+                intervention_cost_status=("unknown_no_cost_rate_entered_not_zero"
+                    if cost_rate is None else
+                    "hypothetical_financing_times_entered_cost_rate"),
+                cost_of_inaction_gap=gap, cost_of_inaction_peak=peak,
+                foregone_peak_reduction=peak - peak_after,
+                extra_final_gap_if_no_action=gap - residual,
+                delay1_peak_after=delays[0]["peak_after"],
+                delay1_effect=delays[0]["effect"],
+                delay1_final_gap=delays[0]["final_gap"],
+                delay3_peak_after=delays[1]["peak_after"],
+                delay3_effect=delays[1]["effect"],
+                delay3_final_gap=delays[1]["final_gap"],
+                delay6_peak_after=delays[2]["peak_after"],
+                delay6_effect=delays[2]["effect"],
+                delay6_final_gap=delays[2]["final_gap"],
+                delay_effect=delays[0]["effect"], delays=delays,
                 peak_frozen_calendar=7.177, peak_diff_at_reference=0.163, peak_diff=round(7.177-peak,3), peak_ref_flat=7.014,
                 shocks=dict(suez=-0.6, tourism=-1.5, remit=-1.5, total=-3.6))
 
+PEAK_NOTE_AR = ("إفصاح الذروة: الذروة المسطحة هنا 7.014 عند المرجع (إضافة=0) مقابل "
+                "7.177 بتقويم المحرك المجمد، والفرق 0.163 معلن للمطابقة؛ "
+                "ذروة السيناريو تتحرك مع الإضافة.")
+PEAK_NOTE_EN = ("Peak disclosure: flat-timing peak here is 7.014 at the reference "
+                "(extra=0) vs 7.177 in the frozen engine calendar, difference "
+                "0.163 disclosed for reconciliation; a scenario peak shifts "
+                "with the extra.")
+
+def financing_summary(fx):
+    """V71.9 مرآة JS: ملخص تمويل موحد؛ الجزئي بلا توقيت لا يختلق تحسنًا،
+    وتكلفة التدخل مجهولة بلا معدل مُدخل — ليست صفرًا."""
+    fx = fx if isinstance(fx, dict) else {}
+    def num(*keys):
+        for k in keys:
+            v = fx.get(k)
+            if isinstance(v, (int, float)) and not isinstance(v, bool) \
+                    and math.isfinite(v):
+                return v
+        return None
+    def integer(*keys):
+        for k in keys:
+            v = fx.get(k)
+            if isinstance(v, int) and not isinstance(v, bool):
+                return v
+        return None
+    gap, fin = num("gap"), num("fin")
+    residual = num("residual", "final_gap", "finalGap")
+    peak_before = num("peak_before", "peakBefore", "peak")
+    peak_month_before = integer("peak_month_before", "peakMonthBefore",
+                                "peak_month", "peakMonth")
+    peak_after = num("peak_after", "peakAfter")
+    peak_month_after = integer("peak_month_after", "peakMonthAfter")
+    if peak_after is None and fx.get("rows"):
+        best = max(fx["rows"], key=lambda r: r.get("after_fin", r.get("afterFin", -1e18)))
+        peak_after = best.get("after_fin", best.get("afterFin"))
+        peak_month_after = best.get("month")
+    if peak_after is None:
+        peak_after = peak_before
+    if peak_month_after is None:
+        peak_month_after = peak_month_before
+    improvement = (peak_before - peak_after
+                   if peak_before is not None and peak_after is not None else None)
+    cost_rate = num("cost_rate", "costRate")
+    intervention = num("intervention_cost", "interventionCost")
+    if intervention is None and cost_rate is not None and fin is not None:
+        intervention = fin * cost_rate
+    delays = []
+    for d in (1, 3, 6):
+        delays.append(dict(
+            months=d,
+            peak_after=num(f"delay{d}_peak_after", f"delay{d}PeakAfter"),
+            effect=num(f"delay{d}_effect", f"delay{d}Effect"),
+            final_gap=num(f"delay{d}_final_gap", f"delay{d}FinalGap")))
+    return dict(gap=gap, fin=fin, fin_month=integer("fin_month", "finMonth"),
+                residual=residual, final_gap=residual,
+                peak_before=peak_before, peak_month_before=peak_month_before,
+                peak_after=peak_after, peak_month_after=peak_month_after,
+                peak_improvement=improvement, cost_rate=cost_rate,
+                intervention_cost=intervention,
+                intervention_cost_status=(
+                    "unknown_no_cost_rate_entered_not_zero" if intervention is None
+                    else fx.get("intervention_cost_status")
+                    or "hypothetical_financing_times_entered_cost_rate"),
+                cost_of_inaction_gap=num("cost_of_inaction_gap",
+                                         "costOfInactionGap") if num(
+                    "cost_of_inaction_gap", "costOfInactionGap") is not None else gap,
+                cost_of_inaction_peak=num("cost_of_inaction_peak",
+                                          "costOfInactionPeak") if num(
+                    "cost_of_inaction_peak", "costOfInactionPeak") is not None
+                else peak_before,
+                foregone_peak_reduction=num("foregone_peak_reduction",
+                                            "foregonePeakReduction")
+                if num("foregone_peak_reduction", "foregonePeakReduction")
+                is not None else improvement,
+                delays=delays)
+
+def financing_lines(fx, lang="ar", prefix=None):
+    """سطور التمويل الإلزامية بترتيب رقمي واحد عربي/إنجليزي (مرآة JS)."""
+    f = financing_summary(fx); en = lang == "en"; sc = prefix == "scenario"
+    F = lambda v: f"{v:,.3f}" if v is not None else "—"
+    M = lambda v: "-" if v is None else v
+    if f["intervention_cost"] is None:
+        cost = ("unknown — no cost rate entered (not zero)" if en
+                else "مجهولة — لا معدل تكلفة مُدخل (ليست صفرًا)")
+    else:
+        cost = (F(f["intervention_cost"]) + (" USD bn (hypothetical: financing × entered cost rate " if en else " مليار دولار (افتراضي: التمويل × معدل التكلفة المُدخل ")
+                + F(f["cost_rate"]) + (" per bn)" if en else " لكل مليار)"))
+    delay = ("; " if en else "؛ ").join(
+        (f"+{d['months']} months: timing unknown" if en
+         else f"+{d['months']} أشهر: التوقيت مجهول") if d["peak_after"] is None else
+        (f"+{d['months']}{' month peak ' if d['months']==1 else ' months peak '}"
+         f"{F(d['peak_after'])} (effect {F(d['effect'])}, final gap {F(d['final_gap'])})" if en
+         else f"+{d['months']}{' شهر ذروة ' if d['months']==1 else ' أشهر ذروة '}"
+         f"{F(d['peak_after'])} (الأثر {F(d['effect'])}، فجوة نهائية {F(d['final_gap'])})")
+        for d in f["delays"])
+    if en:
+        return [
+            ("Scenario peak before decision: " if sc else "Peak before decision: ")
+            + f"{F(f['peak_before'])} USD bn (month {M(f['peak_month_before'])})",
+            ("Scenario peak after decision: " if sc else "Peak after decision: ")
+            + f"{F(f['peak_after'])} USD bn (month {M(f['peak_month_after'])})",
+            ("Scenario peak improvement: " if sc else "Peak improvement: ")
+            + f"{F(f['peak_improvement'])} USD bn",
+            ("Scenario final gap: " if sc else "Final gap after financing: ")
+            + f"{F(f['final_gap'])} USD bn",
+            ("Scenario intervention cost: " if sc else "Intervention cost: ") + cost,
+            ("Scenario cost of inaction: gap stays " if sc
+             else "Cost of inaction: gap stays ")
+            + f"{F(f['cost_of_inaction_gap'])} USD bn and peak stays "
+              f"{F(f['cost_of_inaction_peak'])} USD bn (foregone peak reduction "
+              f"{F(f['foregone_peak_reduction'])} USD bn)",
+            ("Scenario delay effect: " if sc else "Delay effect: ") + delay + " USD bn"]
+    return [
+        ("ذروة سيناريوك قبل القرار: " if sc else "الذروة قبل القرار: ")
+        + f"{F(f['peak_before'])} مليار دولار (شهر {M(f['peak_month_before'])})",
+        ("ذروة سيناريوك بعد القرار: " if sc else "الذروة بعد القرار: ")
+        + f"{F(f['peak_after'])} مليار دولار (شهر {M(f['peak_month_after'])})",
+        ("تحسّن ذروة سيناريوك: " if sc else "تحسّن الذروة: ")
+        + f"{F(f['peak_improvement'])} مليار دولار",
+        ("الفجوة النهائية بسيناريوك: " if sc else "الفجوة النهائية بعد التمويل: ")
+        + f"{F(f['final_gap'])} مليار دولار",
+        ("تكلفة تدخل سيناريوك: " if sc else "تكلفة التدخل: ") + cost,
+        ("تكلفة عدم تدخل سيناريوك: تبقى الفجوة " if sc
+         else "تكلفة عدم التدخل: تبقى الفجوة ")
+        + f"{F(f['cost_of_inaction_gap'])} مليار دولار والذروة "
+          f"{F(f['cost_of_inaction_peak'])} مليار دولار (خفض ذروة مفقود "
+          f"{F(f['foregone_peak_reduction'])} مليار دولار)",
+        ("أثر تأخير سيناريوك: " if sc else "أثر التأخير: ") + delay + " مليار دولار"]
+
 REF_ENERGY_BILL_USD = 3.144  # 30M*95$ + 21M*14$ — داخل استخدامات fx_ref أصلًا
-def whatif(oil_shock=20.0, gas_shock=40.0, fx_shock=10.0, fin=2.0, fin_month=5):
+def whatif(oil_shock=20.0, gas_shock=40.0, fx_shock=10.0, fin=2.0, fin_month=5, cost_rate=None):
     """ماذا لو بلا ازدواج: الإضافة = فاتورة سيناريو المستخدم بالدولار − 3.144.
     عند الصدمات المرجعية (نفط +26.667%، غاز +40%) الفجوة 2.744. صدمة الصرف
     تغيّر العبء بالجنيه لا الاحتياج بالدولار."""
@@ -62,8 +225,11 @@ def whatif(oil_shock=20.0, gas_shock=40.0, fx_shock=10.0, fin=2.0, fin_month=5):
     gas = decompose(21,10,50,21,10*(1+gas_shock/100),50*(1+fx_shock/100))
     bill_usd = (30*75*(1+oil_shock/100) + 21*10*(1+gas_shock/100)) / 1000
     extra = bill_usd - REF_ENERGY_BILL_USD
+    cr = cost_rate if (isinstance(cost_rate, (int, float))
+                       and not isinstance(cost_rate, bool)
+                       and math.isfinite(cost_rate) and cost_rate >= 0) else None
     return dict(oil=oil, gas=gas, bill_usd=bill_usd, extra_usd=extra,
-                fx=fx_ref(fin=fin, fin_month=fin_month, extra=extra))
+                fx=fx_ref(fin=fin, fin_month=fin_month, extra=extra, cost_rate=cr))
 
 def _finite_nonneg(v):
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0
@@ -245,65 +411,381 @@ def holt_damped(train, alpha=0.3, beta=0.1, phi=0.9):
         prev = level
         level = alpha*v + (1-alpha)*(level + phi*trend)
         trend = beta*(level-prev) + (1-beta)*phi*trend
-    return lambda: level + phi*trend
+    return lambda h=1: level + trend*phi*(1-phi**max(1,h))/(1-phi)  # V72 horizon
 
-def ml_backtest(values, min_train=60):
-    """تحذير: بلا فحص إتاحة — نقطي فقط؛ استخدم ml_backtest_avail للفترات."""
-    vals = list(values) if isinstance(values, (list, tuple)) else []
-    models = {
-        "M0_last_value": lambda h: h[-1],
-        "Drift": lambda h: h[-1] + (h[-1]-h[0]) / max(1, len(h)-1),
-        "MA3": lambda h: sum(h[-3:]) / 3 if len(h) >= 3 else h[-1],
-        "Holt_damped": lambda h: f() if (f := holt_damped(h)) else h[-1],
-        "Ridge_lag3": lambda h: f(h) if (f := ridge_lag(h[-120:])) else h[-1],
-    }
-    errs = {k: [] for k in models}
-    for i in range(max(3, int(min_train) if isinstance(min_train, (int, float)) else 0), len(vals)):
-        hist, actual = vals[:i], vals[i]
-        if not _finite_any(actual) or any(not _finite_any(v) for v in hist):
-            continue  # NaN لا يُصفّى صامتًا بتقليص التاريخ
+def _ses_fit(h):
+    best = None
+    for ai in range(1, 20):
+        alpha = ai * 0.05
+        level, sse = h[0], 0.0
+        for i in range(1, len(h)):
+            e = h[i] - level
+            sse += e * e
+            level = alpha * h[i] + (1 - alpha) * level
+        if best is None or sse < best[2]:
+            best = (alpha, level, sse)
+    return best
+
+def _ols(X, y):
+    m = len(X[0])
+    A = [[0.0]*m for _ in range(m)]; b = [0.0]*m
+    for x, yi in zip(X, y):
+        for a in range(m):
+            b[a] += x[a]*yi
+            for c in range(m):
+                A[a][c] += x[a]*x[c]
+    return _solve(A, b)
+
+def _gbt_features(w):
+    n = len(w)
+    d = lambda k: w[n-k] - w[n-k-1]
+    md = lambda k: sum(d(i+1) for i in range(k)) / k
+    k12 = min(12, n-1)
+    mean12 = sum(w[n-1-i] for i in range(k12)) / k12
+    return [d(1), d(2), d(3), md(3), md(k12), w[n-1] - mean12]
+
+def _gbt_fit(h):
+    """جذوع معززة بالتدرج على الفروق — GBT محلي، ليس XGBoost (مرآة JS)."""
+    start = max(13, len(h) - 72)
+    X = [_gbt_features(h[:i]) for i in range(start, len(h))]
+    y = [h[i] - h[i-1] for i in range(start, len(h))]
+    if len(X) < 16:
+        return None
+    thr = []
+    for f in range(len(X[0])):
+        col = sorted(x[f] for x in X)
+        vals = []
+        for q in (0.25, 0.5, 0.75):
+            v = col[int(q * (len(col) - 1))]
+            if v not in vals:
+                vals.append(v)
+        thr.append(vals)
+    init = sum(y) / len(y)
+    pred = [init] * len(y)
+    stumps, lr = [], 0.1
+    for _ in range(40):
+        resid = [v - pred[i] for i, v in enumerate(y)]
+        best = None
+        for f in range(len(X[0])):
+            for t in thr[f]:
+                sl = nl = sr = nr = 0
+                sl = sr = 0.0
+                for i in range(len(X)):
+                    if X[i][f] <= t:
+                        sl += resid[i]; nl += 1
+                    else:
+                        sr += resid[i]; nr += 1
+                if nl < 3 or nr < 3:
+                    continue
+                gain = sl*sl/nl + sr*sr/nr
+                if best is None or gain > best[4]:
+                    best = (f, t, sl/nl, sr/nr, gain)
+        if best is None or best[4] < 1e-12:
+            break
+        stumps.append(best)
+        pred = [v + lr * (best[2] if X[i][best[0]] <= best[1] else best[3])
+                for i, v in enumerate(pred)]
+    def predict(w):
+        x = _gbt_features(w)
+        return init + lr * sum(st[2] if x[st[0]] <= st[1] else st[3]
+                               for st in stumps)
+    return predict
+
+def _seasonal_period(step_months):
+    if step_months == 1:
+        return 12
+    if step_months == 3:
+        return 4
+    if step_months and 12 % step_months == 0 and step_months < 12:
+        return 12 // step_months
+    return None if step_months else 7
+
+def forecast_models():
+    """V73 منافسة كاملة واعية بالأفق (مرآة JS): 11 نموذجًا مشغّلًا فعليًا
+    (M0/Drift/MA3/Holt/ETS/Theta/SeasonalNaive/Ridge/AR2/تقريب
+    ARMA(1,1) OLS موسوم ليس SARIMA/جذوع GBT محلية ليست XGBoost).
+    SARIMA/XGBoost/LSTM-GRU لم تُشغّل (لا مكتبات في stdlib) بلا ادعاء.
+    الحالة صريحة trained/baseline/fallback مع السبب دائمًا."""
+    fb = "fallback_last_value_insufficient_training"
+    def m0(h, horizon, ctx=None):
+        return h[-1], "baseline_last_value", None
+    def drift(h, horizon, ctx=None):
+        if len(h) < 2:
+            return h[-1], fb, "drift_needs_at_least_2_points"
+        return (h[-1] + horizon*(h[-1]-h[0])/max(1, len(h)-1),
+                "trained", None)
+    def ma3(h, horizon, ctx=None):
+        if len(h) < 3:
+            return h[-1], fb, "ma3_needs_at_least_3_points"
+        w = list(h)
+        for _ in range(horizon):
+            w.append(sum(w[-3:])/3)
+        return w[-1], "trained", None
+    def holt(h, horizon, ctx=None):
+        f = holt_damped(h)
+        return (f(horizon), "trained", None) if f else (
+            h[-1], fb, "holt_needs_at_least_3_points")
+    def ridge(h, horizon, ctx=None):
+        f = ridge_lag(h[-120:])
+        if not f:
+            return (h[-1], fb,
+                    f"ridge_needs_at_least_12_training_points_got_{min(len(h),120)}")
+        w = list(h)
+        for _ in range(horizon):
+            w.append(f(w))
+        return w[-1], "trained", None
+    def ets(h, horizon, ctx=None):
+        if len(h) < 3:
+            return h[-1], fb, "ets_needs_at_least_3_points"
+        return _ses_fit(h[-240:])[1], "trained", None
+    def theta(h, horizon, ctx=None):
+        if len(h) < 4:
+            return h[-1], fb, "theta_needs_at_least_4_points"
+        w = h[-240:]; n = len(w)
+        ses = _ses_fit(w)[1]
+        mt = (n - 1) / 2; mv = sum(w) / n
+        num = sum((i - mt) * (v - mv) for i, v in enumerate(w))
+        den = sum((i - mt) ** 2 for i in range(n))
+        slope = num / den if den else 0.0
+        return ses + 0.5 * slope * horizon, "trained", None
+    def ar2(h, horizon, ctx=None):
+        w = h[-120:]
+        if len(w) < 15:
+            return h[-1], fb, f"ar2_needs_at_least_15_points_got_{len(w)}"
+        X = [[1.0, w[i-1], w[i-2]] for i in range(2, len(w))]
+        c = _ols(X, w[2:])
+        if not c or any(not math.isfinite(v) for v in c):
+            return h[-1], "fallback_last_value_unstable", "ar2_ols_singular"
+        out = list(w)
+        for _ in range(horizon):
+            v = c[0] + c[1]*out[-1] + c[2]*out[-2]
+            if not math.isfinite(v) or abs(v) > 1e15:
+                return (h[-1], "fallback_last_value_unstable",
+                        "ar2_recursive_explosion_guard")
+            out.append(v)
+        return out[-1], "trained", None
+    def arma(h, horizon, ctx=None):
+        w = h[-240:]
+        if len(w) < 25:
+            return (h[-1], fb,
+                    f"arma_approx_needs_at_least_25_points_got_{len(w)}")
+        d = [w[i] - w[i-1] for i in range(1, len(w))]
+        X1 = [[1.0, d[i-1], d[i-2], d[i-3], d[i-4]]
+              for i in range(4, len(d))]
+        c1 = _ols(X1, d[4:])
+        if not c1:
+            return (h[-1], "fallback_last_value_unstable",
+                    "arma_stage1_singular")
+        e = [0.0 if i < 4 else d[i] - (c1[0] + c1[1]*d[i-1] + c1[2]*d[i-2]
+                                       + c1[3]*d[i-3] + c1[4]*d[i-4])
+             for i in range(len(d))]
+        X2 = [[1.0, d[i-1], e[i-1]] for i in range(5, len(d))]
+        c2 = _ols(X2, d[5:])
+        if not c2 or any(not math.isfinite(v) for v in c2):
+            return (h[-1], "fallback_last_value_unstable",
+                    "arma_stage2_singular")
+        level, d_last, e_last = w[-1], d[-1], e[-1]
+        for _ in range(horizon):
+            dn = c2[0] + c2[1]*d_last + c2[2]*e_last
+            if not math.isfinite(dn) or abs(dn) > 1e15:
+                return (h[-1], "fallback_last_value_unstable",
+                        "arma_recursive_explosion_guard")
+            level += dn; d_last = dn; e_last = 0.0
+        return level, "trained", None
+    def gbt(h, horizon, ctx=None):
+        w = h[-240:]
+        if len(w) < 36:
+            return h[-1], fb, f"gbt_needs_at_least_36_points_got_{len(w)}"
+        f = _gbt_fit(w)
+        if not f:
+            return h[-1], fb, "gbt_insufficient_training_samples"
+        out = list(w)
+        for _ in range(horizon):
+            v = out[-1] + f(out)
+            if not math.isfinite(v):
+                return (h[-1], "fallback_last_value_unstable",
+                        "gbt_nonfinite_guard")
+            out.append(v)
+        return out[-1], "trained", None
+    def seasonal(h, horizon, ctx=None):
+        period = (ctx or {}).get("seasonal_period")
+        if not period or period < 2 or len(h) < period:
+            reason = ("seasonal_period_unavailable_for_frequency"
+                      if not period or period < 2 else
+                      f"seasonal_needs_at_least_{period}_points_got_{len(h)}")
+            return h[-1], fb, reason
+        out = list(h)
+        for _ in range(horizon):
+            out.append(out[-period])
+        return out[-1], "trained", None
+    return {"M0_last_value": m0, "Drift": drift, "MA3": ma3,
+            "Holt_damped": holt, "Ridge_lag3": ridge, "ETS_ANN": ets,
+            "Theta": theta, "AR2_OLS": ar2, "ARMA11_approx_OLS": arma,
+            "GBT_stumps": gbt, "SeasonalNaive": seasonal}
+
+def model_cards_73():
+    """بطاقات النماذج: مشغّل/تقريب موسوم/غير متاح بسببه — مرآة JS."""
+    rows = [
+        ("M0_last_value", "baseline", "run"),
+        ("Drift", "classical", "run"), ("MA3", "classical", "run"),
+        ("Holt_damped", "classical", "run"),
+        ("ETS_ANN", "classical", "run"), ("Theta", "classical", "run"),
+        ("SeasonalNaive", "classical", "run_when_period_known"),
+        ("Ridge_lag3", "ml_linear", "run"),
+        ("AR2_OLS", "ml_linear", "run"),
+        ("ARMA11_approx_OLS", "approximation",
+         "run_labelled_approximation_not_sarima"),
+        ("GBT_stumps", "ml_trees", "run_labelled_local_gbt_not_xgboost"),
+        ("SARIMA", "classical", "not_run_unavailable"),
+        ("XGBoost", "ml_trees", "not_run_unavailable"),
+        ("LSTM_GRU", "deep_learning", "not_run_unavailable"),
+        ("Chronos", "foundation", "historical_descriptive_only"),
+    ]
+    return [dict(id=i, family=f, status=st) for i, f, st in rows]
+
+def experiment_registry_73():
+    return [
+        dict(id="EXP-73-01", status="run_reproducible_in_browser_and_python"),
+        dict(id="EXP-73-02",
+             status="documented_not_reproducible_from_snapshot"),
+        dict(id="EXP-73-03", status="blocked_metadata_gap_declared"),
+        dict(id="EXP-73-04", status="not_run_unavailable"),
+    ]
+
+def _model_status_label(row):
+    if not row or not row["n"]:
+        return "insufficient_data"
+    if row["model"] == "M0_last_value":
+        return "baseline_last_value"
+    if row["fallback"] == 0:
+        return "trained"
+    if row["trained"] == 0:
+        return "fallback_last_value_insufficient_training"
+    return f"mixed_trained_{row['trained']}_fallback_{row['fallback']}"
+
+def _run_cases(cases):
+    """حالات مشتركة لكل النماذج: نفس تواريخ الاختبار، ترتيب معاد حسابه،
+    MAE/RMSE/انحياز/دقة اتجاه (امتناع عند غياب اتجاه)، وتنبؤات OOS محفوظة
+    لمختبر V74 الهجين."""
+    models = forecast_models()
+    acc = {k: dict(model=k, errs=[], sq=[], bias=[], dir_hit=0, dir_n=0,
+                   trained=0, fallback=0, baseline=0, reasons={})
+           for k in models}
+    oos = []
+    for c in cases:
+        row = dict(actual=c["actual"], last_known=c["hist"][-1],
+                   horizon=c["horizon"], target=c.get("target"),
+                   origin=c.get("origin"), preds={}, statuses={})
         for name, fn in models.items():
-            pred = fn(hist)
-            if math.isfinite(pred): errs[name].append(abs(pred-actual))
-    out = [dict(model=k, n=len(e), mae=(sum(e)/len(e) if e else None))
-           for k, e in errs.items()]
-    return sorted(out, key=lambda r: r["mae"] if r["mae"] is not None else 1e18)
+            pred, status, reason = fn(
+                c["hist"], c["horizon"],
+                {"seasonal_period": c.get("seasonal_period")})
+            if not math.isfinite(pred):
+                continue
+            row["preds"][name] = pred
+            row["statuses"][name] = status
+            a = acc[name]
+            a["errs"].append(abs(pred - c["actual"]))
+            a["sq"].append((pred - c["actual"]) ** 2)
+            a["bias"].append(pred - c["actual"])
+            da = c["actual"] - row["last_known"]
+            dp = pred - row["last_known"]
+            if da != 0 and dp != 0:
+                a["dir_n"] += 1
+                if (dp > 0) == (da > 0):
+                    a["dir_hit"] += 1
+            if status == "trained":
+                a["trained"] += 1
+            elif status == "baseline_last_value":
+                a["baseline"] += 1
+            else:
+                a["fallback"] += 1
+                if reason:
+                    a["reasons"][reason] = a["reasons"].get(reason, 0) + 1
+        oos.append(row)
+    out = []
+    for a in acc.values():
+        mean = lambda x: sum(x)/len(x) if x else None
+        row = dict(model=a["model"], n=len(a["errs"]), mae=mean(a["errs"]),
+                   rmse=(math.sqrt(mean(a["sq"])) if a["sq"] else None),
+                   bias=mean(a["bias"]),
+                   dir_acc=(a["dir_hit"]/a["dir_n"] if a["dir_n"] else None),
+                   dir_n=a["dir_n"], trained=a["trained"],
+                   fallback=a["fallback"], baseline=a["baseline"],
+                   fallback_reasons=a["reasons"])
+        row["status"] = _model_status_label(row)
+        out.append(row)
+    out = sorted(out, key=lambda r: r["mae"] if r["mae"] is not None else 1e18)
+    for r in out:
+        r["_oos"] = oos
+    return out
 
-def ml_backtest_avail(points, min_train=40):
-    """أصل التوقع = بداية فترة الهدف. fail-closed: نقطة بلا available_date
-    صالح تُستبعد؛ نسخ الفترة كما كان معروفًا عند الأصل (أحدث available_date
-    < period_start للهدف)؛ الفعلي أحدث نسخة إجمالًا؛ إبطاءات تقويمية
-    متتالية فقط أو تُستبعد الخطوة عند فجوة إتاحة/تقويم."""
-    clean = [list(p) for p in (points or [])
-             if isinstance(p, (list, tuple)) and len(p) >= 3
-             and _valid_date(p[0]) and _valid_date(p[2]) and _finite_any(p[1])]
-    periods = sorted({p[0] for p in clean})
-    step_months = None
+def ml_backtest(values, min_train=60, horizon=1):
+    """بلا فحص إتاحة — نقطي فقط؛ الواجهة تستخدم series_backtest."""
+    vals = list(values) if isinstance(values, (list, tuple)) else []
+    H = max(1, int(horizon) if isinstance(horizon, (int, float)) else 1)
+    start = max(3, int(min_train) if isinstance(min_train, (int, float)) else 0)
+    cases = []
+    for i in range(start, len(vals) - H + 1):
+        hist, actual = vals[:i], vals[i+H-1]
+        if not _finite_any(actual) or any(not _finite_any(v) for v in hist):
+            continue
+        cases.append(dict(hist=hist, actual=actual, horizon=H,
+                          seasonal_period=None))
+    capped = cases[-1000:]
+    out = _run_cases(capped)
+    for r in out:
+        r["horizon"] = H
+        r["cases_capped"] = len(cases) - len(capped)
+    return out
+
+def _step_months(periods):
     if len(periods) > 1 and all(d[8:] == "01" for d in periods):
         keys = [int(d[:4])*12 + int(d[5:7]) - 1 for d in periods]
         diffs = [b - a for a, b in zip(keys, keys[1:]) if b - a > 0]
         if diffs:
-            step_months = min(diffs)
-    def consecutive(a, b):
-        if step_months:
-            ka = int(a[:4])*12 + int(a[5:7]) - 1
-            kb = int(b[:4])*12 + int(b[5:7]) - 1
-            return kb - ka == step_months and a[8:] == b[8:]
-        import datetime
-        return (datetime.date.fromisoformat(b)
-                - datetime.date.fromisoformat(a)).days == 1
-    models = {
-        "M0_last_value": lambda h: h[-1],
-        "Drift": lambda h: h[-1] + (h[-1]-h[0]) / max(1, len(h)-1),
-        "MA3": lambda h: sum(h[-3:])/3 if len(h) >= 3 else h[-1],
-        "Holt_damped": lambda h: f() if (f := holt_damped(h)) else h[-1],
-        "Ridge_lag3": lambda h: f(h) if (f := ridge_lag(h[-120:])) else h[-1],
-    }
-    errs = {k: [] for k in models}
+            return min(diffs)
+    return None
+
+def _add_periods(d, steps, step_months):
+    if step_months:
+        k = int(d[:4])*12 + int(d[5:7]) - 1 + steps*step_months
+        y, m = divmod(k, 12)
+        return f"{y}-{m+1:02d}-{d[8:]}"
+    import datetime
+    return (datetime.date.fromisoformat(d)
+            + datetime.timedelta(days=steps)).isoformat()
+
+def _steps_between(a, b, step_months):
+    if step_months:
+        ka = int(a[:4])*12 + int(a[5:7]) - 1
+        kb = int(b[:4])*12 + int(b[5:7]) - 1
+        return (kb - ka) / step_months
+    import datetime
+    return (datetime.date.fromisoformat(b)
+            - datetime.date.fromisoformat(a)).days
+
+def _consecutive(a, b, step_months):
+    return _steps_between(a, b, step_months) == 1 and (
+        not step_months or a[8:] == b[8:])
+
+def ml_backtest_avail(points, min_train=40, horizons=None):
+    """V72 إصلاح الأفق: التنبؤ يمتد عبر فجوة الإتاحة الفعلية كلها (دبي
+    خطوتان) لا خطوة واحدة تُقارن بهدف أبعد. fail-closed للإتاحة، نسخ
+    كما-معروف، إبطاءات تقويمية متتالية أو تُستبعد الخطوة."""
+    if horizons:
+        return ml_backtest_horizons(points, min_train=min_train,
+                                    horizons=horizons)
+    clean = [list(p) for p in (points or [])
+             if isinstance(p, (list, tuple)) and len(p) >= 3
+             and _valid_date(p[0]) and _valid_date(p[2]) and _finite_any(p[1])]
+    periods = sorted({p[0] for p in clean})
+    step_months = _step_months(periods)
     need = max(3, int(min_train) if isinstance(min_train, (int, float)) else 0)
-    excluded = 0
+    excluded, gaps, cases = 0, [], []
     for target in periods:
-        vintages = sorted([p for p in clean if p[0] == target], key=lambda p: p[2])
+        vintages = sorted([p for p in clean if p[0] == target],
+                          key=lambda p: p[2])
         actual = vintages[-1][1]
         by_period = {}
         for x in clean:
@@ -314,24 +796,485 @@ def ml_backtest_avail(points, min_train=40):
         known = [by_period[d] for d in sorted(by_period)]
         run = [known[-1]] if known else []
         for i in range(len(known) - 2, -1, -1):
-            if consecutive(known[i][0], run[0][0]):
+            if _consecutive(known[i][0], run[0][0], step_months):
                 run.insert(0, known[i])
             else:
                 break
         if len(run) < need:
             excluded += 1
             continue
-        hist = [x[1] for x in run]
-        for name, fn in models.items():
-            pred = fn(hist)
-            if math.isfinite(pred):
-                errs[name].append(abs(pred - actual))
-    out = [dict(model=k, n=len(e), mae=(sum(e)/len(e) if e else None))
-           for k, e in errs.items()]
-    out.sort(key=lambda r: r["mae"] if r["mae"] is not None else 1e18)
+        gap = _steps_between(run[-1][0], target, step_months)
+        if gap < 1:
+            excluded += 1
+            continue
+        gaps.append(gap)
+        cases.append(dict(hist=[x[1] for x in run], actual=actual,
+                          horizon=int(gap), target=target,
+                          origin=run[-1][0],
+                          seasonal_period=_seasonal_period(step_months)))
+    capped = cases[-1000:]
+    out = _run_cases(capped)
+    gaps.sort()
     for r in out:
         r["excluded_steps"] = excluded
+        r["cases"] = len(capped)
+        r["cases_capped"] = len(cases) - len(capped)
+        r["horizon_steps"] = gaps[len(gaps)//2] if gaps else None
+        r["horizon_max"] = gaps[-1] if gaps else None
+        r["method"] = "recursive_horizon_aware_effective_gap"
     return out
+
+def ml_backtest_horizons(points, min_train=40, horizons=(1, 3, 6, 12),
+                         availability="documented"):
+    """V72 تقييم لكل أفق 1/3/6/12 فترة حيث تسمح البيانات (مرآة JS):
+    الأصل أول إتاحة لآخر معروف، تدريب بنسخ متاحة حتى تلك اللحظة، هدف
+    بعد horizon فترة نتيجته غير منشورة قبل الأصل، نفس الحالات لكل
+    النماذج، n<3 بيانات غير كافية معلنة بلا MAE."""
+    assumed = availability == "assumed_period_start"
+    clean = []
+    for p in points or []:
+        if not isinstance(p, (list, tuple)) or len(p) < 2 \
+                or not _valid_date(p[0]) or not _finite_any(p[1]):
+            continue
+        if assumed:
+            clean.append([p[0], p[1], p[0]])
+        elif len(p) >= 3 and _valid_date(p[2]):
+            clean.append([p[0], p[1], p[2]])
+    periods = sorted({p[0] for p in clean})
+    step_months = _step_months(periods)
+    need = max(3, int(min_train) if isinstance(min_train, (int, float)) else 0)
+    by_all = {}
+    for x in clean:
+        by_all.setdefault(x[0], []).append(x)
+    for v in by_all.values():
+        v.sort(key=lambda p: p[2])
+    vals = [p[1] for p in clean]
+    degenerate = bool(vals) and (
+        sum(1 for v in vals if v != 0)/len(vals) < 0.05
+        or len(set(vals)) < 3)
+    results = []
+    for H in horizons:
+        H = max(1, int(H))
+        cases, excluded = [], 0
+        for origin in periods:
+            origin_moment = by_all[origin][0][2]
+            target = _add_periods(origin, H, step_months)
+            tv = by_all.get(target)
+            if not tv or not tv[0][2] > origin_moment:
+                excluded += 1
+                continue
+            by_period = {}
+            for x in clean:
+                if x[0] > origin or x[2] > origin_moment:
+                    continue
+                if x[0] not in by_period or x[2] > by_period[x[0]][2]:
+                    by_period[x[0]] = x
+            known = [by_period[d] for d in sorted(by_period)]
+            run = [known[-1]] if known and known[-1][0] == origin else []
+            for i in range(len(known) - 2, -1, -1):
+                if not run:
+                    break
+                if _consecutive(known[i][0], run[0][0], step_months):
+                    run.insert(0, known[i])
+                else:
+                    break
+            if len(run) < need:
+                excluded += 1
+                continue
+            cases.append(dict(hist=[x[1] for x in run], actual=tv[-1][1],
+                              horizon=H, target=target, origin=origin,
+                              origin_moment=origin_moment,
+                              seasonal_period=_seasonal_period(step_months)))
+        capped = cases[-500:]
+        models = _run_cases(capped)
+        insufficient = len(capped) < 3
+        if insufficient:
+            for m in models:
+                m["mae"] = m["rmse"] = m["bias"] = m["dir_acc"] = None
+                m["status"] = "insufficient_data"
+        best = None
+        if not insufficient and not degenerate and models and (
+                len(models) == 1
+                or abs(models[0]["mae"] - models[1]["mae"]) > 1e-12):
+            best = models[0]["model"]
+        results.append(dict(
+            horizon=H, unit="periods",
+            months_equivalent=H*step_months if step_months else None,
+            n=len(capped), excluded=excluded,
+            cases_capped=len(cases) - len(capped),
+            targets=(dict(first=capped[0]["target"],
+                          last=capped[-1]["target"]) if capped else None),
+            origins=(dict(first=capped[0]["origin"],
+                          last=capped[-1]["origin"]) if capped else None),
+            status="insufficient_data" if insufficient else "evaluated",
+            seasonal_period=_seasonal_period(step_months),
+            oos=(models[0]["_oos"] if models else []),
+            models=[{k: v for k, v in m.items() if k != "_oos"}
+                    for m in models], best=best,
+            tie=bool(not insufficient and not degenerate and not best)))
+    return dict(
+        horizons=results, step_months=step_months,
+        frequency=("monthly" if step_months == 1 else
+                   "quarterly" if step_months == 3 else
+                   "annual" if step_months == 12 else
+                   f"every_{step_months}_months" if step_months else "daily"),
+        availability=("assumed_period_start_no_documented_availability"
+                      if assumed else "documented_available_date"),
+        min_train=need, degenerate=degenerate,
+        method="per_horizon_11_models_M0_Drift_MA3_Holt_ETS_Theta_SeasonalNaive_Ridge_AR2_ARMA11approx_GBTstumps_same_cases_availability_aware",
+        origin="first availability of last known period; training vintages available by then only",
+        approved_forecasts=0)
+
+def series_backtest(series, horizons=(1, 3, 6, 12), min_train=None):
+    """V72 مسار موحد للشخصية والمرخصة (مرآة JS): لا نتيجة تختلف بمدخل."""
+    series = series if isinstance(series, dict) else {}
+    history = series.get("history") or []
+    personal = bool(series.get("personal"))
+    if min_train is None:
+        min_train = (min(40, max(3, len(history)//2)) if personal else 40)
+    result = ml_backtest_horizons(
+        history, min_train=min_train, horizons=horizons,
+        availability="assumed_period_start" if personal else "documented")
+    result["personal"] = personal
+    result["series_id"] = series.get("series_id")
+    result["history_length"] = len(history)
+    result["effective"] = (None if personal
+                           else ml_backtest_avail(history, min_train))
+    return result
+
+
+# V74 مختبر هجين بحثي (مرآة JS) — صفر توقعات معتمدة، الاعتماد مجمد ما لم
+# تتحقق معايير معلنة مسبقًا. الأوزان/التكديس/المعايرة من حالات OOS سابقة
+# هدفها <= أصل الحالة فقط (بلا تسرب)، والمقارنة مع M0 على نفس الحالات.
+def adoption_criteria_74():
+    return dict(
+        rule="adopt_only_if_all_met_else_frozen",
+        criteria=[
+            "beats_M0_MAE_at_all_horizons_1_3_6_12_on_same_cases",
+            "diebold_mariano_hac_p_lt_0.05_at_at_least_3_of_4_horizons",
+            "sign_flip_placebo_p_lt_0.05_at_at_least_3_of_4_horizons",
+            "replicated_on_at_least_8_of_12_licensed_series_ge80_points",
+            "conformal_coverage_within_5pp_of_nominal_at_80_and_90"],
+        approved_forecasts=0,
+        blending_adoption="frozen_unless_all_criteria_met")
+
+def _eligible_past(oos, i):
+    cur = oos[i]
+    out = []
+    for j in range(i):
+        c = oos[j]
+        if cur.get("origin") and c.get("target"):
+            if c["target"] <= cur["origin"]:
+                out.append(j)
+        elif j < i - max(1, cur.get("horizon") or 1):
+            out.append(j)
+    return out
+
+def _dm_test(diffs, lag):
+    n = len(diffs)
+    if n < 12:
+        return dict(stat=None, p=None, n=n)
+    mean = sum(diffs) / n
+    dev = [d - mean for d in diffs]
+    varr = sum(d * d for d in dev) / n
+    for l in range(1, min(lag, n - 1) + 1):
+        cov = sum(dev[i] * dev[i - l] for i in range(l, n))
+        varr += 2 * (1 - l / (lag + 1)) * cov / n
+    if not varr > 0:
+        return dict(stat=None, p=None, n=n, mean_diff=mean)
+    stat = mean / math.sqrt(varr / n)
+    p = 2 * (1 - 0.5 * (1 + math.erf(abs(stat) / math.sqrt(2))))
+    return dict(stat=stat, p=p, n=n, mean_diff=mean)
+
+def _placebo_p(diffs, seed=20261222):
+    n = len(diffs)
+    if n < 12:
+        return None
+    obs = abs(sum(diffs) / n)
+    s = seed & 0xFFFFFFFF
+    hits = 0
+    for _ in range(999):
+        t = 0.0
+        for d in diffs:
+            s = (s * 1664525 + 1013904223) & 0xFFFFFFFF
+            t += d if s / 4294967296 < 0.5 else -d
+        if abs(t / n) >= obs:
+            hits += 1
+    return (hits + 1) / 1000
+
+def _conformal_q(resids, level):
+    if not resids:
+        return None
+    srt = sorted(resids)
+    k = min(len(srt), math.ceil((len(srt) + 1) * level))
+    return srt[k - 1]
+
+def hybrid_lab_74(backtest, min_past=24):
+    horizons = (backtest or {}).get("horizons") or []
+    results = []
+    for hz in horizons:
+        oos = [r for r in (hz.get("oos") or [])
+                if r.get("preds", {}).get("M0_last_value") is not None]
+        models = []
+        for r in oos:
+            for m in r["preds"]:
+                if m not in models:
+                    models.append(m)
+        def usable(r, m):
+            return (r["preds"].get(m) is not None
+                    and r["statuses"].get(m) not in (
+                        "fallback_last_value_insufficient_training",
+                        "fallback_last_value_unstable"))
+        P = {k: [] for k in ("EqualWeight", "InverseMAE",
+                              "DynamicInverseMAE2", "StackingRidge",
+                              "ResidualGBT")}
+        weight_hist = {"InverseMAE": [], "DynamicInverseMAE2": []}
+        stack = None; stack_at = -1
+        resid_model = None; resid_at = -1
+        def past_mae(past, m):
+            vals = [abs(oos[j]["preds"][m] - oos[j]["actual"])
+                    for j in past if usable(oos[j], m)]
+            return sum(vals) / len(vals) if len(vals) >= 12 else None
+        for i, r in enumerate(oos):
+            act = [m for m in models if usable(r, m)]
+            P["EqualWeight"].append(
+                sum(r["preds"][m] for m in act) / len(act) if act else None)
+            past = _eligible_past(oos, i)
+            for method, power, window in (("InverseMAE", 1, None),
+                                          ("DynamicInverseMAE2", 2, 36)):
+                if len(past) < min_past:
+                    P[method].append(None); continue
+                win = past[-window:] if window else past
+                ws = {}
+                for m in act:
+                    mae = past_mae(win, m)
+                    if mae is not None:
+                        ws[m] = 1 / (mae + 1e-9) ** power
+                tot = sum(ws.values())
+                if not tot:
+                    P[method].append(None); continue
+                ws = {m: w / tot for m, w in ws.items()}
+                weight_hist[method].append(ws)
+                P[method].append(sum(w * r["preds"][m]
+                                     for m, w in ws.items()))
+            feats = [m for m in models if m != "M0_last_value"]
+            if len(past) >= 36:
+                if stack is None or i - stack_at >= 6:
+                    X, y = [], []
+                    for j in past:
+                        c = oos[j]
+                        if any(not usable(c, m) for m in feats):
+                            continue
+                        X.append([c["preds"][m] - c["preds"]["M0_last_value"]
+                                  for m in feats])
+                        y.append(c["actual"] - c["preds"]["M0_last_value"])
+                    if len(X) >= 36:
+                        mm = len(feats)
+                        A = [[0.0]*mm for _ in range(mm)]; b = [0.0]*mm
+                        for x, yi in zip(X, y):
+                            for a in range(mm):
+                                b[a] += x[a] * yi
+                                for c_ in range(mm):
+                                    A[a][c_] += x[a] * x[c_]
+                        for a in range(mm):
+                            A[a][a] += 10  # lambda=10 declared
+                        w = _solve(A, b)
+                        stack = (feats, w) if w else None
+                        stack_at = i
+                P["StackingRidge"].append(
+                    r["preds"]["M0_last_value"] + sum(
+                        stack[1][k] * (r["preds"][m]
+                                       - r["preds"]["M0_last_value"])
+                        for k, m in enumerate(stack[0]))
+                    if stack and all(usable(r, m) for m in stack[0])
+                    else None)
+            else:
+                P["StackingRidge"].append(None)
+            if len(past) >= 48:
+                if resid_model is None or i - resid_at >= 6:
+                    rows = []
+                    for j in past[-120:]:
+                        c = oos[j]
+                        if any(not usable(c, m) for m in feats):
+                            continue
+                        rows.append((
+                            [c["preds"][m] - c["preds"]["M0_last_value"]
+                             for m in feats],
+                            c["actual"] - c["preds"]["M0_last_value"]))
+                    if len(rows) >= 48:
+                        thr = []
+                        for f in range(len(feats)):
+                            col = sorted(rr[0][f] for rr in rows)
+                            vals = []
+                            for q in (0.25, 0.5, 0.75):
+                                v = col[int(q * (len(col) - 1))]
+                                if v not in vals:
+                                    vals.append(v)
+                            thr.append(vals)
+                        init = sum(rr[1] for rr in rows) / len(rows)
+                        pred = [init] * len(rows)
+                        stumps, lr = [], 0.1
+                        for _ in range(30):
+                            resid = [rr[1] - pred[k]
+                                     for k, rr in enumerate(rows)]
+                            best = None
+                            for f in range(len(feats)):
+                                for t in thr[f]:
+                                    sl = sr = 0.0; nl = nr = 0
+                                    for k, rr in enumerate(rows):
+                                        if rr[0][f] <= t:
+                                            sl += resid[k]; nl += 1
+                                        else:
+                                            sr += resid[k]; nr += 1
+                                    if nl < 4 or nr < 4:
+                                        continue
+                                    gain = sl*sl/nl + sr*sr/nr
+                                    if best is None or gain > best[4]:
+                                        best = (f, t, sl/nl, sr/nr, gain)
+                            if best is None or best[4] < 1e-12:
+                                break
+                            stumps.append(best)
+                            pred = [v + lr * (best[2] if rows[k][0][best[0]] <= best[1] else best[3])
+                                    for k, v in enumerate(pred)]
+                        resid_model = (feats, init, stumps, lr)
+                        resid_at = i
+                if resid_model and all(usable(r, m)
+                                       for m in resid_model[0]):
+                    fts, init, stumps, lr = resid_model
+                    P["ResidualGBT"].append(
+                        r["preds"]["M0_last_value"] + init + lr * sum(
+                            st[2] if (r["preds"][fts[st[0]]]
+                                      - r["preds"]["M0_last_value"]) <= st[1]
+                            else st[3] for st in stumps))
+                else:
+                    P["ResidualGBT"].append(None)
+            else:
+                P["ResidualGBT"].append(None)
+        methods = []
+        for method, preds in P.items():
+            idx = [i for i in range(len(oos)) if preds[i] is not None
+                   and math.isfinite(preds[i])]
+            diffs = [abs(oos[i]["preds"]["M0_last_value"] - oos[i]["actual"])
+                     - abs(preds[i] - oos[i]["actual"]) for i in idx]
+            mae = (sum(abs(preds[i] - oos[i]["actual"]) for i in idx)
+                   / len(idx)) if idx else None
+            m0mae = (sum(abs(oos[i]["preds"]["M0_last_value"]
+                             - oos[i]["actual"]) for i in idx)
+                     / len(idx)) if idx else None
+            dm = _dm_test(diffs, max(0, (hz.get("horizon") or 1) - 1))
+            methods.append(dict(
+                method=method, n=len(idx), mae=mae,
+                m0_mae_same_cases=m0mae,
+                beats_m0=bool(mae is not None and m0mae is not None
+                              and mae < m0mae),
+                improvement_pct=(100 * (m0mae - mae) / m0mae
+                                 if mae is not None and m0mae else None),
+                dm_stat=dm["stat"], dm_p=dm["p"],
+                placebo_p=_placebo_p(diffs)))
+        methods.sort(key=lambda m: m["mae"] if m["mae"] is not None else 1e18)
+        stability = {}
+        for method, hist in weight_hist.items():
+            if len(hist) < 2:
+                stability[method] = None; continue
+            change = sum(abs(ws.get(m, 0) - hist[k-1].get(m, 0))
+                         for k, ws in enumerate(hist) if k
+                         for m in models)
+            stability[method] = dict(
+                mean_abs_weight_change=change / (len(hist) - 1),
+                max_weight=max(max(ws.values()) for ws in hist),
+                steps=len(hist))
+        crisis_years = {2008, 2009, 2011, 2014, 2015, 2016, 2020, 2022}
+        def regime_for(preds):
+            idx = [i for i in range(len(oos)) if preds[i] is not None]
+            srt = sorted(idx, key=lambda i: abs(oos[i]["actual"]
+                                                - oos[i]["last_known"]))
+            cut = (abs(oos[srt[int(0.8 * (len(srt) - 1))]]["actual"]
+                       - oos[srt[int(0.8 * (len(srt) - 1))]]["last_known"])
+                   if srt else None)
+            def seg(sel):
+                ii = [i for i in idx if sel(i)]
+                return dict(
+                    n=len(ii),
+                    mae=(sum(abs(preds[i] - oos[i]["actual"]) for i in ii)
+                         / len(ii)) if ii else None,
+                    m0_mae=(sum(abs(oos[i]["preds"]["M0_last_value"]
+                                    - oos[i]["actual"]) for i in ii)
+                            / len(ii)) if ii else None)
+            return dict(
+                calm=seg(lambda i: abs(oos[i]["actual"]
+                                       - oos[i]["last_known"]) <= cut),
+                high_vol_top_quintile=seg(
+                    lambda i: abs(oos[i]["actual"]
+                                  - oos[i]["last_known"]) > cut),
+                named_crisis=seg(
+                    lambda i: oos[i].get("target")
+                    and int(oos[i]["target"][:4]) in crisis_years),
+                note="ex_post_descriptive_split_not_a_tradable_regime_signal")
+        regimes = {m: regime_for(p) for m, p in P.items()}
+        def conformal_for(preds):
+            out = {}
+            for level in (0.8, 0.9):
+                hit = n = 0; width = 0.0
+                for i in range(len(oos)):
+                    if preds[i] is None:
+                        continue
+                    past = [j for j in _eligible_past(oos, i)
+                            if preds[j] is not None]
+                    if len(past) < 36:
+                        continue
+                    q = _conformal_q(
+                        [abs(oos[j]["actual"] - preds[j]) for j in past],
+                        level)
+                    if q is None:
+                        continue
+                    n += 1; width += 2 * q
+                    if abs(oos[i]["actual"] - preds[i]) <= q:
+                        hit += 1
+                out[f"level{int(level*100)}"] = dict(
+                    nominal=level * 100,
+                    actual=100 * hit / n if n else None, n=n,
+                    mean_width=width / n if n else None)
+            return out
+        calibration = dict(
+            M0_last_value=conformal_for(
+                [r["preds"]["M0_last_value"] for r in oos]),
+            historical_recorded=dict(
+                nominal80_actual=56.91, nominal90_actual=75.88,
+                note="V17/V18.2.1 recorded Brent calibration, method/n unrecorded"))
+        best = next((m for m in methods if m["mae"] is not None), None)
+        if best:
+            calibration[best["method"]] = conformal_for(P[best["method"]])
+        results.append(dict(
+            horizon=hz.get("horizon"), n=len(oos), methods=methods,
+            stability=stability, regimes=regimes, calibration=calibration,
+            best_descriptive=best["method"] if best else None,
+            status="insufficient_data" if len(oos) < 36 else "evaluated"))
+    verdicts = {}
+    for method in ("EqualWeight", "InverseMAE", "DynamicInverseMAE2",
+                   "StackingRidge", "ResidualGBT"):
+        rows = [next((m for m in r["methods"] if m["method"] == method),
+                     None) for r in results]
+        verdicts[method] = dict(
+            beats_m0_all_horizons=bool(
+                len(rows) == 4 and all(m and m["beats_m0"] for m in rows)),
+            dm_significant_horizons=sum(
+                1 for m in rows if m and m["dm_p"] is not None
+                and m["dm_p"] < 0.05),
+            placebo_significant_horizons=sum(
+                1 for m in rows if m and m["placebo_p"] is not None
+                and m["placebo_p"] < 0.05))
+    any_pass = any(v["beats_m0_all_horizons"]
+                   and v["dm_significant_horizons"] >= 3
+                   and v["placebo_significant_horizons"] >= 3
+                   for v in verdicts.values())
+    return dict(
+        horizons=results, verdicts=verdicts,
+        criteria=adoption_criteria_74(),
+        adoption=("series_level_criteria_met_cross_series_replication_still_required"
+                  if any_pass else "frozen_criteria_not_met_on_this_series"),
+        approved_forecasts=0,
+        registry=[dict(id=f"EXP-74-0{i}", status="run")
+                  for i in range(1, 9)])
 
 
 # ---------- V20–V29: محركات بحثية (مرآة JS) ----------
@@ -1352,8 +2295,10 @@ def render_built_report(blocks, ctx=None, fmt="md"):
         "scenario": [L("أرقام السيناريو الافتراضي (مليار دولار)",
                        "Hypothetical scenario figures (USD bn)"),
                      L("الفجوة ", "Gap ") + f3(fx.get("gap")) + " | "
-                     + L("المتبقي ", "Residual ") + f3(fx.get("residual"))
-                     + " | " + L("الذروة ", "Peak ") + f3(fx.get("peak"))],
+                     + L("التمويل ", "Financing ") + f3(fx.get("fin")) + " | "
+                     + L("المتبقي ", "Residual ") + f3(fx.get("residual"))]
+                    + financing_lines(fx, lang)
+                    + [PEAK_NOTE_EN if lang == "en" else PEAK_NOTE_AR],
         "items": [L("عناصر أضفتها", "Your added items")]
                  + (["- "+str(x) for x in items] or [L("(لا عناصر مضافة)", "(no added items)")]),
         "series": [L("جدول السلاسل المرخصة", "Licensed series table")]
@@ -1814,24 +2759,22 @@ def bilingual_report(ctx=None):
                     reason="bilingual_report_needs_finite_scenario_figures")
     items = [str(x) for x in (ctx.get("items") or [])]
     f3 = lambda v: f"{v:,.3f}"
-    ar = ["# بوصلة الاقتصاد — تقرير ثنائي اللغة",
+    ar = (["# بوصلة الاقتصاد — تقرير ثنائي اللغة",
           "فريق بوصلة القرار | لقطة "+str(ctx.get("snapshot") or "")
           +" | تاريخ المعرفة "+str(ctx.get("as_of") or ""),
           "الفجوة قبل التمويل: "+f3(fx["gap"])+" مليار دولار (افتراضي)",
           "التمويل: "+f3(fx["fin"])+" مليار دولار",
-          "الفجوة المتبقية: "+f3(fx["residual"])+" مليار دولار",
-          "ذروة الاحتياج: "+f3(fx["peak"])+" مليار دولار (شهر "
-          +str(fx.get("peak_month") or fx.get("peakMonth") or "-")+")",
-          "صفر توقعات معتمدة. أرقام افتراضية ليست حكومية فعلية."]
-    en = ["# Economic Compass — Bilingual Report",
+          "الفجوة المتبقية: "+f3(fx["residual"])+" مليار دولار"]
+         + financing_lines(fx, "ar") + [PEAK_NOTE_AR] + [
+          "صفر توقعات معتمدة. أرقام افتراضية ليست حكومية فعلية."])
+    en = (["# Economic Compass — Bilingual Report",
           "Decision Compass Team | Snapshot "+str(ctx.get("snapshot") or "")
           +" | As of "+str(ctx.get("as_of") or ""),
           "Gap before financing: "+f3(fx["gap"])+" USD bn (hypothetical)",
           "Financing: "+f3(fx["fin"])+" USD bn",
-          "Residual gap: "+f3(fx["residual"])+" USD bn",
-          "Peak need: "+f3(fx["peak"])+" USD bn (month "
-          +str(fx.get("peak_month") or fx.get("peakMonth") or "-")+")",
-          "Zero approved forecasts. Hypothetical figures, not actual government data."]
+          "Residual gap: "+f3(fx["residual"])+" USD bn"]
+         + financing_lines(fx, "en") + [PEAK_NOTE_EN] + [
+          "Zero approved forecasts. Hypothetical figures, not actual government data."])
     if items:
         ar += ["عناصر مضافة:"] + ["- "+x for x in items]
         en += ["Added items:"] + ["- "+x for x in items]
@@ -2014,6 +2957,7 @@ def report_fingerprint(ctx=None):
     if any(not _finite_any(v) for v in nums):
         return dict(ok=False, abstained=True,
                     reason="fingerprint_needs_finite_scenario_figures")
+    _ff = financing_summary(fx)
     canonical = "\n".join([
         "economic-compass-report/1",
         "snapshot=" + str(ctx.get("snapshot") or ""),
@@ -2021,6 +2965,19 @@ def report_fingerprint(ctx=None):
         "gap=%.3f" % fx["gap"], "financing=%.3f" % fx["fin"],
         "residual=%.3f" % fx["residual"], "peak=%.3f" % fx["peak"],
         "peak_month=" + str(fx.get("peak_month", fx.get("peakMonth", ""))),
+        "final_gap=" + ("%.3f" % _ff["final_gap"] if _ff["final_gap"] is not None else ""),
+        "peak_before=" + ("%.3f" % _ff["peak_before"] if _ff["peak_before"] is not None else ""),
+        "peak_month_before=" + str(_ff["peak_month_before"] or ""),
+        "peak_after=" + ("%.3f" % _ff["peak_after"] if _ff["peak_after"] is not None else ""),
+        "peak_month_after=" + str(_ff["peak_month_after"] or ""),
+        "peak_improvement=" + ("%.3f" % _ff["peak_improvement"] if _ff["peak_improvement"] is not None else ""),
+        "intervention_cost=" + ("unknown" if _ff["intervention_cost"] is None else "%.3f" % _ff["intervention_cost"]),
+        "cost_of_inaction_gap=" + ("%.3f" % _ff["cost_of_inaction_gap"] if _ff["cost_of_inaction_gap"] is not None else ""),
+        "delay_effects=" + ",".join(
+            "%d:%s/%s" % (d["months"],
+                          "" if d["peak_after"] is None else "%.3f" % d["peak_after"],
+                          "" if d["effect"] is None else "%.3f" % d["effect"])
+            for d in _ff["delays"]),
         "items=" + ";".join(str(x) for x in (ctx.get("items") or [])),
         "hypothetical=true", "approved_forecasts=0"])
     h = sha256_hex(canonical)
@@ -2196,7 +3153,7 @@ def openapi_static(ctx=None):
     ctx = ctx or {}
     doc = {"openapi": "3.1.0",
            "info": {"title": "Economic Compass — static data & local engines",
-                    "version": "V71.8",
+                    "version": "V80",
                     "description": "Static demo. Only HTTP resources are "
                     "data files; V20-V71 engines run locally. NO live API "
                     "server, no authentication, no write endpoint. "
@@ -3544,3 +4501,220 @@ def gap_ledger_v71():
         dict(id="G71-09", status="blocked_device"),
         dict(id="G71-10", status="frozen_research"),
     ]
+
+
+# ---- V75–V80 mirrors: documented update, data ledger, honest sections/
+# additions, plain terms, executive report, decision room, acceptance.
+# Zero approved forecasts; no government/operational approval. ----
+import re as _re80, datetime as _dt80
+def _fin80(v, lo, hi):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) \
+        and math.isfinite(v) and lo <= v <= hi
+def _valid_date80(s):
+    if not isinstance(s, str) or not _re80.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
+        return False
+    try:
+        y, m, d = map(int, s.split("-")); _dt80.date(y, m, d); return True
+    except Exception:
+        return False
+def validate_update_rows_75(rows):
+    if not isinstance(rows, list):
+        return {"ok": False, "rows": [], "quarantine": [{"index": -1, "reason": "candidate_not_array"}]}
+    out, quarantine, seen = [], [], set()
+    for i, r in enumerate(rows[:50000]):
+        def bad(reason):
+            quarantine.append({"index": i, "reason": reason})
+        if not isinstance(r, dict):
+            bad("row_not_object"); continue
+        sid = str(r.get("series_id") or "").strip()
+        period = str(r.get("period_start") or "").strip()
+        unit = str(r.get("unit") or "").strip()
+        source = str(r.get("source") or "").strip()
+        licence = str(r.get("licence") or "").strip()
+        avail = str(r.get("available_date") or "").strip()
+        if not _re80.fullmatch(r"[A-Za-z0-9_.:-]{1,200}", sid):
+            bad("bad_series_id"); continue
+        if not _valid_date80(period):
+            bad("bad_period_start"); continue
+        if not _fin80(r.get("value"), -1e18, 1e18):
+            bad("value_not_finite_number_missing_not_zero"); continue
+        if not unit:
+            bad("missing_unit"); continue
+        if not source:
+            bad("missing_source"); continue
+        if not licence or _re80.match(r"(unknown|unrecorded)", licence, _re80.I):
+            bad("licence_unresolved_fail_closed"); continue
+        if avail and not _valid_date80(avail):
+            bad("bad_available_date"); continue
+        if avail and avail < period:
+            bad("available_before_period"); continue
+        key = sid + "|" + period
+        if key in seen:
+            bad("duplicate_series_period"); continue
+        seen.add(key)
+        out.append({"series_id": sid, "period_start": period, "value": r["value"],
+                    "unit": unit, "source": source, "licence": licence,
+                    "available_date": avail or None})
+    if len(rows) > 50000:
+        quarantine.append({"index": 50000, "reason": "row_cap_50000_exceeded"})
+    return {"ok": not quarantine, "rows": out, "quarantine": quarantine}
+def update_cycle_75(current, candidate, human_approved=False, at="", actor="", source_id="manual_candidate"):
+    cur = validate_update_rows_75(current if isinstance(current, list) else [])
+    cand = validate_update_rows_75(candidate)
+    key = lambda r: r["series_id"] + "|" + r["period_start"]
+    cur_map = {key(r): r for r in cur["rows"]}
+    cand_map = {key(r): r for r in cand["rows"]}
+    added, changed, removed, revisions = [], [], [], []
+    for r in cand["rows"]:
+        o = cur_map.get(key(r))
+        if o is None:
+            added.append(r)
+        elif any(o[k] != r[k] for k in ("value", "unit", "source", "licence")):
+            changed.append({"key": key(r), "before": o, "after": r})
+            if o["value"] != r["value"]:
+                revisions.append({"series_id": r["series_id"], "period_start": r["period_start"],
+                                  "before": o["value"], "after": r["value"],
+                                  "delta": r["value"] - o["value"], "unit": r["unit"]})
+    removed = [r for r in cur["rows"] if key(r) not in cand_map]
+    publishable = cand["ok"] and human_approved is True
+    status = ("quarantined_not_published" if not cand["ok"] else
+              "staged_awaiting_human_approval" if not human_approved else
+              "published_local_candidate")
+    return {"ok": publishable, "status": status, "publishable": publishable,
+            "approved_forecasts": 0, "quarantine": cand["quarantine"],
+            "diff": {"added": added, "changed": changed, "removed": removed,
+                     "revisions": revisions,
+                     "counts": {"added": len(added), "changed": len(changed),
+                                "removed": len(removed), "revisions": len(revisions)}},
+            "published_rows": cand["rows"] if publishable else cur["rows"],
+            "rollback_rows": cur["rows"], "rollback_available": True,
+            "alert": None if publishable else {"level": "error" if not cand["ok"] else "warning",
+                                               "status": status},
+            "log": {"at": at or None, "actor": actor or "unverified_local_user",
+                    "source_id": source_id, "status": status,
+                    "human_approved": human_approved is True, "approved_forecasts": 0},
+            "gaps": ["scheduled_workflow_prepared_not_activated_owner_permission",
+                     "browser_csp_connect_src_self_no_external_fetch"]}
+def rollback_update_75(published, rollback_rows):
+    rb = validate_update_rows_75(rollback_rows)
+    return {"ok": rb["ok"],
+            "status": "rolled_back_to_previous_valid" if rb["ok"] else "rollback_refused_invalid_previous",
+            "rows": rb["rows"] if rb["ok"] else (published if isinstance(published, list) else []),
+            "approved_forecasts": 0}
+def data_ledger_76(data):
+    data = data if isinstance(data, dict) else {}
+    c = data.get("counters") or {}
+    series = list((data.get("series") or {}).values())
+    rows, usable = c.get("rows"), c.get("usable")
+    diff = rows - usable if _fin80(rows, 0, 1e9) and _fin80(usable, 0, 1e9) else None
+    egy = next((s for s in data.get("sections") or [] if s.get("slug") == "egypt-monetary"), {})
+    return {"ok": True, "approved_forecasts": 0, "scanned_rows": rows,
+            "usable_rows": usable, "unexplained_difference": diff,
+            "difference_status": "breakdown_not_in_snapshot_not_attributed_without_register",
+            "licensed_series": len(series),
+            "licence_blocked": (c.get("quality") or {}).get("licence_blocked"),
+            "egyptian_monetary_series": egy.get("monetary_series_ok", 0),
+            "register_template": ["series_id", "period_start", "source", "licence",
+                                  "exclusion_reason", "excluded_at", "available_date", "reviewer"],
+            "blocked_candidates": [
+                {"id": x, "status": "blocked_licence_unrecorded", "values_shown": False}
+                for x in ("cbe_policy_rate", "egypt_official_inflation",
+                          "egypt_monthly_reserves", "egypt_t_bills")]}
+def additions_ledger_77(data):
+    adds = data.get("additions") if isinstance(data, dict) else []
+    computed, gated = {1,4,5,8,20,24,31,36,49,50,51,58}, {10,16,26,33,42,43,44}
+    rows = [{"id": a.get("id"),
+             "kind": "computed_example" if a.get("id") in computed else
+                     "programmed_abstention" if a.get("id") in gated else
+                     "explanation_status_only"} for a in adds or []]
+    counts = {"total": len(rows),
+              "computed": sum(r["kind"] == "computed_example" for r in rows),
+              "abstention": sum(r["kind"] == "programmed_abstention" for r in rows),
+              "explanation": sum(r["kind"] == "explanation_status_only" for r in rows)}
+    return {"ok": len(rows) == 58, "counts": counts, "rows": rows, "approved_forecasts": 0}
+def sections_ledger_77(data):
+    secs = data.get("sections") if isinstance(data, dict) else []
+    counts = {}
+    for s in secs or []:
+        counts[s.get("state")] = counts.get(s.get("state"), 0) + 1
+    return {"ok": len(secs or []) == 12, "total": len(secs or []), "counts": counts,
+            "complete": counts.get("complete", 0), "approved_forecasts": 0}
+PLAIN_TERMS_78 = {"partial": "جزئي", "research-only": "بحثي فقط",
+                  "hypothetical-only": "افتراضي فقط", "P0": "تعريف أساسي محجوب",
+                  "Snapshot": "لقطة بيانات", "MAE": "متوسط الخطأ المطلق",
+                  "finMonth": "شهر وصول التمويل", "oilShock": "صدمة النفط"}
+def plain_term_78(term):
+    return {"term": str(term or ""), "plain_ar": PLAIN_TERMS_78.get(str(term or ""), str(term or "")),
+            "known": str(term or "") in PLAIN_TERMS_78}
+def executive_report_79(fx, snapshot="", as_of=""):
+    f = financing_summary(fx)
+    rows = [["gap_before_financing", f["gap"], "USD_bn"], ["financing", f["fin"], "USD_bn"],
+            ["financing_month", f["fin_month"], "month"], ["residual_gap", f["residual"], "USD_bn"],
+            ["final_gap", f["final_gap"], "USD_bn"], ["peak_before_decision", f["peak_before"], "USD_bn"],
+            ["peak_after_decision", f["peak_after"], "USD_bn"],
+            ["peak_improvement", f["peak_improvement"], "USD_bn"],
+            ["intervention_cost", f["intervention_cost"], "USD_bn_or_unknown"],
+            ["cost_of_inaction_gap", f["cost_of_inaction_gap"], "USD_bn"],
+            ["cost_of_inaction_peak", f["cost_of_inaction_peak"], "USD_bn"]]
+    for d in f["delays"]:
+        rows += [[f"delay_{d['months']}m_peak_after", d["peak_after"], "USD_bn"],
+                 [f"delay_{d['months']}m_effect", d["effect"], "USD_bn"],
+                 [f"delay_{d['months']}m_final_gap", d["final_gap"], "USD_bn"]]
+    return {"ok": True, "hypothetical": True, "approved_forecasts": 0,
+            "snapshot": snapshot, "as_of": as_of, "rows": rows, "financing": f,
+            "sheets": ["الملخص التنفيذي", "المدخلات والافتراضات", "الحسابات",
+                       "السيناريوهات والبدائل", "الحساسية والتأخير",
+                       "المصادر والتراخيص", "الجودة والتحديث"],
+            "slides": ["المشكلة", "البيانات والحدود", "السيناريو", "أثر القرار",
+                       "البدائل والمخاطر", "الاستنتاج والخطوة التالية"]}
+def decision_room_80(oil_shock=None, gas_shock=None, fx_shock=None, financing=None,
+                     fin_month=None, delay_months=0, cost_rate=None, question=""):
+    vals = {"oilShock": oil_shock, "gasShock": gas_shock, "fxShock": fx_shock,
+            "financing": financing, "finMonth": fin_month}
+    missing = [k for k, v in vals.items() if not _fin80(v, -1000, 1000)]
+    if isinstance(fin_month, bool) or not isinstance(fin_month, int) or not 1 <= fin_month <= 12:
+        if "finMonth" not in missing:
+            missing.append("finMonth")
+    if missing:
+        return {"ok": False, "abstained": True, "approved_forecasts": 0,
+                "reason": "missing_or_invalid_assumptions", "missing": missing}
+    delay = delay_months if isinstance(delay_months, int) and 0 <= delay_months <= 12 else 0
+    eff = fin_month + delay
+    w = whatif(oil_shock, gas_shock, fx_shock, financing if eff <= 6 else 0,
+               min(6, eff), cost_rate if _fin80(cost_rate, 0, 10) else None)
+    f = financing_summary(w["fx"])
+    return {"ok": True, "abstained": False, "hypothetical": True, "approved_forecasts": 0,
+            "question": str(question or "")[:500],
+            "assumptions": {"oilShock": oil_shock, "gasShock": gas_shock, "fxShock": fx_shock,
+                            "financing": financing, "finMonth": fin_month,
+                            "delayMonths": delay, "effectiveFinMonth": eff,
+                            "financingAfterHorizon": eff > 6,
+                            "billUsdBn": round(w["bill_usd"], 3),
+                            "extraUsdBn": round(w["extra_usd"], 3)},
+            "result": f, "fx": w["fx"],
+            "gaps": ["sector_impacts_require_licensed_sector_data_not_in_snapshot",
+                     "actual_government_figures_not_available"]}
+def acceptance_80(data, checks=None):
+    checks = checks if isinstance(checks, dict) else {}
+    d, a, s = data_ledger_76(data), additions_ledger_77(data), sections_ledger_77(data)
+    items = [("sections_12", s["total"] == 12), ("additions_58", a["counts"]["total"] == 58),
+             ("approved_forecasts_zero", (data.get("counters") or {}).get("approved_forecasts") == 0),
+             ("licensed_series_33", d["licensed_series"] == 33),
+             ("difference_264_declared", d["unexplained_difference"] == 264),
+             ("egyptian_monetary_zero_declared", d["egyptian_monetary_series"] == 0),
+             ("update_cycle_tested", checks.get("update_cycle") is True),
+             ("reports_parity_tested", checks.get("reports_parity") is True),
+             ("mobile_charts_checked", checks.get("mobile_charts") is True),
+             ("real_users_tested", checks.get("real_users") is True),
+             ("real_device_tested", checks.get("real_device") is True),
+             ("office_opened", checks.get("office_opened") is True),
+             ("scheduled_update_active", checks.get("scheduled_update_active") is True),
+             ("government_approval", checks.get("government_approval") is True)]
+    passed = [k for k, v in items if v]; open_items = [k for k, v in items if not v]
+    return {"ok": not open_items,
+            "verdict": "VERIFIED WITH LIMITATIONS" if open_items else "ACCEPTED",
+            "passed": passed, "open": open_items, "approved_forecasts": 0}
+V75_V80 = ["documented_update_cycle_quarantine_diff_approval_rollback",
+           "data_264_licence_ledger_no_invented_egyptian_values",
+           "sections_additions_honest_ledger", "seven_doors_plain_terms_mobile_first",
+           "executive_report_pack_all_formats", "decision_room_and_independent_acceptance"]

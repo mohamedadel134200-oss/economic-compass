@@ -553,5 +553,32 @@ function makeWorld(storage, opts) { opts = opts || {};
   w22.go("gaps71");
   ok(!w22.main().includes("دي نقطة البداية") && w22.main().includes("سجل الفجوات المثبتة"),
     "V71.1 gaps71 guide text is its own, not Home");
+  // V71.9/V72: reports print memo with peak before/after; forecast horizons
+  const w23 = makeWorld({}); await w23.start(); w23.go("reports");
+  const rep23 = w23.main() + w23.pool();
+  ok(rep23.includes("memo-print") && rep23.includes("قبل القرار")
+     && rep23.includes("بعد القرار") && rep23.includes("تكلفة عدم تدخل"),
+    "V71.9 reports print memo shows peak before/after + cost of inaction");
+  const w24 = makeWorld({}); await w24.start(); w24.go("forecast");
+  const fc24 = w24.main() + w24.pool();
+  ok(fc24.includes("أفق 1") && fc24.includes("أفق 12")
+     && fc24.includes("أفق حقيقي") && fc24.includes("Ridge_lag3"),
+    "V72 forecast view renders per-horizon 1..12 true-horizon tables");
+  ok(SRC.includes('$("#mlSeries").onchange=$("#mlRun").onclick')
+     && SRC.includes("EC.seriesBacktest(s)"),
+    "V72 personal select and Run share unified path in DOM wiring");
+  ok(fc24.includes("بطاقات النماذج") && fc24.includes("SARIMA")
+     && fc24.includes("فجوة برنت") && fc24.includes("GBT_stumps"),
+    "V73 forecast view renders model cards, Brent gap, GBT label");
+  ok(fc24.includes("مختبر هجين V74") && fc24.includes("حكم الاعتماد")
+     && fc24.includes("معايرة امتثالية") && !fc24.includes("NaN"),
+    "V74 forecast view renders hybrid lab, verdict, conformal calibration, no NaN");
+  for (const [scr, needle] of [["update75","اعتماد بشري"],["data76","264"],
+      ["ledger77","12"],["doors78","سبعة أبواب"],["exec79","تقرير تنفيذي"],
+      ["decisionroom80","غرفة القرار"],["accept80","VERIFIED WITH LIMITATIONS"]]) {
+    const w = makeWorld({}); await w.start(); w.go(scr);
+    ok((w.main()+w.pool()).includes(needle) && !(w.main()+w.pool()).includes("NaN"),
+      "V75-V80 screen " + scr + " renders");
+  }
   console.log("\nDOM SMOKE TOTAL " + n + " passed");
 })().catch(e => { console.error("DOM SMOKE FAILED:", e.message); process.exit(1); });

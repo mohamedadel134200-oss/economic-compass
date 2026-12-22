@@ -128,4 +128,36 @@ const pages = read(".github/workflows/pages.yml");
 ok(pages.includes("sw.js") && pages.includes("run-quality-audit"),
    "ci: Pages staging ships sw.js and runs quality audit");
 
+// --- V71.9/V72 وثائق ---
+ok(exists("V71.9-CHANGELOG-AR.md")
+   && read("V71.9-CHANGELOG-AR.md").includes("صفر توقعات معتمدة")
+   && read("V71.9-CHANGELOG-AR.md").includes("4.939"),
+  "docs: V71.9 changelog present with peak-after review case");
+ok(exists("V72-CHANGELOG-AR.md")
+   && read("V72-CHANGELOG-AR.md").includes("صفر توقعات معتمدة")
+   && read("V72-CHANGELOG-AR.md").includes("7.0807"),
+  "docs: V72 changelog present with horizon-aware Dubai MAE");
+ok(read("README.md").includes("V80") && read("README.md").includes("V75")
+   && read("index.html").includes('name="ec-build" content="80"'),
+  "docs: README + ec-build stamp at V80");
+ok(exists("V73-CHANGELOG-AR.md")
+   && read("V73-CHANGELOG-AR.md").includes("صفر توقعات معتمدة")
+   && read("V73-CHANGELOG-AR.md").includes("ليس SARIMA")
+   && read("V73-CHANGELOG-AR.md").includes("4.4801"),
+  "docs: V73 changelog present with labelled approximations");
+ok(exists("V74-CHANGELOG-AR.md")
+   && read("V74-CHANGELOG-AR.md").includes("صفر توقعات معتمدة")
+   && read("V74-CHANGELOG-AR.md").includes("الاعتماد مجمد")
+   && read("V74-CHANGELOG-AR.md").includes("79.27"),
+  "docs: V74 changelog present with frozen adoption verdict");
+
+for (const v of ["V75","V76","V77","V78","V79","V80"])
+  ok(exists(v+"-CHANGELOG-AR.md") && read(v+"-CHANGELOG-AR.md").includes("صفر توقعات معتمدة"),
+    "docs: "+v+" changelog present with zero-approved label");
+for (const name of ["updateCycle75","dataLedger76","additionsLedger77","plainTerm78","executiveReport79","decisionRoom80","acceptance80"])
+  ok(app.includes("EC."+name+"="), "engines: JS "+name+" present");
+for (const name of ["update_cycle_75","data_ledger_76","additions_ledger_77","plain_term_78","executive_report_79","decision_room_80","acceptance_80"])
+  ok(py.includes("def "+name+"("), "engines: Python "+name+" present");
+ok(app.includes("V80_NAV") && app.includes("غرفة القرار الاقتصادي الذكية"),
+   "ui: V75-V80 nav + decision room wired");
 console.log("\nQUALITY AUDIT TOTAL " + n + " passed");

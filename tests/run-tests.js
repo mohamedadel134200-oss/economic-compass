@@ -53,7 +53,7 @@ assert(csvRows===12139,"full licensed CSV 12139, got "+csvRows);n++;console.log(
 console.log(`TOTAL ${n} tests passed`);
 // --- إضافات: ML بالمتصفح + خط + CSV مقتبس + وسيط ---
 const ml=EC.mlBacktest(Array.from({length:200},(_,i)=>80+Math.sin(i/9)*8+i*0.02));
-assert(ml.length===5&&ml.every(r=>r.n===140&&isFinite(r.mae)),"ML backtest 5 models n=140");n++;console.log("✓ ML walk-forward");
+assert(ml.length===11&&ml.every(r=>r.n===140&&isFinite(r.mae)),"ML backtest 11 models n=140 (V73)");n++;console.log("✓ ML walk-forward");
 assert(ml[0].mae<=ml[ml.length-1].mae,"ML sorted by MAE");n++;console.log("✓ ML sorted");
 const q=EC.parseCSV('series_id,period_start,value,unit\na,2026-01-01,"1,200","x,y"');
 assert(q.rows[0].value===1200&&q.rows[0].unit==="x,y","quoted CSV");n++;console.log("✓ quoted CSV");
@@ -70,7 +70,7 @@ console.log(`GRAND TOTAL ${n} tests passed`);
 const pts=Array.from({length:120},(_,i)=>{const y=2016+Math.floor(i/12),m=String(i%12+1).padStart(2,"0");
  return [`${y}-${m}-01`,80+i*0.1,`${y}-${m}-28`]});
 const mla=EC.mlBacktestAvail(pts,40);
-assert(mla.length===5&&mla.every(r=>r.n>0&&isFinite(r.mae)),"ML availability-aware");n++;console.log("✓ ML availability");
+assert(mla.length===11&&mla.every(r=>r.n>0&&isFinite(r.mae)),"ML availability-aware 11 models (V73)");n++;console.log("✓ ML availability");
 const cr=EC.commonRebase([["2020-01-01",50],["2020-02-01",55]],[["2019-01-01",10],["2020-01-01",20],["2020-02-01",30]]);
 assert(cr.common.length===2&&cr.a[0][1]===100&&cr.b[1][1]===150,"common rebase");n++;console.log("✓ common rebase");
 const vi=EC.validateImportRows([{series_id:"a",period_start:"2026-01-01",value:null},
@@ -1232,7 +1232,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  A(appSrc64.includes("V64_NAV")&&appSrc64.includes("مختبرات V60–V64")
   &&EC.V60_V64.length===5
   &&!sw64.includes('addEventListener("push"')
-  &&sw64.includes("economic-compass-v71.8"),
+  &&sw64.includes("economic-compass-v80"),
   "V60-V64 UI wired: nav group, 5 engines, SW without push");
  console.log(`V60-V64 TOTAL ${n} tests passed`);
 }
@@ -1387,9 +1387,9 @@ console.log(`V2 TOTAL ${n} tests passed`);
  const appSrc70=require("fs").readFileSync("assets/app.js","utf8");
  const sw70=require("fs").readFileSync("sw.js","utf8");
  A(appSrc70.includes("V70_NAV")&&appSrc70.includes("مختبرات V65–V70")
-  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v71.8")
+  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v80")
   &&EC.openApiStatic({snapshot:D.snapshot_id,as_of:D.as_of})
-    .openapi.info.version==="V71.8",
+    .openapi.info.version==="V80",
   "V65-V70 UI wired: nav group, 6 engines, SW cache, OpenAPI current");
  A([EC.compositeIndex,EC.costOfInaction,EC.policyConflict,
     EC.decisionEvaluation,EC.economicMemory].every(f=>f(null).abstained)
@@ -1497,8 +1497,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&src.includes("EC.CHART_HEX")&&!src.includes("var(--chart"),
   "V71.4 svg direction=ltr attribute + explicit hex, no chart CSS vars");
  {const idx714=fs.readFileSync("index.html","utf8"),sw714=fs.readFileSync("sw.js","utf8");
-  ok(idx714.includes("assets/app.js?v=71.8")&&idx714.includes("assets/style.css?v=71.8")
-   &&sw714.includes("economic-compass-v71.8"),
+  ok(idx714.includes("assets/app.js?v=80")&&idx714.includes("assets/style.css?v=80")
+   &&sw714.includes("economic-compass-v80"),
    "V71.7 cache-bust ?v=71.7 + SW cache v71.7");}
  // V71.4 geometry regression: every section chart path multi-point,
  // inside frame, non-diagonal; gridlines horizontal solid.
@@ -1551,10 +1551,10 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&sw715.includes('cache: "reload"')&&sw715.includes('"no-cache"')
    &&sw715.includes("public-updates")&&sw715.includes("navigationPreload"),
    "V71.5 SW per-item reload install, revalidated shell, no-store updates");
-  ok(idx715.includes('name="ec-build" content="71.8"')
-   &&idx715.includes("manifest.webmanifest?v=71.8")
-   &&idx715.includes("assets/logo.jpg?v=71.8")
-   &&man715.includes("icon-192.png?v=71.8")
+  ok(idx715.includes('name="ec-build" content="80"')
+   &&idx715.includes("manifest.webmanifest?v=80")
+   &&idx715.includes("assets/logo.jpg?v=80")
+   &&man715.includes("icon-192.png?v=80")
    &&!src.includes('src="assets/logo.jpg"'),
    "V71.5 every shell asset versioned (manifest/icons/logo/build meta)");
   ok(ng715.includes('location = /sw.js')&&ng715.includes('"no-store"')
@@ -1567,8 +1567,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&!svg716.includes('role=img"')&&svg716.includes('width="680" height="348"'),
   "V71.7 chart viewBox/preserveAspectRatio/intrinsic size, quoted role");
  const app716=fs.readFileSync("assets/app.js","utf8");
- ok(app716.includes('EC.BUILD="71.8"')&&app716.includes("ec-purged-71.8")
-  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="71.8"'),
+ ok(app716.includes('EC.BUILD="80"')&&app716.includes("ec-purged-80")
+  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="80"'),
   "V71.7 build stamp match + stale-shell purge once");}
 
 // V71.7: Canvas screen charts — every section paints coloured multi-point
@@ -1664,3 +1664,259 @@ console.log(`V2 TOTAL ${n} tests passed`);
  ok(src718.includes("const mob=W<520")&&src718.includes("spec.ch.items.length*46+110")
   &&src718.includes("H-pad.b+16+(vi%2)*(FS.cat+5)"),
   "V71.8 responsive chart layout wired (fonts/pads/taller/stagger)");}
+/* V71.9 financing results transfer to reports (review case) */
+{
+ const r719=EC.whatif({oilShock:20,gasShock:40,fxShock:10,fin:2,finMonth:2});
+ const f719=r719.fx;
+ ok(Math.abs(f719.gap-2.594)<1e-9&&Math.abs(f719.residual-0.594)<1e-9
+  &&Math.abs(f719.finalGap-0.594)<1e-9,"V71.9 review gap 2.594 final 0.594");
+ ok(Math.abs(f719.peakBefore-6.939)<1e-9&&Math.abs(f719.peakAfter-4.939)<1e-9
+  &&Math.abs(f719.peakImprovement-2)<1e-9&&f719.peakMonthBefore===3
+  &&f719.peakMonthAfter===3,"V71.9 peak before 6.939 after 4.939 improvement 2 months 3/3");
+ ok(f719.interventionCost===null
+  &&f719.interventionCostStatus==="unknown_no_cost_rate_entered_not_zero",
+  "V71.9 intervention cost unknown without entered rate, not zero");
+ const withCost=EC.whatif({oilShock:20,gasShock:40,fxShock:10,fin:2,finMonth:2,costRate:0.05});
+ ok(Math.abs(withCost.fx.interventionCost-0.1)<1e-9,
+  "V71.9 intervention cost = financing x entered rate when entered");
+ ok(Math.abs(f719.costOfInactionGap-2.594)<1e-9
+  &&Math.abs(f719.costOfInactionPeak-6.939)<1e-9
+  &&Math.abs(f719.foregonePeakReduction-2)<1e-9,
+  "V71.9 cost of inaction gap/peak/foregone reduction");
+ ok(Math.abs(f719.delay1Effect)<1e-9&&Math.abs(f719.delay3Effect-2)<1e-9
+  &&Math.abs(f719.delay6Effect-2)<1e-9&&Math.abs(f719.delay6FinalGap-2.594)<1e-9,
+  "V71.9 delay effects +1=0 +3=2 +6=2 final gap after horizon");
+ const ref719=EC.fxRef(2,5);
+ ok(Math.abs(ref719.gap-2.744)<1e-9&&Math.abs(ref719.residual-0.744)<1e-9
+  &&Math.abs(ref719.peakBefore-7.014)<1e-9&&ref719.peakFrozenCalendar===7.177
+  &&Math.abs(EC.oilRef().delta-44.25)<1e-9&&Math.abs(EC.gasRef().delta-5.67)<1e-9,
+  "V71.9 anchors unchanged 2.744/0.744/7.014 vs 7.177 oil 44.25 gas 5.67");
+ for(const lang of ["ar","en"]){
+  const m=EC.memoFor(r719,lang,D,[]);
+  ok(EC.verifyScenarioMemo(m.text,r719,lang,D).ok,"V71.9 memo verifies "+lang);
+  ok(!EC.verifyScenarioMemo(m.text.replace("4.939","9.999"),r719,lang,D).ok
+   &&!EC.verifyScenarioMemo(m.text.replace("6.939","9.999"),r719,lang,D).ok
+   &&!EC.verifyScenarioMemo(m.text.replace("0.594","9.999"),r719,lang,D).ok,
+   "V71.9 tamper 9.999 refused peak-after/before/final "+lang);
+  const note=lang==="en"?EC.PEAK_NOTE_EN:EC.PEAK_NOTE_AR;
+  ok(m.text.split(note).length===2,"V71.9 peak disclosure once in memo "+lang);
+  ok(!EC.verifyScenarioMemo(m.text+"\n"+note,r719,lang,D).ok,
+   "V71.9 duplicate peak disclosure refused "+lang);
+  for(const fmt of ["html","md","csv","json","svg","txt"]){
+   const c=EC.buildReport(fmt,f719,{snapshot:D.snapshot_id,as_of:D.as_of,lang,memo:m.text,items:[]});
+   ok(c.includes("4.939")&&c.includes("6.939"),
+    "V71.9 report "+fmt+" peak before/after parity "+lang);
+   if(fmt!=="md"&&fmt!=="svg")
+    ok(c.split(note).length===2,"V71.9 report "+fmt+" disclosure once "+lang);
+  }
+ }
+ const csv719=EC.buildReport("csv",f719,{snapshot:"S",as_of:"2026-12-22",lang:"en",memo:"x",items:[]});
+ ok(csv719.includes("metric,value,unit")
+  &&csv719.includes("financing_month,2,month")
+  &&csv719.includes("peak_month_before,3,month")
+  &&csv719.includes("peak_after,4.939,USD_bn")
+  &&!csv719.includes("value_bn_usd"),
+  "V71.9 CSV month is time unit, not USD billions column");
+ const json719=JSON.parse(EC.buildReport("json",f719,{snapshot:"S",as_of:"2026-12-22",lang:"en",memo:"x",items:[]}));
+ ok(json719.peak_before===6.939&&json719.peak_after===4.939
+  &&json719.peak_improvement===2&&json719.final_gap===0.594
+  &&json719.intervention_cost===null&&json719.delay_effects.length===3,
+  "V71.9 JSON financing fields parity");
+ const mEn=EC.memoFor(r719,"en",D,[]);
+ for(const fmt of ["docx","pptx"]){
+  const txt=new TextDecoder().decode(EC.ooxml(fmt,mEn.text.split("\n"),"Economic Compass"));
+  ok(txt.includes("peak after decision: 4.939")&&txt.includes("cost of inaction"),
+   "V71.9 "+fmt+" memo financing parity");}
+ const xl719=new TextDecoder().decode(EC.ooxml("xlsx",
+  EC.memoXlsxLines(f719,{snapshot:"S",as_of:"2026-12-22",lang:"en",items:[]}),"T"));
+ ok(xl719.includes("peak_after")&&xl719.includes("financing_month")&&xl719.includes("month"),
+  "V71.9 XLSX financing fields with month unit");
+ ok(EC.memoPngLines(f719,{snapshot:"S",as_of:"2026-12-22"})
+   .join(" ").includes("Peak after decision 4.939"),
+  "V71.9 PNG lines peak after parity");
+ const bi719=EC.bilingualReport({snapshot:"S",as_of:"2026-12-22",fx:f719,items:[]});
+ ok(bi719.ok&&bi719.md.includes("4.939"),"V71.9 bilingual financing parity");
+ const src719=fs.readFileSync("assets/app.js","utf8");
+ ok(src719.includes('class="memo-print">${esc(memoText().text)}'),
+  "V71.9 print/PDF memo present in reports view");
+ console.log(`V71.9 TOTAL ${n} tests passed`);
+}
+/* V72 forecast horizon methodology + personal unified path */
+{
+ const dubai72=Object.values(D.series).find(s=>s.series_id.includes("dubai_usd_bbl"));
+ const eff72=EC.mlBacktestAvail(dubai72.history,40);
+ const drift72=eff72.find(r=>r.model==="Drift");
+ ok(eff72.horizonSteps===2&&Math.abs(drift72.mae-7.0807)<0.00005,
+  "V72 Dubai effective horizon 2, Drift horizon-aware MAE 7.0807 (was 1-step 7.0171)");
+ const hz72=EC.mlBacktestHorizons(dubai72.history,{minTrain:40,horizons:[1,3,6,12]});
+ ok(hz72.horizons.map(h=>h.n).join(",")==="200,198,195,189",
+  "V72 Dubai per-horizon n 1/3/6/12 = 200/198/195/189");
+ ok(hz72.horizons.every(h=>h.models.every(m=>m.n===h.n)),
+  "V72 same test dates/cases for all models at each horizon");
+ ok(hz72.horizons[0].best==="ARMA11_approx_OLS"
+  &&hz72.horizons[1].best==="M0_last_value"
+  &&hz72.horizons[2].best==="ETS_ANN"
+  &&hz72.horizons[3].best===null&&hz72.horizons[3].tie,
+  "V73 rankings recomputed per horizon (ARMA-approx H1, M0 H3, ETS H6, M0/SeasonalNaive tie H12)");
+ ok(hz72.horizons.every(h=>h.models.find(m=>m.model==="Ridge_lag3").status==="trained"),
+  "V72 Ridge trained status when training sufficient");
+ const h2=EC.mlBacktestHorizons(dubai72.history,{minTrain:40,horizons:[2]}).horizons[0];
+ ok(Math.abs(h2.models.find(m=>m.model==="Drift").mae-drift72.mae)<1e-9,
+  "V72 H2 equals effective-gap backtest");
+ /* personal 12-month: unified path, 6 tests at H1, Ridge fallback labelled */
+ const pers72={series_id:"pers12",personal:true,
+  history:Array.from({length:12},(_,i)=>["2025-"+String(i+1).padStart(2,"0")+"-01",100+i*3,null])};
+ const pr72=EC.seriesBacktest(pers72);
+ ok(pr72.horizons[0].n===6&&pr72.minTrain===6
+  &&pr72.availability.includes("assumed_period_start"),
+  "V72 personal unified: 12-month series 6 tests at H1, assumed availability labelled");
+ const ridge72=pr72.horizons[0].models.find(m=>m.model==="Ridge_lag3");
+ const m072=pr72.horizons[0].models.find(m=>m.model==="M0_last_value");
+ ok(ridge72.status==="fallback_last_value_insufficient_training"
+  &&ridge72.trained===0&&ridge72.fallback===6
+  &&Math.abs(ridge72.mae-m072.mae)<1e-9,
+  "V72 Ridge fallback to last value explicitly labelled, never silent Ridge");
+ ok(pr72.horizons[2].status==="insufficient_data"
+  &&pr72.horizons[3].status==="insufficient_data"
+  &&pr72.horizons[2].models.every(m=>m.mae===null),
+  "V72 personal H6/H12 insufficient data abstains, no misleading MAE");
+ const src72=fs.readFileSync("assets/app.js","utf8");
+ ok(src72.includes('$("#mlSeries").onchange=$("#mlRun").onclick')
+  &&src72.includes("EC.seriesBacktest(s)")
+  &&!src72.includes("if(s&&s.personal){const res2=EC.mlBacktest"),
+  "V72 select-list and Run button share one unified path");
+ ok(EC.mlBacktest([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],6,3)
+   .find(r=>r.model==="Drift").mae<1e-9,
+  "V72 Drift closed-form horizon exact on linear series");
+ console.log(`V72 TOTAL ${n} tests passed`);
+}
+
+/* V73 full ML model competition */
+{
+ const dub73=Object.values(D.series).find(s=>s.series_id.includes("dubai_usd_bbl"));
+ const hz73=EC.mlBacktestHorizons(dub73.history,{minTrain:40,horizons:[1,3,6,12]});
+ const ids73=["M0_last_value","Drift","MA3","Holt_damped","ETS_ANN","Theta",
+  "SeasonalNaive","Ridge_lag3","AR2_OLS","ARMA11_approx_OLS","GBT_stumps"];
+ ok(hz73.horizons.every(h=>h.models.length===11
+   &&ids73.every(id=>h.models.some(m=>m.model===id))
+   &&h.models.every(m=>m.n===h.n&&isFinite(m.mae)&&isFinite(m.rmse))),
+  "V73 11 run models, identical cases per horizon 1/3/6/12, MAE+RMSE finite");
+ const mae73=(h,id)=>hz73.horizons[h].models.find(m=>m.model===id).mae;
+ ok(Math.abs(mae73(0,"ARMA11_approx_OLS")-4.4801)<0.00005
+  &&Math.abs(mae73(0,"GBT_stumps")-4.6565)<0.00005
+  &&Math.abs(mae73(0,"ETS_ANN")-4.6304)<0.00005
+  &&Math.abs(mae73(0,"Theta")-4.6465)<0.00005
+  &&Math.abs(mae73(0,"AR2_OLS")-4.5371)<0.00005
+  &&Math.abs(mae73(0,"SeasonalNaive")-17.3225)<0.00005,
+  "V73 Dubai H1 MAEs pinned (ARMA-approx 4.4801 best descriptively, seasonal naive worst)");
+ ok(Math.abs(mae73(3,"M0_last_value")-mae73(3,"SeasonalNaive"))<1e-12
+  &&hz73.horizons[3].tie&&hz73.horizons[3].best===null,
+  "V73 H12 seasonal naive equals M0 by construction (period=horizon), tie declared no winner");
+ ok(hz73.horizons[0].models.find(m=>m.model==="M0_last_value").dirAcc===null,
+  "V73 M0 direction accuracy abstains (no direction), never 0%");
+ const cards73=EC.modelCards73();
+ ok(cards73.filter(c=>c.status.startsWith("run")).length===11
+  &&cards73.find(c=>c.id==="SARIMA").status==="not_run_unavailable"
+  &&cards73.find(c=>c.id==="XGBoost").status==="not_run_unavailable"
+  &&cards73.find(c=>c.id==="LSTM_GRU").status==="not_run_unavailable"
+  &&cards73.find(c=>c.id==="ARMA11_approx_OLS").status.includes("approximation")
+  &&cards73.find(c=>c.id==="GBT_stumps").impl.includes("not_xgboost"),
+  "V73 model cards: 11 run, SARIMA/XGBoost/LSTM not run unavailable, approximations labelled");
+ ok(EC.experimentRegistry73().length===4
+  &&EC.experimentRegistry73()[2].status==="blocked_metadata_gap_declared",
+  "V73 experiment registry incl. Brent metadata gap declared");
+ /* fallback labelling for every new model on short history */
+ const short73=EC.forecastModels();
+ const hShort=[100,101,102,103,104,105,106,107,108,109];
+ ok(short73.GBT_stumps(hShort,1).status.startsWith("fallback")
+  &&short73.GBT_stumps(hShort,1).reason.includes("36")
+  &&short73.ARMA11_approx_OLS(hShort,1).reason.includes("25")
+  &&short73.AR2_OLS(hShort,1).reason.includes("15")
+  &&short73.SeasonalNaive(hShort,1,{seasonalPeriod:12}).reason.includes("12")
+  &&short73.SeasonalNaive(hShort,1,{}).reason.includes("unavailable"),
+  "V73 new-model fallbacks labelled with exact minima, never silent");
+ /* seasonal naive exact on pure seasonal series; ETS/Theta exact on constant */
+ const seas73=Array.from({length:36},(_,i)=>100+(i%12)*2);
+ ok(Math.abs(short73.SeasonalNaive(seas73,3,{seasonalPeriod:12}).pred-(100+((35+3)%12)*2))<1e-9
+  &&Math.abs(short73.ETS_ANN(Array(20).fill(50),6).pred-50)<1e-9
+  &&Math.abs(short73.Theta(Array(20).fill(50),6).pred-50)<1e-9
+  &&Math.abs(short73.GBT_stumps(Array(60).fill(50),6).pred-50)<1e-9,
+  "V73 seasonal/ETS/Theta/GBT exact on constructed series");
+ /* availability awareness preserved: future vintage never trains */
+ ok(hz73.horizons.every(h=>h.oos.length===h.n
+   &&h.oos.every(r=>Object.keys(r.preds).length===11)),
+  "V73 OOS predictions retained per case for hybrid lab, all 11 models");
+ console.log(`V73 TOTAL ${n} tests passed`);
+}
+/* V74 hybrid lab */
+{
+ const dub74=Object.values(D.series).find(s=>s.series_id.includes("dubai_usd_bbl"));
+ const hy74=EC.hybridLab74(EC.seriesBacktest(dub74));
+ const m74=(h,id)=>hy74.horizons[h].methods.find(m=>m.method===id);
+ ok(hy74.horizons.length===4&&hy74.horizons.every(h=>h.methods.length===5),
+  "V74 five hybrid methods at every horizon 1/3/6/12");
+ ok(Math.abs(m74(0,"DynamicInverseMAE2").mae-4.5256)<0.00005
+  &&m74(0,"DynamicInverseMAE2").beatsM0
+  &&!m74(1,"DynamicInverseMAE2").beatsM0
+  &&!m74(2,"InverseMAE").beatsM0&&!m74(3,"EqualWeight").beatsM0,
+  "V74 Dubai hybrid beats M0 at H1 only descriptively, loses H3/H6/H12");
+ ok(hy74.adoption==="frozen_criteria_not_met_on_this_series"
+  &&hy74.approvedForecasts===0
+  &&Object.values(hy74.verdicts).every(v=>!v.beatsM0AllHorizons),
+  "V74 adoption frozen on Dubai by preregistered criteria, zero approved forecasts");
+ ok(m74(0,"DynamicInverseMAE2").dmP>0.05
+  &&m74(0,"DynamicInverseMAE2").placeboP>0.05,
+  "V74 H1 hybrid win not significant (DM and placebo p>0.05)");
+ const cal74=hy74.horizons[0].calibration.M0_last_value;
+ ok(Math.abs(cal74.level80.actual-79.27)<0.05
+  &&Math.abs(cal74.level90.actual-89.02)<0.05
+  &&hy74.horizons.every(h=>Math.abs(h.calibration.M0_last_value.level80.actual-80)<5
+   &&Math.abs(h.calibration.M0_last_value.level90.actual-90)<5),
+  "V74 expanding conformal M0 coverage within 5pp of nominal all horizons (vs recorded 56.91/75.88)");
+ ok(hy74.horizons.every(h=>h.stability.DynamicInverseMAE2
+   &&h.stability.DynamicInverseMAE2.maxWeight<0.25
+   &&h.regimes.DynamicInverseMAE2.highVolTopQuintile.n>0
+   &&h.regimes.DynamicInverseMAE2.namedCrisis.n>0),
+  "V74 weight stability bounded, regime/crisis splits populated");
+ /* no-leakage: perturbing future actuals must not change earlier weights/preds */
+ const bt74=EC.seriesBacktest(dub74);
+ const hyA=EC.hybridLab74(bt74);
+ const btPert=JSON.parse(JSON.stringify(bt74));
+ btPert.horizons[0].oos.forEach((r,i)=>{if(i>=150)r.actual+=1000});
+ const hyB=EC.hybridLab74(btPert);
+ ok(Math.abs(hyA.horizons[0].methods.find(m=>m.method==="InverseMAE").mae
+   -hyB.horizons[0].methods.find(m=>m.method==="InverseMAE").mae)>1,
+  "V74 perturbation sanity: future actuals do affect full-sample MAE");
+ ok(EC._eligiblePast(bt74.horizons[2].oos,100)
+   .every(j=>bt74.horizons[2].oos[j].target<=bt74.horizons[2].oos[100].origin),
+  "V74 eligible past strictly target<=origin (no leakage) at H6");
+ ok(EC.adoptionCriteria74().criteria.length===5
+  &&hy74.registry.length===8,
+  "V74 preregistered criteria (5) and experiment registry (8) present");
+ console.log(`V74 TOTAL ${n} tests passed`);
+}
+
+// V75–V80 review-gap closure
+{
+ const cur=[{series_id:"x",period_start:"2025-01-01",value:1,unit:"u",source:"s",licence:"CC BY 4.0",available_date:"2025-02-01"}];
+ const cand=[{...cur[0],value:2},{series_id:"y",period_start:"2025-01-01",value:null,unit:"u",source:"s",licence:"CC BY 4.0"}];
+ const q=EC.updateCycle75(cur,cand,{humanApproved:true});
+ assert(q.status==="quarantined_not_published"&&q.quarantine.length===1&&q.diff.revisions[0].delta===1,"V75 quarantine+revision");n++;console.log("✓ V75 quarantine/diff/revision");
+ const staged=EC.updateCycle75(cur,[{...cur[0],value:2}],{});
+ assert(staged.status==="staged_awaiting_human_approval"&&!staged.publishable,"V75 approval gate");n++;console.log("✓ V75 human approval gate");
+ const pub=EC.updateCycle75(cur,[{...cur[0],value:2}],{humanApproved:true});
+ assert(pub.publishable&&EC.rollbackUpdate75(pub.publishedRows,pub.rollbackRows).rows[0].value===1,"V75 publish+rollback");n++;console.log("✓ V75 publish/rollback");
+ const dl=EC.dataLedger76(D);
+ assert(dl.scannedRows===12403&&dl.usableRows===12139&&dl.unexplainedDifference===264&&dl.egyptianMonetarySeries===0,"V76 ledger");n++;console.log("✓ V76 264/licence ledger");
+ const al=EC.additionsLedger77(D),sl=EC.sectionsLedger77(D);
+ assert(al.counts.computed===12&&al.counts.abstention===7&&al.counts.explanation===39&&sl.counts.partial===9&&sl.complete===0,"V77 honest counts");n++;console.log("✓ V77 sections/additions honest");
+ assert(EC.DOORS78.length===7&&EC.plainTerm78("MAE").plain_ar.includes("متوسط"),"V78 doors/terms");n++;console.log("✓ V78 seven doors/plain terms");
+ const rep=EC.executiveReport79(EC.fxRef(2,2,-0.15),{snapshot:D.snapshot_id,as_of:D.as_of});
+ assert(rep.sheets.length===7&&rep.slides.length===6&&EC.executiveCsv79(EC.fxRef(2,2,-0.15)).includes("peak_after_decision,4.939,USD_bn"),"V79 executive pack");n++;console.log("✓ V79 executive report pack");
+ const dr=EC.decisionRoom80({oilShock:20,gasShock:40,fxShock:10,financing:2,finMonth:2});
+ assert(Math.abs(dr.result.gap-2.594)<1e-9&&Math.abs(dr.result.residual-0.594)<1e-9&&dr.result.peakBefore===6.939&&dr.result.peakAfter===4.939,"V80 decision room review case");n++;console.log("✓ V80 decision room 2.594/0.594/6.939→4.939");
+ assert(EC.decisionRoom80({oilShock:20}).abstained,"V80 abstains missing assumptions");n++;console.log("✓ V80 abstention");
+ const acc=EC.acceptance80(D,{updateCycle:true,reportsParity:true,mobileCharts:true});
+ assert(acc.verdict==="VERIFIED WITH LIMITATIONS"&&acc.open.includes("real_users_tested"),"V80 acceptance limits");n++;console.log("✓ V80 acceptance limitations");
+ console.log(`V80 TOTAL ${n} tests passed`);
+}
