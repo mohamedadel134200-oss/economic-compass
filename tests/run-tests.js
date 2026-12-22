@@ -1230,7 +1230,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  A(appSrc64.includes("V64_NAV")&&appSrc64.includes("مختبرات V60–V64")
   &&EC.V60_V64.length===5
   &&!sw64.includes('addEventListener("push"')
-  &&sw64.includes("economic-compass-v71.2"),
+  &&sw64.includes("economic-compass-v71.3"),
   "V60-V64 UI wired: nav group, 5 engines, SW without push");
  console.log(`V60-V64 TOTAL ${n} tests passed`);
 }
@@ -1385,7 +1385,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  const appSrc70=require("fs").readFileSync("assets/app.js","utf8");
  const sw70=require("fs").readFileSync("sw.js","utf8");
  A(appSrc70.includes("V70_NAV")&&appSrc70.includes("مختبرات V65–V70")
-  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v71.2")
+  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v71.3")
   &&EC.openApiStatic({snapshot:D.snapshot_id,as_of:D.as_of})
     .openapi.info.version==="V71.1",
   "V65-V70 UI wired: nav group, 6 engines, SW cache, OpenAPI current");
@@ -1484,11 +1484,28 @@ console.log(`V2 TOTAL ${n} tests passed`);
  console.log(`V71.1 TOTAL ${n} tests passed`);}
 // V71.2 visible animated charts + tidy buttons
 {const src=fs.readFileSync("assets/app.js","utf8"),css=fs.readFileSync("assets/style.css","utf8");
- ok(css.includes("@keyframes ec-draw")&&css.includes("stroke-dasharray:none;opacity:.65"),
-  "V71.2 gridlines solid visible, line draw animation");
- ok(src.includes("class=chart-line pathLength=1")&&src.includes("class=chart-bar")&&src.includes("class=chart-col"),
-  "V71.2 chart lines/bars/columns animated classes");
+ ok(css.includes("@keyframes ec-reveal")&&css.includes("stroke-dasharray:none;opacity:.65"),
+  "V71.3 gridlines solid visible, clip-path line reveal animation");
+ ok(!src.includes("pathLength")&&!css.includes("stroke-dasharray:1")&&!css.includes("ec-draw"),
+  "V71.3 no pathLength/dasharray-one dotted-diagonal bug");
+ ok(css.includes("direction:ltr")&&css.includes("transform-box:fill-box"),
+  "V71.3 chart SVG direction ltr, bar/column transform-box");
+ ok(src.includes('class="chart-line"')&&src.includes("class=chart-bar")&&src.includes("class=chart-col"),
+  "V71.3 chart lines/bars/columns animated classes");
  ok(css.includes("prefers-reduced-motion")&&css.includes("@media print"),
   "V71.2 reduced-motion and print final state");
  ok(!src.includes(".slice(0,4))}</text>"),"V71.2 bar category labels not 4-char truncated");
- console.log(`V71.2 TOTAL ${n} tests passed`);}
+ ok(EC.sourcedAnswer("ما سعر الذهب؟",{series:Object.values(D.series),lang:"ar"}).abstained
+  &&EC.sourcedAnswer("توقع سعر النفط غدًا",{series:Object.values(D.series),lang:"ar"}).text.includes("صفر توقعات معتمدة")
+  &&EC.sourcedAnswer("hello world xyz",{series:Object.values(D.series),lang:"en"}).abstained,
+  "V71.3 assistant abstains on gold price/forecast/irrelevant");
+ ok(EC.PERSONAS.some(x=>x[0]==="citizen"&&x[4])&&EC.PERSONAS.some(x=>x[0]==="government"&&x[4])
+  &&EC.PERSONAS.every(x=>x[4]&&x[5]),"V71.3 personas citizen/government with benefits AR/EN");
+ {const m=EC.mergeSheetRows([{name:"cover",rows:[["title","note"],["x","y"]]},
+   {name:"data",rows:[["series_id","period_start","value","unit"],["a","2026-01-01","5","x"]]}]);
+  ok(m.csv.includes('"a"')&&m.csv.includes("2026-01-01")&&m.sheets.length===2,
+   "V71.3 XLSX cover sheet does not govern later sheet headers");}
+ ok(src.includes('step=${x[0]==="fin"?0.1:x[0]==="oilShock"?0.001:1}')
+  &&src.includes('v.startsWith("sec-")')&&src.includes("memo-print"),
+  "V71.3 reference preset step, secjump hash, print memo wired");
+ console.log(`V71.3 TOTAL ${n} tests passed`);}

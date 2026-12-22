@@ -2861,7 +2861,7 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         'PORT="${2:-' + str(port) + '}"',
         'curl -fsS "http://$HOST:$PORT/healthz"',
         'curl -fsSI "http://$HOST:$PORT/" | grep -i "x-content-type-options"',
-        "curl -fsS \"http://$HOST:$PORT/data/data.json\" | grep -q '\"approved_forecasts\": 0'",
+        "curl -fsS \"http://$HOST:$PORT/data/data.json\" | grep -q '\"approved_forecasts\":0'",
         'echo "verify ok: static site up, zero approved forecasts"', ""])
     files["deploy/README-AR.md"] = "\n".join([
         "# نشر داخلي (On-Premise) — بوصلة الاقتصاد", "",

@@ -385,13 +385,13 @@ svg.chart{
   background:var(--card);border:1px solid var(--border);border-radius:12px;
 }
 svg.chart text{font-family:var(--font-sans);fill:var(--text)}
-svg.chart .tick{font-size:13px;font-weight:600}
-svg.chart .cat-label{font-size:12.5px;font-weight:700}
-svg.chart .group-label{font-size:13px;font-weight:800}
-svg.chart .panel-title{font-size:13.5px;font-weight:800}
-svg.chart .axis-title{font-size:13.5px;font-weight:800;fill:var(--accent)}
+svg.chart .tick{font-size:17px;font-weight:600}
+svg.chart .cat-label{font-size:16px;font-weight:700}
+svg.chart .group-label{font-size:17px;font-weight:800}
+svg.chart .panel-title{font-size:17px;font-weight:800}
+svg.chart .axis-title{font-size:17px;font-weight:800;fill:var(--accent)}
 svg.chart .val-label{
-  font-size:13.5px;font-weight:800;paint-order:stroke;
+  font-size:17px;font-weight:800;paint-order:stroke;
   stroke:var(--card);stroke-width:4.5px;stroke-linejoin:round;
 }
 svg.chart .val-label.big{font-size:16px}
@@ -818,7 +818,7 @@ body.dark .v19-choice b{color:var(--text)}
 .v19-choice:hover{border-color:var(--gold);background:#fff;color:var(--text)}
 body.dark .v19-choice:hover{background:var(--card);color:var(--text)}
 .v19-modes{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:1rem}
-.v19-modes button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55)}
+.v19-modes button{background:var(--card);color:var(--text);border:1px solid var(--border-strong)}
 .v19-modes button.gold{background:var(--gold);color:var(--navy)}
 .v19-gap{border-style:dashed}
 .v19-fiveq ol{margin:0;padding-inline-start:1.3rem}
@@ -914,32 +914,39 @@ body.mode-simple .labstrip,body.mode-simple [data-labstrip]{display:none!importa
 .more-choices summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
 @media(max-width:640px){.hero-logo{width:64px;height:64px}.v19-choices{gap:.6rem;margin:.7rem 0}.v19-choice{padding:.8rem}.v19-hero h2{font-size:1.45rem}}
 
-/* V71.2 — visible animated charts, no dotted invisibility, tidy buttons */
-svg.chart{min-width:0;width:100%;max-width:100%}
+/* V71.3 — chart animation diagonal/dotted fix.
+   Phone screenshots: the dasharray-one + pathLength trick is not honoured
+   by some mobile WebViews, collapsing every series to a faint dotted
+   diagonal. Removed entirely. Lines reveal with clip-path (unsupported =
+   fully visible, never dotted), base state is final visible state, and
+   the SVG is direction:ltr so RTL cannot flip text anchors/origins. */
+svg.chart{min-width:0;width:100%;max-width:100%;direction:ltr}
 .chartfig{overflow-x:visible}
 svg.chart .gridline{stroke:var(--border-strong);stroke-width:1.2;stroke-dasharray:none;opacity:.65}
 svg.chart .axisline{stroke:var(--muted);stroke-width:2;opacity:1}
 svg.chart .zeroline{stroke:var(--muted);stroke-width:2;stroke-dasharray:none;opacity:.9}
 svg.chart .connector{stroke:var(--muted);stroke-width:2;stroke-dasharray:none;opacity:.9}
-svg.chart .chart-line{stroke-dasharray:1;stroke-dashoffset:0;animation:ec-draw 1.1s ease-out both}
-svg.chart .chart-area{animation:ec-fade 1.1s ease-out both}
-svg.chart .chart-bar{transform-origin:left center;animation:ec-grow-x .8s ease-out both}
-svg.chart .chart-col{transform-origin:center bottom;animation:ec-grow-y .8s ease-out both}
-svg.chart .chart-dot{animation:ec-pop .5s ease-out .7s both}
-.v2-spark{width:100%;height:42px;display:block}
-.v2-spark path{stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0;animation:ec-draw 1s ease-out both}
-.barfill{animation:ec-grow-x .8s ease-out both;transform-origin:left center}
-[dir=rtl] .barfill,[dir=rtl] svg.chart .chart-bar{transform-origin:right center}
-@keyframes ec-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+svg.chart .chart-line{stroke-dasharray:none;stroke-dashoffset:0;opacity:1;animation:ec-reveal 1.1s ease-out backwards}
+svg.chart .chart-area{animation:ec-fade 1.1s ease-out backwards}
+svg.chart .chart-stacked{animation:ec-fade-full 1.1s ease-out backwards}
+svg.chart .chart-bar{transform-box:fill-box;transform-origin:left center;animation:ec-grow-x .8s ease-out backwards}
+svg.chart .chart-col{transform-box:fill-box;transform-origin:center bottom;animation:ec-grow-y .8s ease-out backwards}
+svg.chart .chart-dot{transform-box:fill-box;transform-origin:center;animation:ec-pop .5s ease-out .7s backwards}
+.v2-spark{width:100%;height:42px;display:block;direction:ltr}
+.v2-spark path{stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-dashoffset:0;opacity:1;animation:ec-reveal 1s ease-out backwards}
+.barfill{animation:ec-grow-x .8s ease-out backwards;transform-origin:left center}
+[dir=rtl] .barfill{transform-origin:right center}
+@keyframes ec-reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 @keyframes ec-fade{from{opacity:0}to{opacity:.16}}
+@keyframes ec-fade-full{from{opacity:0}to{opacity:1}}
 @keyframes ec-grow-x{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes ec-grow-y{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 @keyframes ec-pop{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){
- svg.chart .chart-line,svg.chart .chart-area,svg.chart .chart-bar,svg.chart .chart-col,svg.chart .chart-dot,.v2-spark path,.barfill{animation:none!important}
+ svg.chart .chart-line,svg.chart .chart-area,svg.chart .chart-bar,svg.chart .chart-col,svg.chart .chart-dot,svg.chart .chart-stacked,.v2-spark path,.barfill{animation:none!important}
 }
 @media print{
- svg.chart .chart-line,svg.chart .chart-area,svg.chart .chart-bar,svg.chart .chart-col,svg.chart .chart-dot,.v2-spark path,.barfill{animation:none!important;stroke-dashoffset:0!important;transform:none!important;opacity:1!important}
+ svg.chart .chart-line,svg.chart .chart-area,svg.chart .chart-bar,svg.chart .chart-col,svg.chart .chart-dot,svg.chart .chart-stacked,.v2-spark path,.barfill{animation:none!important;clip-path:none!important;transform:none!important;opacity:1!important}
  svg.chart .chart-area{opacity:.16!important}
 }
 /* tidy buttons: consistent spacing, wrap, no overlap */
@@ -956,3 +963,14 @@ p>button,p>.btn{margin-inline-end:.35rem}
  svg.chart .tick{font-size:14px}
  svg.chart .cat-label,svg.chart .panel-title{font-size:14px}
 }
+
+/* V71.3 persona + simple-mode coherence */
+body.mode-simple .v29-strip,body.mode-simple .v39-strip,body.mode-simple .v49-strip,
+body.mode-simple .v59-strip,body.mode-simple .v64-strip,body.mode-simple .v70-strip{display:none!important}
+.persona-benefit{background:var(--surface2);border-inline-start:4px solid var(--gold);
+ border-radius:10px;padding:.7rem .9rem;line-height:1.8}
+.card{padding-inline-end:3.2rem}
+
+.memo-print{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface2);
+ border:1px solid var(--border);border-radius:12px;padding:1rem;line-height:1.9;font-family:inherit}
+@media(max-width:900px){nav.side.sidehidden.open{display:block}}
