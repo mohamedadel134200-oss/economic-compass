@@ -325,6 +325,3087 @@ def ml_backtest_avail(points, min_train=40):
         r["excluded_steps"] = excluded
     return out
 
+
+# ---------- V20–V29: محركات بحثية (مرآة JS) ----------
+# امتناع معلن عند نقص الدليل، صفر توقعات معتمدة، افتراضي موسوم.
+def _median(a):
+    s = sorted(a)
+    if not s: return None
+    return s[len(s)//2] if len(s) % 2 else (s[len(s)//2-1] + s[len(s)//2]) / 2
+
+def _quantile(a, q):
+    s = sorted(a)
+    if not s: return None
+    return s[min(len(s)-1, max(0, int(q*len(s))))]
+
+def _clean_points(points, require_avail=False, as_of=None):
+    by = {}
+    for p in points or []:
+        if not isinstance(p, (list, tuple)) or len(p) < 2 \
+                or not _valid_date(p[0]) or not _finite_any(p[1]):
+            continue
+        avail = p[2] if len(p) > 2 and _valid_date(p[2]) else None
+        if require_avail and not avail: continue
+        if as_of and avail and avail > as_of: continue
+        if p[0] not in by or (avail or "") >= (by[p[0]][2] or ""):
+            by[p[0]] = [p[0], p[1], avail]
+    return [by[d] for d in sorted(by)]
+
+def nowcast(points, as_of=None):
+    """V20: آخر متاح + وسيط آخر 12 تغيرًا؛ يمتنع تحت 13 نقطة مؤرخة
+    بالإتاحة، ولا يستخدم نسخة متاحة بعد as_of. بحثي، غير معتمد."""
+    import datetime
+    pts = _clean_points(points, require_avail=True,
+                        as_of=as_of if _valid_date(as_of) else None)
+    if len(pts) < 13:
+        return dict(ok=False, abstained=True, approved=False, n=len(pts),
+                    reason="insufficient_availability_dated_points_min_13")
+    vals = [p[1] for p in pts]
+    changes = [b-a for a, b in zip(vals, vals[1:])]
+    drift = _median(changes[-12:])
+    estimate = vals[-1] + drift
+    errs = [abs(vals[i-1] + _median(changes[max(0, i-13):i-1][-12:]) - vals[i])
+            for i in range(13, len(vals))]
+    half = _quantile(errs, 0.8) if errs else None
+    gaps = [(datetime.date.fromisoformat(b[0])
+             - datetime.date.fromisoformat(a[0])).days
+            for a, b in zip(pts, pts[1:])]
+    step = _median([g for g in gaps if g > 0])
+    last = pts[-1]
+    nxt = None
+    if step:
+        d = datetime.date.fromisoformat(last[0])
+        months = 12 if step >= 350 else 3 if 80 <= step <= 100 \
+            else 1 if 25 <= step <= 35 else 0
+        if months and last[0][8:] == "01":
+            y, m = d.year + (d.month-1+months)//12, (d.month-1+months) % 12 + 1
+            nxt = f"{y:04d}-{m:02d}-01"
+        else:
+            nxt = (d + datetime.timedelta(days=int(step))).isoformat()
+    return dict(ok=True, abstained=False, approved=False, n=len(pts),
+                last_period=last[0], last_value=last[1], last_available=last[2],
+                next_period=nxt, estimate=estimate, drift=drift,
+                lo=None if half is None else estimate-half,
+                hi=None if half is None else estimate+half,
+                backtest_n=len(errs),
+                backtest_mae=sum(errs)/len(errs) if errs else None,
+                degenerate=len(set(vals)) < 3)
+
+def early_warning(signals):
+    """V21: عتبات معلنة، بلا مؤشر مركب بأوزان مختلقة."""
+    out = []
+    for i, s in enumerate(signals or []):
+        s = s if isinstance(s, dict) else {}
+        base = dict(id=str(s.get("id") or f"signal_{i}"),
+                    value=s.get("value"), threshold=s.get("threshold"),
+                    direction="below" if s.get("direction") == "below" else "above",
+                    source=s.get("source", ""), period=s.get("period", ""))
+        if not _finite_any(base["value"]) or not _finite_any(base["threshold"]):
+            out.append({**base, "level": "grey", "abstained": True,
+                        "percentile": None}); continue
+        hist = [v for v in (s.get("history") or []) if _finite_any(v)]
+        pct = round(100*sum(1 for v in hist if v <= base["value"])/len(hist)) \
+            if len(hist) >= 12 else None
+        band = abs(base["threshold"])*0.1 or 0.1
+        breach = base["value"] > base["threshold"] if base["direction"] == "above" \
+            else base["value"] < base["threshold"]
+        near = not breach and (base["value"] > base["threshold"]-band
+                               if base["direction"] == "above"
+                               else base["value"] < base["threshold"]+band)
+        out.append({**base, "level": "red" if breach else "amber" if near else "green",
+                    "abstained": False, "percentile": pct})
+    ev = [x for x in out if not x["abstained"]]
+    counts = {k: sum(1 for x in ev if x["level"] == k)
+              for k in ("red", "amber", "green")}
+    counts["grey"] = len(out) - len(ev)
+    return dict(signals=out, counts=counts, evaluated=len(ev), approved=False,
+                level="grey" if not ev else "red" if counts["red"]
+                else "amber" if counts["amber"] else "green")
+
+def stress_grid(scenario=None, oil=(0, 20, 40, 60), gas=(0, 40, 80),
+                fx=(0, 10, 30), residual_limit=1.0):
+    """V22: شبكة صدمات بلا ازدواج؛ الصرف يحرك عبء الجنيه لا متبقي الدولار."""
+    sc = scenario or {}
+    for arr in (oil, gas, fx):
+        if not arr or len(arr) > 9 or any(not _finite_any(v) or v < -90 or v > 300
+                                          for v in arr):
+            raise ValueError("stress grid: arrays 1-9, shocks -90..300")
+    if len(oil)*len(gas)*len(fx) > 243:
+        raise ValueError("stress grid too large (max 243)")
+    rows = []
+    for o in oil:
+        for g in gas:
+            for f in fx:
+                r = whatif(oil_shock=o, gas_shock=g, fx_shock=f,
+                           fin=sc.get("fin", 2.0), fin_month=sc.get("fin_month", 5))
+                rows.append(dict(oil_shock=o, gas_shock=g, fx_shock=f,
+                                 bill_usd=r["bill_usd"], gap=r["fx"]["gap"],
+                                 residual=r["fx"]["residual"], peak=r["fx"]["peak"],
+                                 peak_month=r["fx"]["peak_month"],
+                                 egp_burden_delta=r["oil"]["delta"]+r["gas"]["delta"],
+                                 breach=r["fx"]["residual"] > residual_limit))
+    rows.sort(key=lambda r: (-r["residual"], -r["peak"]))
+    return dict(rows=rows, combos=len(rows), worst=rows[0], best=rows[-1],
+                median_residual=_median([r["residual"] for r in rows]),
+                breach_count=sum(1 for r in rows if r["breach"]),
+                hypothetical=True, approved=False)
+
+def digital_twin(scenario=None, demand_cut_pct=0.0, export_boost_bn=0.0,
+                 fin=None, fin_month=None, oil_shock=None, gas_shock=None,
+                 fx_shock=None):
+    """V23: رافعات معلنة، خفض طلب خطي، صادرات واحد لواحد، بلا رد فعل سلوكي."""
+    if not _finite_any(demand_cut_pct) or not 0 <= demand_cut_pct <= 90 \
+            or not _finite_any(export_boost_bn) or not 0 <= export_boost_bn <= 20:
+        raise ValueError("twin: demand_cut_pct 0-90, export_boost_bn 0-20")
+    sc = dict(scenario or {})
+    base = whatif(oil_shock=sc.get("oil_shock", 20.0), gas_shock=sc.get("gas_shock", 40.0),
+                  fx_shock=sc.get("fx_shock", 10.0), fin=sc.get("fin", 2.0),
+                  fin_month=sc.get("fin_month", 5))
+    tsc = dict(sc)
+    for k, v in (("fin", fin), ("fin_month", fin_month), ("oil_shock", oil_shock),
+                 ("gas_shock", gas_shock), ("fx_shock", fx_shock)):
+        if v is not None: tsc[k] = v
+    t0 = whatif(oil_shock=tsc.get("oil_shock", 20.0), gas_shock=tsc.get("gas_shock", 40.0),
+                fx_shock=tsc.get("fx_shock", 10.0), fin=tsc.get("fin", 2.0),
+                fin_month=tsc.get("fin_month", 5))
+    twin_bill = t0["bill_usd"] * (1 - demand_cut_pct/100)
+    fx = fx_ref(fin=tsc.get("fin", 2.0), fin_month=tsc.get("fin_month", 5),
+                extra=twin_bill - REF_ENERGY_BILL_USD - export_boost_bn)
+    peak_after = lambda r: max(x["after_fin"] for x in r["rows"])
+    return dict(base=dict(bill_usd=base["bill_usd"], gap=base["fx"]["gap"],
+                          residual=base["fx"]["residual"], peak=base["fx"]["peak"],
+                          peak_month=base["fx"]["peak_month"],
+                          peak_after=peak_after(base["fx"])),
+                twin=dict(bill_usd=twin_bill, gap=fx["gap"], residual=fx["residual"],
+                          peak=fx["peak"], peak_month=fx["peak_month"],
+                          peak_after=peak_after(fx), fin=fx["fin"],
+                          fin_month=fx["fin_month"]),
+                delta=dict(residual=fx["residual"]-base["fx"]["residual"],
+                           peak_after=peak_after(fx)-peak_after(base["fx"])),
+                rows=[dict(month=r["month"], base_after=r["after_fin"],
+                           twin_after=fx["rows"][i]["after_fin"])
+                      for i, r in enumerate(base["fx"]["rows"])],
+                hypothetical=True, approved=False)
+
+def policy_sim(scenario, policies):
+    """V24: ترتيب متبقٍ/ذروة/تكلفة معلومة/توقيت، تعادل معلن بلا أبجدية."""
+    if not policies or len(policies) > 12:
+        raise ValueError("policy_sim: 1-12 policies")
+    scored = []
+    for i, p in enumerate(policies):
+        if not isinstance(p, dict): raise TypeError(f"policy {i} invalid")
+        cost = p.get("cost_bn")
+        if cost is None and p.get("cost_rate") is not None:
+            cost = p.get("fin", (scenario or {}).get("fin", 2.0)) * p["cost_rate"]
+        if cost is not None and not _finite_nonneg(cost):
+            raise ValueError(f"policy {i}: cost finite >= 0 or None")
+        t = digital_twin(scenario, demand_cut_pct=p.get("demand_cut_pct", 0.0),
+                         export_boost_bn=p.get("export_boost_bn", 0.0),
+                         fin=p.get("fin"), fin_month=p.get("fin_month"))
+        scored.append(dict(name=str(p.get("name") or f"policy_{i+1}"),
+                           residual=t["twin"]["residual"],
+                           peak_after=t["twin"]["peak_after"], cost=cost,
+                           cost_known=cost is not None,
+                           fin_month=t["twin"]["fin_month"]))
+    def dominated(s):
+        return any(o is not s and o["residual"] <= s["residual"]
+                   and o["peak_after"] <= s["peak_after"]
+                   and (o["cost"] if o["cost"] is not None else 1e18)
+                       <= (s["cost"] if s["cost"] is not None else 1e18)
+                   and o["fin_month"] <= s["fin_month"]
+                   and (o["residual"] < s["residual"]
+                        or o["peak_after"] < s["peak_after"]
+                        or (o["cost"] if o["cost"] is not None else 1e18)
+                           < (s["cost"] if s["cost"] is not None else 1e18)
+                        or o["fin_month"] < s["fin_month"]) for o in scored)
+    for s in scored: s["dominated"] = dominated(s)
+    key = lambda s: (s["residual"], s["peak_after"], 0 if s["cost_known"] else 1,
+                     s["cost"] or 0, s["fin_month"])
+    ordered = sorted(scored, key=key)
+    top = [s for s in ordered
+           if all(abs(a-b) <= 1e-9 for a, b in zip(key(s), key(ordered[0])))]
+    return dict(scored=scored, choice=top[0] if len(top) == 1 else None,
+                tied=top if len(top) > 1 else [],
+                hypothetical=True, approved=False)
+
+def reverse_solve(scenario=None, residual_target=0.744, peak_target=None,
+                  fin_month=None):
+    """V25: أقل تمويل/أقصى صدمة نفط/خفض طلب لهدف، وعدم جدوى معلنة."""
+    sc = scenario or {}
+    r = whatif(oil_shock=sc.get("oil_shock", 20.0), gas_shock=sc.get("gas_shock", 40.0),
+               fx_shock=sc.get("fx_shock", 10.0), fin=sc.get("fin", 2.0),
+               fin_month=sc.get("fin_month", 5))
+    if peak_target is None: peak_target = r["fx"]["peak"]
+    if fin_month is None: fin_month = sc.get("fin_month", 5)
+    if not _finite_nonneg(residual_target) or not _finite_nonneg(peak_target) \
+            or not isinstance(fin_month, int) or isinstance(fin_month, bool) \
+            or not 1 <= fin_month <= 6:
+        raise ValueError("reverse_solve: targets finite >= 0, fin_month int 1-6")
+    need_residual = max(0.0, r["fx"]["gap"] - residual_target)
+    feasible = fin_month <= r["fx"]["peak_month"] or r["fx"]["peak"] <= peak_target
+    need_peak = max(0.0, r["fx"]["peak"] - peak_target) \
+        if fin_month <= r["fx"]["peak_month"] else None
+    bill_max = residual_target + sc.get("fin", 2.0) - 2.744 + REF_ENERGY_BILL_USD
+    oil_max = ((bill_max*1000 - 210*(1+sc.get("gas_shock", 40.0)/100))/2250 - 1)*100
+    demand = max(0.0, (1 - bill_max/r["bill_usd"])*100) if r["bill_usd"] > 0 else None
+    return dict(feasible=feasible,
+                amount=max(need_residual, need_peak or 0) if feasible else None,
+                need_residual=need_residual, need_peak=need_peak,
+                gap=r["fx"]["gap"], peak=r["fx"]["peak"],
+                peak_month=r["fx"]["peak_month"],
+                max_oil_shock_pct=oil_max if oil_max >= -100 else None,
+                demand_cut_pct_needed=(0.0 if demand is not None and demand < 1e-9
+                                       else demand if demand is not None
+                                       and demand <= 100 else None),
+                hypothetical=True, approved=False)
+
+def sourced_answer(question, series=None, scenario_result=None,
+                   snapshot="", as_of="", lang="ar"):
+    """V26: إجابة محلية بمصادر أو امتناع صريح؛ صفر توقعات معتمدة."""
+    q = str(question or "").strip().lower(); en = lang == "en"
+    if len(q) < 2:
+        return dict(abstained=True, citations=[], approved=False,
+                    text="Abstention: question too short." if en
+                    else "امتناع: سؤال قصير جدًا.")
+    if ("توقع" in q or "forecast" in q) and ("معتمد" in q or "approved" in q):
+        return dict(abstained=False, approved=False,
+                    text="Zero approved forecasts." if en
+                    else "صفر توقعات معتمدة.",
+                    citations=[dict(label="approved-forecast counter",
+                                    source="snapshot counters", period=as_of,
+                                    snapshot=snapshot)])
+    if scenario_result and any(k in q for k in
+                               ("فجوة", "متبق", "ذروة", "gap", "residual", "peak")):
+        fx = scenario_result["fx"]
+        return dict(abstained=False, approved=False,
+                    text=f"gap {fx['gap']:.3f}, residual {fx['residual']:.3f}, "
+                         f"peak {fx['peak']:.3f} $bn hypothetical",
+                    citations=[dict(label="what-if engine (hypothetical)",
+                                    source="declared equation, no double-count",
+                                    period=as_of, snapshot=snapshot)])
+    toks = [t for t in q.split() if len(t) > 2]
+    hits = []
+    for s in (series.values() if isinstance(series, dict) else series or []):
+        if not isinstance(s, dict) or not s.get("latest"): continue
+        hay = ((s.get("label_ar") or "") + " " + (s.get("label_en") or "")
+               + " " + (s.get("series_id") or "")).lower()
+        score = sum(1 for t in toks if t in hay)
+        if score: hits.append((score, s))
+    hits.sort(key=lambda x: -x[0])
+    if hits:
+        top = [s for _, s in hits[:3]]
+        return dict(abstained=False, approved=False,
+                    text=" | ".join(
+                        f"{s.get('label_en') if en else s.get('label_ar')}: "
+                        f"{s['latest']['value']:.2f} {s.get('unit','')} "
+                        f"({s['latest']['period_start']})" for s in top),
+                    citations=[dict(label=s.get("label_ar"),
+                                    source=f"{s.get('source','')} | {s.get('licence','')}",
+                                    period=s["latest"]["period_start"],
+                                    snapshot=snapshot) for s in top])
+    return dict(abstained=True, citations=[], approved=False,
+                text="Abstention: no documented answer in allowed local data."
+                if en else "امتناع: لا إجابة موثقة في البيانات المحلية المسموحة.")
+
+def auto_eda(points):
+    """V27: ملف وصفي (فجوات/تكرار/رباعيات/IQR/ميل) بلا استنتاج سببي."""
+    import datetime
+    raw = list(points or [])
+    valid = [p for p in raw if isinstance(p, (list, tuple)) and len(p) >= 2
+             and _valid_date(p[0]) and _finite_any(p[1])]
+    pts = _clean_points(raw)
+    if len(pts) < 4:
+        return dict(ok=False, abstained=True, n=len(pts), approved=False,
+                    reason="insufficient_points_min_4")
+    vals = [p[1] for p in pts]; n = len(vals)
+    q1, med, q3 = _quantile(vals, .25), _median(vals), _quantile(vals, .75)
+    iqr = q3 - q1
+    outliers = [dict(period=p[0], value=p[1]) for p in pts
+                if iqr > 0 and (p[1] < q1-1.5*iqr or p[1] > q3+1.5*iqr)]
+    gaps = [(datetime.date.fromisoformat(b[0])
+             - datetime.date.fromisoformat(a[0])).days
+            for a, b in zip(pts, pts[1:])]
+    step = _median([g for g in gaps if g > 0])
+    mx, my = (n-1)/2, sum(vals)/n
+    den = sum((i-mx)**2 for i in range(n))
+    slope = sum((i-mx)*(v-my) for i, v in enumerate(vals))/den if den else None
+    return dict(ok=True, abstained=False, n=n, raw_rows=len(raw),
+                invalid_rows=len(raw)-len(valid),
+                duplicate_periods=len(valid)-n,
+                first=pts[0][0], last=pts[-1][0], step_days=step,
+                gap_count=sum(1 for g in gaps if step and g > step*1.5),
+                mean=my, median=med, q1=q1, q3=q3, iqr=iqr,
+                min=min(vals), max=max(vals), outliers=outliers,
+                outlier_count=len(outliers), slope_per_step=slope,
+                approved=False)
+
+def anomalies(points, window=24, z=3.5):
+    """V28: وسيط/MAD نافذة سابقة فقط، بلا نظر للمستقبل."""
+    if not isinstance(window, int) or isinstance(window, bool) \
+            or not 8 <= window <= 240:
+        raise ValueError("anomalies: window integer 8-240")
+    pts = _clean_points(points)
+    if len(pts) <= window:
+        return dict(ok=False, abstained=True, n=len(pts), window=window,
+                    flags=[], approved=False)
+    flags = []
+    for i in range(window, len(pts)):
+        hist = [p[1] for p in pts[i-window:i]]
+        med = _median(hist)
+        mad = _median([abs(v-med) for v in hist])
+        if mad == 0:
+            if pts[i][1] != med:
+                flags.append(dict(period=pts[i][0], value=pts[i][1],
+                                  median=med, mad=0, robust_z=None))
+            continue
+        rz = 0.6745*(pts[i][1]-med)/mad
+        if abs(rz) >= z:
+            flags.append(dict(period=pts[i][0], value=pts[i][1], median=med,
+                              mad=mad, robust_z=rz))
+    return dict(ok=True, abstained=False, n=len(pts), window=window,
+                evaluated=len(pts)-window, flags=flags,
+                flag_count=len(flags), approved=False)
+
+def root_cause(scenario_a=None, scenario_b=None):
+    """V29: تفكيك محاسبي دقيق المجموع بين سيناريوين، لا إثبات سببي."""
+    def run(sc):
+        sc = sc or {}
+        return sc, whatif(oil_shock=sc.get("oil_shock", 20.0),
+                          gas_shock=sc.get("gas_shock", 40.0),
+                          fx_shock=sc.get("fx_shock", 10.0),
+                          fin=sc.get("fin", 2.0), fin_month=sc.get("fin_month", 5))
+    sa, a = run(scenario_a); sb, b = run(scenario_b)
+    oil_bill = lambda s: 30*75*(1+s.get("oil_shock", 20.0)/100)/1000
+    gas_bill = lambda s: 21*10*(1+s.get("gas_shock", 40.0)/100)/1000
+    raw_a = a["fx"]["gap"] - sa.get("fin", 2.0)
+    raw_b = b["fx"]["gap"] - sb.get("fin", 2.0)
+    parts = [dict(key="oil_price", value=oil_bill(sb)-oil_bill(sa)),
+             dict(key="gas_price", value=gas_bill(sb)-gas_bill(sa)),
+             dict(key="financing_amount",
+                  value=-(sb.get("fin", 2.0)-sa.get("fin", 2.0))),
+             dict(key="residual_floor",
+                  value=(b["fx"]["residual"]-raw_b)-(a["fx"]["residual"]-raw_a))]
+    total = b["fx"]["residual"] - a["fx"]["residual"]
+    explained = sum(p["value"] for p in parts)
+    denom = sum(abs(p["value"]) for p in parts)
+    for p in parts:
+        p["share_of_movement"] = abs(p["value"])/denom if denom else None
+    parts.sort(key=lambda p: -abs(p["value"]))
+    return dict(total_change=total, parts=parts, explained=explained,
+                unexplained=total-explained,
+                egp_burden_change=(b["oil"]["delta"]+b["gas"]["delta"])
+                - (a["oil"]["delta"]+a["gas"]["delta"]),
+                hypothetical=True, approved=False)
+
+
+
+# ---------- V30–V39: مختبرات بحثية (مرآة JS) ----------
+# بيانات محلية موثقة/مدخلات موسومة فقط؛ لا عناوين مختلقة، لا حدود
+# محافظات مرخصة، لا مياه/أجور مختلقة، صفر توقعات معتمدة.
+def _src_ok(s):
+    return isinstance(s, dict) and isinstance(s.get("source"), str) \
+        and bool(s["source"].strip())
+
+def _pct_change(a, b):
+    return (a/b-1)*100 if _finite_any(a) and _finite_any(b) and b != 0 else None
+
+def news_intel(items, keyword=""):
+    """V30: حجم أخبار محلي موثق؛ لا عناوين/مشاعر مختلقة."""
+    items = items if isinstance(items, list) else []
+    kw = str(keyword or "").strip().lower()
+    sourced = [s for s in items if _src_ok(s)]
+    rows = []
+    for s in sourced:
+        pts = _clean_points(s.get("history"))
+        vals = [p[1] for p in pts]
+        last = pts[-1] if pts else None
+        tail = vals[-31:-1]
+        med = _median(tail) if len(tail) >= 7 else None
+        mad = _median([abs(v-med) for v in tail]) if med is not None else None
+        z = 0.6745*(last[1]-med)/mad if last and mad else None
+        row = dict(id=s.get("series_id") or s.get("id") or "",
+                   label_ar=s.get("label_ar") or "",
+                   label_en=s.get("label_en") or "",
+                   source=s["source"], licence=s.get("licence") or "",
+                   unit=s.get("unit") or "", n=len(pts),
+                   latest=dict(period_start=last[0], value=last[1],
+                               available_date=last[2]) if last else None,
+                   median_prev30=med, robust_z=z,
+                   spike=z is not None and abs(z) >= 3.5,
+                   zero_latest=bool(last and last[1] == 0))
+        hay = (row["label_ar"]+" "+row["label_en"]+" "+row["id"]).lower()
+        if not kw or kw in hay:
+            rows.append(row)
+    ev = [r for r in rows if r["latest"]]
+    return dict(ok=bool(ev), abstained=not ev, approved=False, rows=rows,
+                evaluated=len(ev), dropped_unsourced=len(items)-len(sourced),
+                spikes=sum(1 for r in ev if r["spike"]),
+                headlines=[], sentiment=None,
+                gaps=["no_headlines_in_local_snapshot",
+                      "no_sentiment_score_in_local_snapshot",
+                      "news_volume_is_attention_proxy_not_event_proof"])
+
+def explain_ridge(points, lambda_=1.0, lags=3):
+    """V31: تفكيك خطي دقيق لمساهمات ريدج؛ ليس SHAP ولا سببية."""
+    if not _finite_any(lambda_) or lambda_ < 0:
+        lambda_ = 1.0
+    if not isinstance(lags, int) or not 1 <= lags <= 6:
+        lags = 3
+    pts = _clean_points(points)
+    vals = [p[1] for p in pts]
+    if len(vals) < lags+13:
+        return dict(ok=False, abstained=True, approved=False, n=len(vals),
+                    reason="insufficient_points_for_ridge_explanation")
+    X, y = [], []
+    for i in range(lags+1, len(vals)):
+        X.append([1.0]+[vals[i-1-k]-vals[i-2-k] for k in range(lags)])
+        y.append(vals[i]-vals[i-1])
+    m = lags+1
+    A = [[0.0]*m for _ in range(m)]; b = [0.0]*m
+    for x, yi in zip(X, y):
+        for a in range(m):
+            b[a] += x[a]*yi
+            for c in range(m):
+                A[a][c] += x[a]*x[c]
+    for a in range(1, m):
+        A[a][a] += lambda_
+    w = _solve(A, b)
+    if not w:
+        return dict(ok=False, abstained=True, approved=False, n=len(vals),
+                    reason="singular_ridge_system")
+    diffs = [vals[-1-k]-vals[-2-k] for k in range(lags)]
+    parts = [dict(feature=f"lag{k+1}_change", value=d,
+                  coefficient=w[k+1], contribution=w[k+1]*d)
+             for k, d in enumerate(diffs)]
+    predicted_change = w[0] + sum(p["contribution"] for p in parts)
+    denom = abs(w[0]) + sum(abs(p["contribution"]) for p in parts)
+    for p in parts:
+        p["share_of_movement"] = abs(p["contribution"])/denom if denom else None
+    return dict(ok=True, abstained=False, approved=False, n=len(vals),
+                lags=lags, lambda_=lambda_, last_period=pts[-1][0],
+                last_value=vals[-1], intercept=w[0], parts=parts,
+                predicted_change=predicted_change,
+                prediction=vals[-1]+predicted_change,
+                unexplained=predicted_change
+                - (w[0]+sum(p["contribution"] for p in parts)),
+                counterfactual=[dict(feature=p["feature"],
+                                     if_zero_change=vals[-1]+predicted_change
+                                     - p["contribution"]) for p in parts],
+                note="exact_linear_decomposition_not_shap_not_causal")
+
+def model_monitor(points, as_of=None):
+    """V32: خطأ خطوة واحدة ونسبة نصفي الفترة بعتبات معلنة."""
+    import datetime
+    pts = _clean_points(points)
+    vals = [p[1] for p in pts]
+    if len(vals) < 25:
+        return dict(ok=False, abstained=True, approved=False, n=len(vals),
+                    reason="insufficient_points_min_25_for_monitoring")
+    errs_m0, errs_drift, bias = [], [], []
+    for i in range(13, len(vals)):
+        changes = [vals[j]-vals[j-1] for j in range(max(1, i-12), i)]
+        pred = vals[i-1] + _median(changes)
+        errs_m0.append(abs(vals[i-1]-vals[i]))
+        errs_drift.append(abs(pred-vals[i]))
+        bias.append(pred-vals[i])
+    mae = lambda a: sum(a)/len(a) if a else None
+    half = len(errs_drift)//2
+    first, second = mae(errs_drift[:half]), mae(errs_drift[half:])
+    ratio = second/first if first else (1.0 if second == 0 else float('inf'))
+    status = ("grey" if ratio is None else "red" if ratio > 1.5
+              else "amber" if ratio > 1.2 else "green")
+    gaps = [(datetime.date.fromisoformat(b[0])
+             - datetime.date.fromisoformat(a[0])).days
+            for a, b in zip(pts, pts[1:])]
+    step = _median([g for g in gaps if g > 0])
+    return dict(ok=True, abstained=False, approved=False, n=len(vals),
+                evaluated=len(errs_drift), mae_m0=mae(errs_m0),
+                mae_drift=mae(errs_drift), mae_first_half=first,
+                mae_second_half=second,
+                error_ratio=ratio if ratio is not None and ratio != float('inf') else None,
+                error_ratio_infinite=ratio == float('inf'), status=status,
+                thresholds=dict(amber_above=1.2, red_above=1.5),
+                bias_mean=mae(bias),
+                drift_beats_m0=mae(errs_drift) < mae(errs_m0),
+                step_days=step,
+                gap_count=sum(1 for g in gaps if step and g > step*1.5),
+                last_period=pts[-1][0], last_available=pts[-1][2],
+                note="monitoring_research_rule_no_auto_switch")
+
+def auto_research(series_list, keyword="", limit=8):
+    """V33: موجز ادعاءات موثقة من اللقطة المحلية فقط."""
+    if isinstance(series_list, dict):
+        series_list = list(series_list.values())
+    lst = [s for s in (series_list or []) if _src_ok(s)]
+    kw = str(keyword or "").strip().lower()
+    if not isinstance(limit, int) or not 1 <= limit <= 20:
+        limit = 8
+    claims = []
+    for s in lst:
+        pts = _clean_points(s.get("history"))
+        if len(pts) < 13:
+            continue
+        hay = ((s.get("label_ar") or "")+" "+(s.get("label_en") or "")
+               +" "+(s.get("series_id") or "")).lower()
+        if kw and kw not in hay:
+            continue
+        vals = [p[1] for p in pts]; last, prev = pts[-1], pts[-2]
+        tail = vals[-25:-1]; med = _median(tail)
+        mad = _median([abs(v-med) for v in tail])
+        claims.append(dict(series_id=s.get("series_id") or "",
+                           label_ar=s.get("label_ar") or "",
+                           label_en=s.get("label_en") or "",
+                           value=last[1], unit=s.get("unit") or "",
+                           period_start=last[0], available_date=last[2],
+                           source=s["source"],
+                           licence=s.get("licence") or "",
+                           median_prev24=med,
+                           robust_z=0.6745*(last[1]-med)/mad if mad else None,
+                           change_vs_prev_pct=_pct_change(last[1], prev[1]),
+                           n=len(pts)))
+    claims.sort(key=lambda c: -abs(c["robust_z"] or 0))
+    claims = claims[:limit]
+    return dict(ok=bool(claims), abstained=not claims, approved=False,
+                keyword=kw or None, claims=claims,
+                claim_count=len(claims), considered=len(lst),
+                gaps=["local_snapshot_only_no_live_web_research"])
+
+def peer_compare(rows):
+    """V34: ترتيب داخل الأقران المعروضين؛ أقل من 3 يمتنع."""
+    lst = [r for r in (rows or []) if _src_ok(r)
+           and _finite_any(r.get("value")) and r.get("country")
+           and r.get("indicator")]
+    by_ind = {}
+    for r in lst:
+        by_ind.setdefault(r["indicator"], []).append(r)
+    indicators = []
+    for ind, rs in by_ind.items():
+        units = sorted({r.get("unit") or "" for r in rs})
+        periods = sorted({r.get("period") or "" for r in rs})
+        peers = [dict(country=r["country"], value=r["value"],
+                      unit=r.get("unit") or "", period=r.get("period") or "",
+                      source=r["source"], licence=r.get("licence") or "",
+                      rank=i+1,
+                      is_egypt=r["country"] in ("EGY", "Egypt", "مصر"))
+                 for i, r in enumerate(sorted(rs, key=lambda x: -x["value"]))]
+        med = _median([r["value"] for r in rs])
+        egy = next((p for p in peers if p["is_egypt"]), None)
+        indicators.append(dict(
+            indicator=ind, peers=peers, peer_count=len(peers), median=med,
+            egypt=egy, egypt_gap_to_median=egy["value"]-med if egy else None,
+            unit_mismatch=len(units) > 1, units=units,
+            period_mismatch=len(periods) > 1, periods=periods,
+            comparable=len(peers) >= 3 and len(units) == 1,
+            abstained=len(peers) < 3))
+    indicators.sort(key=lambda x: -x["peer_count"])
+    usable = [x for x in indicators if x["comparable"]]
+    return dict(ok=bool(usable), abstained=not usable, approved=False,
+                indicators=indicators, usable_count=len(usable),
+                egypt_present=any(x["egypt"] for x in indicators),
+                note="rank_within_shown_peers_only_mismatch_flagged")
+
+GOVERNORATES = [
+    ("matrouh", "مطروح", "Matrouh", 0, 0),
+    ("alexandria", "الإسكندرية", "Alexandria", 0, 2),
+    ("beheira", "البحيرة", "Beheira", 1, 2),
+    ("kafr_el_sheikh", "كفر الشيخ", "Kafr El Sheikh", 0, 3),
+    ("gharbia", "الغربية", "Gharbia", 1, 3),
+    ("dakahlia", "الدقهلية", "Dakahlia", 0, 4),
+    ("damietta", "دمياط", "Damietta", 0, 5),
+    ("port_said", "بورسعيد", "Port Said", 0, 6),
+    ("north_sinai", "شمال سيناء", "North Sinai", 0, 8),
+    ("monufia", "المنوفية", "Monufia", 2, 3),
+    ("qalyubia", "القليوبية", "Qalyubia", 2, 4),
+    ("sharqia", "الشرقية", "Sharqia", 1, 5),
+    ("ismailia", "الإسماعيلية", "Ismailia", 1, 6),
+    ("giza", "الجيزة", "Giza", 3, 3),
+    ("cairo", "القاهرة", "Cairo", 3, 4),
+    ("suez", "السويس", "Suez", 2, 6),
+    ("south_sinai", "جنوب سيناء", "South Sinai", 2, 8),
+    ("fayoum", "الفيوم", "Fayoum", 4, 3),
+    ("beni_suef", "بني سويف", "Beni Suef", 4, 4),
+    ("red_sea", "البحر الأحمر", "Red Sea", 4, 6),
+    ("new_valley", "الوادي الجديد", "New Valley", 5, 1),
+    ("minya", "المنيا", "Minya", 5, 4),
+    ("asyut", "أسيوط", "Asyut", 6, 4),
+    ("sohag", "سوهاج", "Sohag", 7, 4),
+    ("qena", "قنا", "Qena", 8, 5),
+    ("luxor", "الأقصر", "Luxor", 9, 5),
+    ("aswan", "أسوان", "Aswan", 10, 5)]
+
+def governorate_map(values=None):
+    """V35: بلاطات تخطيطية؛ بلا حدود مرخصة ولا قيم رسمية مختلقة."""
+    vals = values if isinstance(values, dict) else {}
+    known = {g[0] for g in GOVERNORATES}
+    rejected = [k for k in vals if k not in known
+                or not _finite_any(vals[k])]
+    present = [g for g in GOVERNORATES if _finite_any(vals.get(g[0]))]
+    nums = [vals[g[0]] for g in present]
+    lo, hi = (min(nums), max(nums)) if nums else (None, None)
+    tiles = []
+    for gid, ar, en, row, col in GOVERNORATES:
+        has = _finite_any(vals.get(gid))
+        bucket = None
+        if has:
+            bucket = 2 if hi == lo else min(4, int((vals[gid]-lo)/(hi-lo)*5))
+        tiles.append(dict(id=gid, label_ar=ar, label_en=en, row=row, col=col,
+                          value=vals[gid] if has else None, has_data=has,
+                          bucket=bucket,
+                          provenance="user_entered_not_official" if has
+                          else "no_data_in_snapshot"))
+    return dict(ok=True, abstained=not present, approved=False, tiles=tiles,
+                governorate_count=len(GOVERNORATES), with_data=len(present),
+                no_data=len(GOVERNORATES)-len(present), rejected=rejected,
+                min=lo, max=hi, schematic=True, licensed_boundaries=False,
+                gaps=["no_licensed_governorate_boundaries_declared",
+                      "no_official_governorate_values_in_local_snapshot"])
+
+def sector_dashboard(sectors, as_of=None):
+    """V36: تغطية واتجاه قطاعات بلا مؤشر مركب مختلق."""
+    import datetime
+    rows = []
+    for sec in sectors or []:
+        inds = []
+        for s in sec.get("indicators") or []:
+            if not _src_ok(s):
+                continue
+            pts = _clean_points(s.get("history"))
+            last = pts[-1] if pts else None
+            back = pts[-13] if len(pts) > 12 else pts[-2] if len(pts) > 1 else None
+            inds.append(dict(series_id=s.get("series_id") or "",
+                             label_ar=s.get("label_ar") or "",
+                             label_en=s.get("label_en") or "",
+                             unit=s.get("unit") or "", source=s["source"],
+                             licence=s.get("licence") or "", n=len(pts),
+                             latest=dict(period_start=last[0], value=last[1],
+                                         available_date=last[2])
+                             if last else None,
+                             change_pct=_pct_change(last[1], back[1])
+                             if last and back else None))
+        periods = sorted(i["latest"]["period_start"] for i in inds
+                         if i["latest"])
+        latest_period = periods[-1] if periods else None
+        stale_days = None
+        if _valid_date(as_of) and latest_period:
+            stale_days = (datetime.date.fromisoformat(as_of)
+                          - datetime.date.fromisoformat(latest_period)).days
+        rows.append(dict(id=sec.get("id") or "",
+                         label_ar=sec.get("label_ar") or "",
+                         label_en=sec.get("label_en") or "",
+                         indicators=inds, indicator_count=len(inds),
+                         latest_period=latest_period, stale_days=stale_days,
+                         coverage="gap" if not inds else
+                         "stale" if stale_days is not None and stale_days > 730
+                         else "covered",
+                         gaps=sec.get("gaps") or []))
+    return dict(ok=any(r["indicator_count"] for r in rows),
+                abstained=not any(r["indicator_count"] for r in rows),
+                approved=False, sectors=rows, sector_count=len(rows),
+                covered=sum(1 for r in rows if r["coverage"] == "covered"),
+                stale=sum(1 for r in rows if r["coverage"] == "stale"),
+                gap_sectors=sum(1 for r in rows if r["coverage"] == "gap"),
+                note="coverage_direction_only_no_composite_score")
+
+def trade_exposure(fuel_import_share_pct=None, reserves_months=None,
+                   current_account_pct_gdp=None, fuel_price_shock_pct=20):
+    """V37: تعرض واردات وقود بافتراضات معلنة، افتراضي."""
+    s, res, shock = fuel_import_share_pct, reserves_months, fuel_price_shock_pct
+    if not (_finite_any(s) and 0 <= s <= 100 and _finite_any(res)
+            and res >= 0 and _finite_any(shock) and -90 <= shock <= 500):
+        return dict(ok=False, abstained=True, approved=False,
+                    reason="missing_or_invalid_fuel_share_reserves_or_shock")
+    fuel_mult = 1 + shock/100
+    total_mult = (100 - s + s*fuel_mult)/100
+    return dict(ok=True, abstained=False, approved=False, hypothetical=True,
+                fuel_import_share_pct=s, reserves_months=res,
+                current_account_pct_gdp=current_account_pct_gdp,
+                fuel_price_shock_pct=shock,
+                new_fuel_share_pct=s*fuel_mult/(100-s+s*fuel_mult)*100,
+                total_import_bill_change_pct=(total_mult-1)*100,
+                stressed_reserves_months=res/total_mult,
+                assumptions=["fuel_volumes_constant",
+                             "other_imports_constant_in_usd",
+                             "reserves_stock_constant",
+                             "no_substitution_or_policy_response"],
+                gaps=["no_licensed_commodity_level_trade_matrix_in_snapshot",
+                      "no_supply_chain_input_output_table_in_snapshot"])
+
+def food_energy_water(food_series=None, gas_series=None,
+                      total_generation_series=None, water_series=None):
+    """V38: غذاء وطاقة موثقان بفترات متوائمة؛ مياه فجوة معلنة."""
+    food_out = None
+    if _src_ok(food_series):
+        pts = _clean_points(food_series.get("history"))
+        if len(pts) >= 2:
+            last = pts[-1]
+            yoy = next((p for p in pts
+                        if p[0] == str(int(last[0][:4])-1)+last[0][4:]), None)
+            food_out = dict(label_ar=food_series.get("label_ar") or "",
+                            label_en=food_series.get("label_en") or "",
+                            unit=food_series.get("unit") or "",
+                            source=food_series["source"],
+                            licence=food_series.get("licence") or "",
+                            latest=dict(period_start=last[0], value=last[1],
+                                        available_date=last[2]),
+                            yoy_pct=_pct_change(last[1], yoy[1]) if yoy else None,
+                            n=len(pts))
+    energy_out = None
+    if _src_ok(gas_series) and _src_ok(total_generation_series):
+        gp = _clean_points(gas_series.get("history"))
+        tp = {p[0]: p for p in _clean_points(
+            total_generation_series.get("history"))}
+        common = [p for p in gp if p[0] in tp]
+        if common:
+            last, tv = common[-1], tp[common[-1][0]][1]
+            energy_out = dict(period_start=last[0], gas_twh=last[1],
+                              total_twh=tv,
+                              gas_share_pct=last[1]/tv*100 if tv else None,
+                              source=gas_series["source"],
+                              licence=gas_series.get("licence") or "",
+                              aligned_periods=len(common))
+    water_out = None
+    if _src_ok(water_series):
+        pts = _clean_points(water_series.get("history"))
+        water_out = dict(label_ar=water_series.get("label_ar") or "",
+                         source=water_series["source"],
+                         latest=dict(period_start=pts[-1][0], value=pts[-1][1])
+                         if pts else None)
+    gaps = ([] if food_out else ["no_sourced_food_series_supplied"]) \
+        + ([] if energy_out else
+           ["gas_total_generation_periods_not_aligned_or_missing"]) \
+        + ([] if water_out else
+           ["no_licensed_water_series_in_local_snapshot_no_value_invented"])
+    return dict(ok=bool(food_out or energy_out),
+                abstained=not (food_out or energy_out), approved=False,
+                food=food_out, energy=energy_out, water=water_out,
+                water_gap=not water_out, gaps=gaps)
+
+def labor_wages(employment_series=None, wage_now=None, wage_prev=None,
+                inflation_pct=None):
+    """V39: تشغيل موثق؛ أجور مدخلة موسومة أو فجوة معلنة."""
+    emp_out = None
+    if _src_ok(employment_series):
+        pts = _clean_points(employment_series.get("history"))
+        if len(pts) >= 2:
+            last, prev = pts[-1], pts[-2]
+            yoy = pts[-5] if len(pts) > 4 else None
+            emp_out = dict(label_ar=employment_series.get("label_ar") or "",
+                           label_en=employment_series.get("label_en") or "",
+                           unit=employment_series.get("unit") or "",
+                           source=employment_series["source"],
+                           licence=employment_series.get("licence") or "",
+                           latest=dict(period_start=last[0], value=last[1],
+                                       available_date=last[2]),
+                           change_vs_prev_pct=_pct_change(last[1], prev[1]),
+                           change_vs_year_ago_pct=_pct_change(last[1], yoy[1])
+                           if yoy else None, n=len(pts))
+    wage_ok = _finite_any(wage_now) and wage_now >= 0 \
+        and _finite_any(wage_prev) and wage_prev > 0
+    nominal = _pct_change(wage_now, wage_prev) if wage_ok else None
+    real = ((1+nominal/100)/(1+inflation_pct/100)-1)*100 \
+        if nominal is not None and _finite_any(inflation_pct) \
+        and inflation_pct > -90 else None
+    return dict(ok=bool(emp_out or wage_ok),
+                abstained=not (emp_out or wage_ok), approved=False,
+                employment=emp_out,
+                wages=dict(wage_now=wage_now, wage_prev=wage_prev,
+                           nominal_change_pct=nominal,
+                           inflation_pct=inflation_pct
+                           if _finite_any(inflation_pct) else None,
+                           real_change_pct=real,
+                           provenance="user_entered_not_official")
+                if wage_ok else None,
+                wage_gap=not wage_ok,
+                gaps=([] if emp_out else
+                      ["no_sourced_employment_series_supplied"])
+                + ([] if wage_ok else
+                   ["no_licensed_wage_series_in_local_snapshot"]))
+
+# ---------- V40–V49: دين واستثمار ومخاطر ومخرجات (مرآة JS) ----------
+# بحثي/افتراضي موسوم، صفر توقعات معتمدة، فجوات معلنة: لا DSA رسمي،
+# لا تفصيل قطاعي للاستثمار، لا مناخ مرخص، لا موصّل Power BI حي.
+import io as _io, struct as _struct, zipfile as _zipfile
+from xml.sax.saxutils import escape as _xesc
+
+def _fin49(v, lo, hi):
+    return _finite_any(v) and lo <= v <= hi
+
+def _series49(s):
+    if not _src_ok(s):
+        return None
+    h = _clean_points(s.get("history"))
+    latest = s.get("latest") or {}
+    if not h and not _finite_any(latest.get("value")):
+        return None
+    last = h[-1] if h else (latest.get("period_start"), latest["value"],
+                            latest.get("available_date"))
+    vals = [p[1] for p in h]
+    avg = lambda k: (sum(vals[-k:])/min(k, len(vals))) if vals else None
+    return dict(id=s.get("series_id") or "", label_ar=s.get("label_ar") or "",
+                label_en=s.get("label_en") or "", unit=s.get("unit") or "",
+                source=s["source"], licence=s.get("licence") or "",
+                n=len(h), latest=dict(period_start=last[0], value=last[1],
+                                      available_date=last[2]),
+                avg5=avg(5), avg10=avg(10),
+                min=min(vals) if vals else None,
+                max=max(vals) if vals else None)
+
+def debt_sustainability(external_debt_series=None, debt_service_series=None,
+                        short_term_series=None, reserves_series=None,
+                        debt0_pct_gdp=None, interest_pct=None,
+                        growth_pct=None, primary_balance_pct=None, years=10):
+    """V40: مؤشرات موثقة بعتبات بحثية معلنة + مسار افتراضي؛ ليس DSA رسميًا."""
+    ind = dict(external_debt_pct_gni=_series49(external_debt_series),
+               debt_service_pct_exports=_series49(debt_service_series),
+               short_term_pct_reserves=_series49(short_term_series),
+               reserves_months=_series49(reserves_series))
+    sourced = sum(1 for v in ind.values() if v)
+    if not isinstance(years, int) or not 1 <= years <= 30:
+        years = 10
+    has_path = (_fin49(debt0_pct_gdp, 0, 1000) and _fin49(interest_pct, -20, 100)
+                and _fin49(growth_pct, -50, 100) and growth_pct > -100
+                and _fin49(primary_balance_pct, -50, 50))
+    path = pb_star = verdict = None
+    if has_path:
+        path = [dict(year=0, debt_pct_gdp=debt0_pct_gdp)]
+        d = debt0_pct_gdp
+        for t in range(1, years+1):
+            d = d*(1+interest_pct/100)/(1+growth_pct/100) - primary_balance_pct
+            path.append(dict(year=t, debt_pct_gdp=d))
+        pb_star = debt0_pct_gdp*((interest_pct-growth_pct)/100)/(1+growth_pct/100)
+        verdict = ("falling_hypothetical" if path[-1]["debt_pct_gdp"] < debt0_pct_gdp-1e-9
+                   else "rising_hypothetical" if path[-1]["debt_pct_gdp"] > debt0_pct_gdp+1e-9
+                   else "stable_hypothetical")
+    flags = []
+    def flag(key, val, amber, red, direction):
+        if val is None:
+            return
+        lvl = ("red" if val < red else "amber" if val < amber else "green") \
+            if direction == "below" else \
+            ("red" if val > red else "amber" if val > amber else "green")
+        flags.append(dict(key=key, value=val, level=lvl, amber=amber, red=red,
+                          direction=direction,
+                          basis="declared_research_illustrative_threshold_not_imf_dsa"))
+    v = lambda k: ind[k]["latest"]["value"] if ind[k] else None
+    flag("debt_service_pct_exports", v("debt_service_pct_exports"), 20, 30, "above")
+    flag("short_term_debt_pct_reserves", v("short_term_pct_reserves"), 50, 100, "above")
+    flag("reserves_months_imports", v("reserves_months"), 4, 3, "below")
+    flag("external_debt_pct_gni", v("external_debt_pct_gni"), 40, 60, "above")
+    ok = sourced > 0 or has_path
+    return dict(ok=ok, abstained=not ok, approved=False, hypothetical=has_path,
+                indicators=ind, sourced_indicators=sourced, flags=flags,
+                red_flags=sum(1 for f in flags if f["level"] == "red"),
+                amber_flags=sum(1 for f in flags if f["level"] == "amber"),
+                path=path, pb_star=pb_star, verdict=verdict,
+                gaps=["no_official_imf_dsa_in_snapshot",
+                      "no_maturity_currency_creditor_breakdown",
+                      "no_government_debt_gdp_series_in_snapshot_user_entered_only",
+                      "thresholds_research_illustrative_not_official"])
+
+def fdi_analysis(fdi_series=None, remittances_series=None,
+                 current_account_series=None, shock_pp=None):
+    """V41: تدفق استثمار موثق وسياقه؛ لا تفصيل قطاعي مختلق."""
+    fdi = _series49(fdi_series)
+    if not fdi:
+        return dict(ok=False, abstained=True, approved=False, fdi=None,
+                    reason="no_sourced_fdi_series",
+                    gaps=["no_sector_source_country_greenfield_breakdown_in_snapshot"])
+    rem, ca = _series49(remittances_series), _series49(current_account_series)
+    latest = fdi["latest"]["value"]
+    shock = None
+    if _fin49(shock_pp, -50, 50):
+        shock = dict(shock_pp=shock_pp, stressed_pct_gdp=latest+shock_pp,
+                     hypothetical=True,
+                     provenance="user_entered_shock_not_forecast")
+    return dict(ok=True, abstained=False, approved=False, fdi=fdi,
+                context=dict(
+                    remittances_pct_gdp=rem["latest"]["value"] if rem else None,
+                    remittances_period=rem["latest"]["period_start"] if rem else None,
+                    current_account_pct_gdp=ca["latest"]["value"] if ca else None,
+                    current_account_period=ca["latest"]["period_start"] if ca else None),
+                volatility=dict(min=fdi["min"], max=fdi["max"],
+                                range=(fdi["max"]-fdi["min"])
+                                if fdi["min"] is not None else None),
+                shock=shock,
+                gaps=["no_sector_breakdown_in_snapshot",
+                      "no_source_country_breakdown_in_snapshot",
+                      "no_greenfield_vs_acquisition_split_in_snapshot",
+                      "annual_only_no_quarterly_fdi"])
+
+def geo_climate_risk(wgi_series=None, news_series=None, climate=None):
+    """V42: إشارات منفصلة بعتبات معلنة؛ لا درجة مركبة، مناخ مدخل أو فجوة."""
+    signals = []
+    wgi = _series49(wgi_series)
+    if wgi:
+        val = wgi["latest"]["value"]
+        signals.append(dict(id="wgi_political_stability", value=val,
+                            period=wgi["latest"]["period_start"],
+                            source=wgi["source"], licence=wgi["licence"],
+                            level="red" if val < -1 else "amber" if val < -0.5 else "green",
+                            basis="declared_research_band_on_wgi_estimate_minus2.5_to_2.5"))
+    if news_series:
+        news = news_intel(news_series)
+        if news["ok"]:
+            mx = max(abs(r["robust_z"] or 0) for r in news["rows"])
+            signals.append(dict(id="gdelt_attention_max_abs_z", value=mx,
+                                period=None, source="GDELT DOC 2.0 API (local snapshot)",
+                                licence="GDELT open data, cite GDELT Project",
+                                level="amber" if mx >= 3.5 else "green",
+                                basis="attention_spike_is_amber_never_red_volume_is_not_event_proof"))
+    clim = climate or {}
+    entered = 0
+    for key, lo, hi in (("heat_anomaly_c", -10, 15),
+                        ("rainfall_change_pct", -100, 200),
+                        ("nile_flow_change_pct", -100, 100)):
+        val = clim.get(key)
+        if _fin49(val, lo, hi):
+            entered += 1
+            lvl = ("red" if val >= 2 else "amber" if val >= 1 else "green") \
+                if key == "heat_anomaly_c" else \
+                ("red" if val <= -20 else "amber" if val <= -10 else "green")
+            signals.append(dict(id="climate_"+key, value=val, period=None,
+                                source="user_entered", licence="", level=lvl,
+                                provenance="user_entered_not_official",
+                                basis="declared_research_band_user_entered_value"))
+    counts = {k: sum(1 for s in signals if s["level"] == k)
+              for k in ("red", "amber", "green")}
+    return dict(ok=bool(signals), abstained=not signals, approved=False,
+                signals=signals, counts=counts, composite_score=None,
+                climate_gap=entered == 0, climate_entered=entered,
+                gaps=["no_licensed_climate_series_in_snapshot_user_entered_or_gap",
+                      "no_event_level_geopolitics_feed_in_snapshot",
+                      "gdelt_volume_attention_only_not_event_proof"])
+
+REPORT_BLOCKS = [
+    dict(id="title", ar="العنوان والهوية", en="Title & identity"),
+    dict(id="summary", ar="الملخص التنفيذي", en="Executive summary"),
+    dict(id="scenario", ar="أرقام السيناريو الافتراضي", en="Hypothetical scenario figures"),
+    dict(id="items", ar="عناصر أضفتها", en="Your added items"),
+    dict(id="series", ar="جدول السلاسل المرخصة", en="Licensed series table"),
+    dict(id="gaps", ar="الفجوات والحدود المعلنة", en="Declared gaps & limits"),
+    dict(id="sources", ar="المصادر والتراخيص", en="Sources & licences")]
+
+def report_builder_op(blocks, op=None):
+    """V43: عمليات كتل التقرير (إضافة/حذف/نقل/إعادة تعيين)."""
+    op = op or {}
+    valid = [b["id"] for b in REPORT_BLOCKS]
+    lst = []
+    for x in blocks or []:
+        if x in valid and x not in lst:
+            lst.append(x)
+    t, bid = op.get("type"), op.get("id")
+    if t == "add" and bid in valid and bid not in lst:
+        lst.append(bid)
+    elif t == "remove":
+        lst = [x for x in lst if x != bid]
+    elif t == "move" and bid in lst:
+        frm = lst.index(bid)
+        to = op.get("to")
+        if not isinstance(to, int):
+            to = frm + (-1 if op.get("dir") == "up" else 1)
+        to = max(0, min(len(lst)-1, to))
+        lst.pop(frm); lst.insert(to, bid)
+    elif t == "reset":
+        lst = list(valid)
+    return dict(blocks=lst,
+                available=[b for b in REPORT_BLOCKS if b["id"] not in lst],
+                ok=bool(lst), abstained=not lst)
+
+def render_built_report(blocks, ctx=None, fmt="md"):
+    """V43: توليد تقرير Markdown/HTML بترتيب الكتل المختارة."""
+    ctx = ctx or {}
+    lang = "en" if ctx.get("lang") == "en" else "ar"
+    L = lambda a, e: e if lang == "en" else a
+    sel = report_builder_op(blocks)["blocks"]
+    if not sel:
+        return dict(ok=False, abstained=True, text="",
+                    reason="empty_report_no_blocks_selected")
+    fx, items, rows = ctx.get("fx") or {}, ctx.get("items") or [], ctx.get("rows") or []
+    f3 = lambda v: f"{v:,.3f}" if _finite_any(v) else "غير معرّف"
+    sec = {
+        "title": [L("بوصلة الاقتصاد — تقرير مبني بالكتل",
+                    "Economic Compass — block-built report"),
+                  L("فريق بوصلة القرار | لقطة ", "Decision Compass Team | Snapshot ")
+                  + str(ctx.get("snapshot") or "") + " | " + str(ctx.get("as_of") or "")],
+        "summary": [L("ملخص تنفيذي", "Executive summary"),
+                    L("تقرير بحثي: أرقام افتراضية موسومة، صفر توقعات معتمدة.",
+                      "Research report: labelled hypothetical figures, zero approved forecasts.")],
+        "scenario": [L("أرقام السيناريو الافتراضي (مليار دولار)",
+                       "Hypothetical scenario figures (USD bn)"),
+                     L("الفجوة ", "Gap ") + f3(fx.get("gap")) + " | "
+                     + L("المتبقي ", "Residual ") + f3(fx.get("residual"))
+                     + " | " + L("الذروة ", "Peak ") + f3(fx.get("peak"))],
+        "items": [L("عناصر أضفتها", "Your added items")]
+                 + (["- "+str(x) for x in items] or [L("(لا عناصر مضافة)", "(no added items)")]),
+        "series": [L("جدول السلاسل المرخصة", "Licensed series table")]
+                  + ([" | ".join(str(r.get(k) or "") for k in
+                                 ("label_ar", "value", "unit", "period_start", "source"))
+                      for r in rows[:50]] or [L("(لا صفوف سلاسل)", "(no series rows)")]),
+        "gaps": [L("الفجوات والحدود المعلنة", "Declared gaps & limits"),
+                 L("لا بيانات حية، لا توقع معتمد، والافتراضي موسوم.",
+                   "No live data, no approved forecast; hypotheticals labelled.")],
+        "sources": [L("المصادر والتراخيص", "Sources & licences")]
+                   + sorted({(r.get("source") or "")+" | "+(r.get("licence") or "")
+                             for r in rows} - {" | "})[:20]}
+    parts = [sec[i] for i in sel]
+    if fmt == "html":
+        body = "".join("<section><h2>"+_xesc(p[0])+"</h2>"
+                       + "".join("<p>"+_xesc(l)+"</p>" for l in p[1:])
+                       + "</section>" for p in parts)
+        return dict(ok=True, abstained=False, blocks=sel, format="html",
+                    text="<!doctype html><html lang=\""+lang+"\"><head>"
+                    "<meta charset=utf-8></head><body>"+body+"</body></html>")
+    return dict(ok=True, abstained=False, blocks=sel, format="md",
+                text="\n\n".join("## "+p[0]+"\n"+"\n".join(p[1:]) for p in parts)+"\n")
+
+def _rows49(rows):
+    return [r for r in (rows or []) if isinstance(r, dict)
+            and _finite_any(r.get("value"))]
+
+def offline_report(rows, ctx=None):
+    """V44: HTML تفاعلي واحد دون اتصال، بلا أي مرجع خارجي."""
+    ctx = ctx or {}
+    clean = [dict(label=str(r.get("label_ar") or r.get("label_en") or r.get("id") or "")[:200],
+                  value=r["value"], unit=str(r.get("unit") or "")[:40],
+                  period=str(r.get("period_start") or "")[:20],
+                  source=str(r.get("source") or "")[:200],
+                  licence=str(r.get("licence") or "")[:120])
+             for r in _rows49(rows)[:500]]
+    if not clean:
+        return dict(ok=False, abstained=True, html="",
+                    reason="no_numeric_rows_for_offline_report")
+    data = json.dumps(clean, ensure_ascii=False).replace("<", "\\u003c")
+    title = _xesc(ctx.get("title") or
+                   "بوصلة الاقتصاد — تقرير تفاعلي دون اتصال / Economic Compass — offline interactive report")
+    html = ("<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=utf-8>"
+            "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; "
+            "style-src 'unsafe-inline'; script-src 'unsafe-inline'\">"
+            "<title>"+title+"</title><style>body{font-family:sans-serif;background:#FAF8F1;"
+            "color:#071831;margin:2rem}table{border-collapse:collapse;width:100%}"
+            "td,th{border:1px solid #999;padding:.4rem;text-align:start}"
+            ".bar{background:#087E83;height:14px;min-width:2px}</style></head><body>"
+            "<h1>"+title+"</h1><p>لقطة / Snapshot: "+_xesc(str(ctx.get("snapshot") or ""))
+            +" | صفر توقعات معتمدة / Zero approved forecasts</p>"
+            "<label for=q>تصفية / Filter</label> <input id=q type=search>"
+            "<button id=sort type=button>فرز بالقيمة / Sort by value</button>"
+            "<div id=out></div><script>\"use strict\";var ROWS="+data+";var desc=true;"
+            "function esc(s){return String(s).replace(/[&<>\"']/g,function(c){"
+            "return{'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]})}"
+            "function draw(){var q=document.getElementById('q').value.toLowerCase();"
+            "var rows=ROWS.filter(function(r){return !q||(r.label+' '+r.source)"
+            ".toLowerCase().indexOf(q)>=0});"
+            "var mx=Math.max.apply(null,rows.map(function(r){return Math.abs(r.value)})"
+            ".concat([1]));"
+            "document.getElementById('out').innerHTML='<table><tr><th>المؤشر / Indicator</th>"
+            "<th>القيمة / Value</th><th></th><th>الفترة / Period</th>"
+            "<th>المصدر والترخيص / Source & licence</th></tr>'"
+            "+rows.map(function(r){return '<tr><td>'+esc(r.label)+'</td><td>'+r.value+' '"
+            "+esc(r.unit)+'</td><td style=\"width:30%\"><div class=bar style=\"width:'"
+            "+Math.max(1,Math.abs(r.value)/mx*100)+'%\"></div></td><td>'+esc(r.period)"
+            "+'</td><td>'+esc(r.source)+' | '+esc(r.licence)+'</td></tr>'}).join('')"
+            "+'</table><p>'+rows.length+' / '+ROWS.length+'</p>'}"
+            "document.getElementById('q').addEventListener('input',draw);"
+            "document.getElementById('sort').addEventListener('click',function(){desc=!desc;"
+            "ROWS.sort(function(a,b){return desc?b.value-a.value:a.value-b.value});draw()});"
+            "draw();</"+"script></body></html>")
+    return dict(ok=True, abstained=False, html=html, rows=len(clean),
+                external_refs=any(x in html for x in ("http://", "https://", "src=", "href=")))
+
+def _zip_bytes(files):
+    buf = _io.BytesIO()
+    with _zipfile.ZipFile(buf, "w", _zipfile.ZIP_DEFLATED) as z:
+        for name, content in files:
+            z.writestr(name, content)
+    return buf.getvalue()
+
+def _xlsx_simple(lines):
+    rows = ""
+    for i, line in enumerate(lines):
+        cells = ""
+        for j, c in enumerate(str(line).split("\t")):
+            ref = chr(65+j)+str(i+1)
+            try:
+                num = float(c)
+                cells += f'<c r="{ref}"><v>{num}</v></c>'
+            except (TypeError, ValueError):
+                cells += (f'<c r="{ref}" t="inlineStr"><is>'
+                          f'<t xml:space="preserve">{_xesc(c)}</t></is></c>')
+        rows += f'<row r="{i+1}">{cells}</row>'
+    return _zip_bytes([
+        ("[Content_Types].xml", '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'),
+        ("_rels/.rels", '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
+        ("xl/workbook.xml", '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>'),
+        ("xl/_rels/workbook.xml.rels", '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'),
+        ("xl/worksheets/sheet1.xml", '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+rows+"</sheetData></worksheet>")])
+
+def pptx_editable_chart(rows, ctx=None):
+    """V45: PPTX برسم أصلي قابل للتحرير ومصنف مضمن (بنية مختبرة آليًا)."""
+    ctx = ctx or {}
+    clean = _rows49(rows)[:24]
+    if len(clean) < 2:
+        return dict(ok=False, abstained=True, bytes=None,
+                    reason="need_at_least_2_numeric_rows_for_chart")
+    title = str(ctx.get("title") or
+                "بوصلة الاقتصاد — رسم قابل للتحرير / Economic Compass — editable chart")
+    cats = [str(r.get("label_ar") or r.get("label_en") or r.get("id") or "")[:60]
+            for r in clean]
+    vals = [r["value"] for r in clean]
+    n = len(clean)
+    wb = _xlsx_simple(["label\tvalue"] +
+                      [c.replace("\t", " ")+"\t"+str(v) for c, v in zip(cats, vals)])
+    chart = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+             '<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" '
+             'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+             'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+             '<c:chart><c:title><c:tx><c:v>'+_xesc(title)+'</c:v></c:tx>'
+             '<c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/>'
+             '<c:plotArea><c:layout/><c:barChart><c:barDir val="col"/>'
+             '<c:grouping val="clustered"/><c:varyColors val="0"/>'
+             '<c:ser><c:idx val="0"/><c:order val="0"/>'
+             '<c:tx><c:v>value</c:v></c:tx>'
+             '<c:cat><c:strRef><c:f>Sheet1!$A$2:$A$'+str(n+1)+'</c:f>'
+             '<c:strCache><c:ptCount val="'+str(n)+'"/>'
+             + "".join(f'<c:pt idx="{i}"><c:v>{_xesc(c)}</c:v></c:pt>'
+                       for i, c in enumerate(cats))
+             + '</c:strCache></c:strRef></c:cat>'
+             '<c:val><c:numRef><c:f>Sheet1!$B$2:$B$'+str(n+1)+'</c:f>'
+             '<c:numCache><c:formatCode>General</c:formatCode>'
+             '<c:ptCount val="'+str(n)+'"/>'
+             + "".join(f'<c:pt idx="{i}"><c:v>{v}</c:v></c:pt>'
+                       for i, v in enumerate(vals))
+             + '</c:numCache></c:numRef></c:val></c:ser>'
+             '<c:catAx><c:axId val="111"/><c:scaling><c:orientation val="minMax"/></c:scaling>'
+             '<c:delete val="0"/><c:axPos val="b"/><c:crossAx val="222"/></c:catAx>'
+             '<c:valAx><c:axId val="222"/><c:scaling><c:orientation val="minMax"/></c:scaling>'
+             '<c:delete val="0"/><c:axPos val="l"/><c:majorGridlines/><c:crossAx val="111"/></c:valAx>'
+             '</c:barChart></c:plotArea><c:plotVisOnly val="1"/></c:chart>'
+             '<c:externalData r:id="rId1"><c:autoUpdate val="0"/></c:externalData></c:chartSpace>')
+    slide = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+             '<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" '
+             'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+             'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+             '<p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'
+             '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/>'
+             '<a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'
+             '<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="3" name="Chart 1"/>'
+             '<p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>'
+             '<p:xfrm><a:off x="457200" y="457200"/><a:ext cx="8229600" cy="5486400"/></p:xfrm>'
+             '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart">'
+             '<c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="rId1"/>'
+             '</a:graphicData></a:graphic></p:graphicFrame></p:spTree></p:cSld></p:sld>')
+    data = _zip_bytes([
+        ("[Content_Types].xml", '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="xlsx" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slides/slide1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/><Override PartName="/ppt/charts/chart1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/></Types>'),
+        ("_rels/.rels", '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/></Relationships>'),
+        ("ppt/presentation.xml", '<?xml version="1.0"?><p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:sldSz cx="9144000" cy="6858000"/><p:sldIdLst><p:sldId id="256" r:id="rId1"/></p:sldIdLst></p:presentation>'),
+        ("ppt/_rels/presentation.xml.rels", '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/></Relationships>'),
+        ("ppt/slides/slide1.xml", slide),
+        ("ppt/slides/_rels/slide1.xml.rels", '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart1.xml"/></Relationships>'),
+        ("ppt/charts/chart1.xml", chart),
+        ("ppt/charts/_rels/chart1.xml.rels", '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/package" Target="../embeddings/Microsoft_Excel_Worksheet1.xlsx"/></Relationships>'),
+        ("ppt/embeddings/Microsoft_Excel_Worksheet1.xlsx", wb)])
+    return dict(ok=True, abstained=False, bytes=data, rows=n, editable_chart=True,
+                gaps=["not_opened_in_real_powerpoint_in_this_environment_structure_tested_only"])
+
+def power_query_m(ctx=None):
+    """V46/V47: كود Power Query (M) لملف CSV المحلي."""
+    ctx = ctx or {}
+    path = str(ctx.get("csv_path") or
+               "C:\\\\economic-compass\\\\licensed-history-embedded.csv").replace('"', "")
+    return "\n".join([
+        "// بوصلة الاقتصاد — Power Query (M) لملف CSV المحلي المرخص",
+        "// Economic Compass — Power Query (M) for the local licensed CSV",
+        "let",
+        '    CsvPath = "'+path+'",',
+        "    Source = Csv.Document(File.Contents(CsvPath),",
+        "        [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+        "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+        "    Typed = Table.TransformColumnTypes(Headers, {",
+        '        {"value", type number}, {"period_start", type date}}),',
+        "    Clean = Table.SelectRows(Typed, each [value] <> null)",
+        "in",
+        "    Clean"])
+
+def excel_formulas(rows, ctx=None):
+    """V46: XLSX بصيغ حية وورقتي Power Query وتعليمات."""
+    ctx = ctx or {}
+    clean = _rows49(rows)[:200]
+    if not clean:
+        return dict(ok=False, abstained=True, bytes=None,
+                    reason="no_numeric_rows_for_excel")
+    n, last = len(clean), len(clean)+1
+    cs = lambda ref, t: (f'<c r="{ref}" t="inlineStr"><is>'
+                         f'<t xml:space="preserve">{_xesc(str(t))}</t></is></c>')
+    cn = lambda ref, v: f'<c r="{ref}"><v>{v}</v></c>'
+    cf = lambda ref, f: f'<c r="{ref}"><f>{_xesc(f)}</f></c>'
+    sheet = ('<row r="1">'+cs("A1", "label / المؤشر")+cs("B1", "value / القيمة")
+             +cs("C1", "share_of_total / الحصة")+cs("D1", "unit / الوحدة")
+             +cs("E1", "period / الفترة")+cs("F1", "source / المصدر")+"</row>")
+    for i, r in enumerate(clean):
+        k = i+2
+        sheet += (f'<row r="{k}">'
+                  + cs(f"A{k}", r.get("label_ar") or r.get("label_en") or r.get("id") or "")
+                  + cn(f"B{k}", r["value"])
+                  + cf(f"C{k}", f"IF($B${last+1}=0,NA(),B{k}/$B${last+1})")
+                  + cs(f"D{k}", r.get("unit") or "")
+                  + cs(f"E{k}", r.get("period_start") or "")
+                  + cs(f"F{k}", r.get("source") or "") + "</row>")
+    sr = last+1
+    sheet += (f'<row r="{sr}">'+cs(f"A{sr}", "TOTAL / الإجمالي (live formula)")
+              + cf(f"B{sr}", f"SUM(B2:B{last})")
+              + cf(f"C{sr}", f"SUM(C2:C{last})") + "</row>"
+              + f'<row r="{sr+1}">'+cs(f"A{sr+1}", "AVERAGE / المتوسط")
+              + cf(f"B{sr+1}", f"AVERAGE(B2:B{last})") + "</row>"
+              + f'<row r="{sr+2}">'+cs(f"A{sr+2}", "MAX / الأعلى")
+              + cf(f"B{sr+2}", f"MAX(B2:B{last})") + "</row>"
+              + f'<row r="{sr+3}">'+cs(f"A{sr+3}", "MIN / الأدنى")
+              + cf(f"B{sr+3}", f"MIN(B2:B{last})") + "</row>")
+    pq = power_query_m(ctx)
+    pq_sheet = "".join(f'<row r="{i+1}">'+cs(f"A{i+1}", l)+"</row>"
+                       for i, l in enumerate(pq.split("\n")))
+    instr = ["تعليمات Power Query / Power Query instructions:",
+             "1) في Excel: البيانات > الحصول على البيانات > استعلام فارغ.",
+             "   In Excel: Data > Get Data > Blank Query.",
+             "2) الصق كود M من ورقة PowerQuery_M وغيّر مسار CSV.",
+             "   Paste the M code from sheet PowerQuery_M; set your CSV path.",
+             "3) إغلاق وتحميل. لا اتصال حي — ملف محلي فقط.",
+             "   Close & Load. No live connection — local file only."]
+    ins_sheet = "".join(f'<row r="{i+1}">'+cs(f"A{i+1}", l)+"</row>"
+                        for i, l in enumerate(instr))
+    ws = lambda body: ('<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'
+                       + body + "</sheetData></worksheet>")
+    data = _zip_bytes([
+        ("[Content_Types].xml", '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'),
+        ("_rels/.rels", '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
+        ("xl/workbook.xml", '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Data" sheetId="1" r:id="rId1"/><sheet name="PowerQuery_M" sheetId="2" r:id="rId2"/><sheet name="Instructions" sheetId="3" r:id="rId3"/></sheets></workbook>'),
+        ("xl/_rels/workbook.xml.rels", '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/></Relationships>'),
+        ("xl/worksheets/sheet1.xml", ws(sheet)),
+        ("xl/worksheets/sheet2.xml", ws(pq_sheet)),
+        ("xl/worksheets/sheet3.xml", ws(ins_sheet))])
+    return dict(ok=True, abstained=False, bytes=data, rows=n, live_formulas=True,
+                formulas=["SUM", "AVERAGE", "MAX", "MIN", "share IF/SUM"],
+                power_query_m=pq, instructions="\n".join(instr),
+                gaps=["not_opened_in_real_excel_in_this_environment_structure_tested_only"])
+
+def powerbi_pack(rows, ctx=None):
+    """V47: ملفات استيراد Power BI وتعليمات؛ ليس PBIX ولا موصّلًا حيًا."""
+    ctx = ctx or {}
+    clean = _rows49(rows)[:500]
+    if not clean:
+        return dict(ok=False, abstained=True, files=None,
+                    reason="no_numeric_rows_for_powerbi_pack")
+    def cell(v):
+        t = str(v if v is not None else "")
+        if t[:1] in "=+-@\t\r|":
+            t = "'"+t
+        return '"'+t.replace('"', '""')+'"'
+    csv = ("\ufefflabel,value,unit,period_start,source,licence,snapshot,approved_forecasts\n"
+           + "\n".join(",".join(cell(x) for x in (
+               r.get("label_ar") or r.get("label_en") or r.get("id") or "",
+               r["value"], r.get("unit") or "", r.get("period_start") or "",
+               r.get("source") or "", r.get("licence") or "",
+               ctx.get("snapshot") or "", 0)) for r in clean) + "\n")
+    dax = "\n".join(["// بوصلة الاقتصاد — مقاييس DAX / Economic Compass — DAX measures",
+                     "Total Value = SUM ( EconomicCompass[value] )",
+                     "Average Value = AVERAGE ( EconomicCompass[value] )",
+                     "Row Count = COUNTROWS ( EconomicCompass )",
+                     "Approved Forecasts = 0"])
+    theme = json.dumps(dict(name="Economic Compass",
+                            dataColors=["#154586", "#087E83", "#C99A39",
+                                        "#071831", "#6a4c93", "#0a7a5c"],
+                            background="#FAF8F1", foreground="#071831",
+                            tableAccent="#C99A39"), indent=2)
+    instructions = "\n".join([
+        "Power BI — تعليمات الاستيراد / Import instructions",
+        "1) نزّل ملف economic-compass-powerbi.csv.",
+        "   Download economic-compass-powerbi.csv.",
+        "2) في Power BI Desktop: الحصول على البيانات > نص/CSV واختر الملف.",
+        "   In Power BI Desktop: Get Data > Text/CSV and pick the file.",
+        "3) أو الصق كود M (.pq) في استعلام فارغ وعدّل المسار.",
+        "   Or paste the M code (.pq) into a blank query and set the path.",
+        "4) أضف مقاييس DAX وطبّق سمة JSON من عرض > السمات.",
+        "   Add DAX measures; apply the theme JSON via View > Themes.",
+        "حدود صريحة: هذا ليس ملف PBIX/PBIT ولا موصّلًا حيًا؛ لا تحديث تلقائي.",
+        "Honest limit: not a PBIX/PBIT file, not a live connector; no auto-refresh.",
+        "صفر توقعات معتمدة. لقطة / Snapshot: "+str(ctx.get("snapshot") or "")])
+    return dict(ok=True, abstained=False, rows=len(clean),
+                files={"economic-compass-powerbi.csv": csv,
+                       "economic-compass-powerquery.pq": power_query_m(ctx),
+                       "economic-compass-measures.dax": dax,
+                       "economic-compass-theme.json": theme,
+                       "POWERBI-INSTRUCTIONS-AR-EN.txt": instructions},
+                instructions=instructions, live_connector=False, pbix=False,
+                gaps=["no_pbix_or_pbit_generated",
+                      "no_live_powerbi_connector_or_auto_refresh",
+                      "not_opened_in_powerbi_desktop_in_this_environment"])
+
+def sdmx_json(rows, ctx=None):
+    """V48: SDMX-JSON بأسلوب SDMX؛ غير موثق بسجل رسمي (معلن)."""
+    ctx = ctx or {}
+    clean = _rows49(rows)[:1000]
+    if not clean:
+        return dict(ok=False, abstained=True, text="",
+                    reason="no_numeric_rows_for_sdmx")
+    series = {str(i): dict(attributes=[r.get("unit") or "", r.get("source") or "",
+                                       r.get("licence") or ""],
+                           observations={"0": [r["value"]]})
+              for i, r in enumerate(clean)}
+    doc = dict(meta=dict(id="economic-compass-"+str(ctx.get("snapshot") or "snapshot"),
+                         prepared=ctx.get("as_of") or "",
+                         sender=dict(id="ECONOMIC_COMPASS_RESEARCH"),
+                         note="SDMX-JSON-style; not registry validated; zero approved forecasts"),
+               data=dict(dataSets=[dict(action="Information", series=series)],
+                         structure=dict(
+                             name="Economic Compass licensed series (research)",
+                             dimensions=dict(
+                                 series=[dict(id="SERIES", values=[
+                                     dict(id=str(r.get("id") or r.get("label_en") or "series"),
+                                          name=str(r.get("label_ar") or ""))
+                                     for r in clean])],
+                                 observation=[dict(id="TIME_PERIOD", values=[
+                                     dict(id=str(r.get("period_start") or ""))
+                                     for r in clean])]),
+                             attributes=dict(series=[dict(id="UNIT"),
+                                                     dict(id="SOURCE"),
+                                                     dict(id="LICENCE")]))))
+    return dict(ok=True, abstained=False, rows=len(clean),
+                text=json.dumps(doc, ensure_ascii=False, indent=2),
+                gaps=["sdmx_json_style_not_registry_validated",
+                      "no_official_sdmx_dataflow_id"])
+
+def json_export(rows, ctx=None):
+    """V48: JSON كامل بالمصادر، صفر توقعات معتمدة."""
+    ctx = ctx or {}
+    clean = _rows49(rows)
+    if not clean:
+        return dict(ok=False, abstained=True, text="",
+                    reason="no_numeric_rows_for_json")
+    return dict(ok=True, abstained=False, rows=len(clean),
+                text=json.dumps(dict(snapshot=ctx.get("snapshot") or "",
+                                     as_of=ctx.get("as_of") or "",
+                                     hypothetical=True, approved_forecasts=0,
+                                     rows=clean), ensure_ascii=False, indent=2))
+
+def parquet_export(columns, rows):
+    """V48: Parquet دنيا — نص/عدد مطلوب، PLAIN، بلا ضغط ولا قيم خالية."""
+    cols = columns or []
+    data = rows or []
+    if (not cols or not data or any(
+            not isinstance(c, dict) or not c.get("name")
+            or c.get("type") not in ("string", "double") for c in cols)):
+        return dict(ok=False, abstained=True, bytes=None,
+                    reason="parquet_needs_named_string_or_double_columns_and_rows")
+    for r in data:
+        if not isinstance(r, (list, tuple)) or len(r) != len(cols):
+            return dict(ok=False, abstained=True, bytes=None,
+                        reason="parquet_row_width_mismatch")
+        for c, v in zip(cols, r):
+            if c["type"] == "double" and not _finite_any(v):
+                return dict(ok=False, abstained=True, bytes=None,
+                            reason="parquet_null_or_nonfinite_double_not_supported")
+            if c["type"] == "string" and not isinstance(v, str):
+                return dict(ok=False, abstained=True, bytes=None,
+                            reason="parquet_null_or_nonstring_not_supported")
+    T = dict(STOP=0, I32=5, I64=6, BINARY=8, LIST=9, STRUCT=12)
+    def varint(v):
+        out = []
+        while True:
+            b = v & 127; v >>= 7
+            if v:
+                b |= 128
+            out.append(b)
+            if not v:
+                return out
+    zig = lambda v: varint((v << 1) ^ (v >> 31))
+    def field(prev, i, t):
+        d = i - prev
+        return [(d << 4) | t] if 0 < d <= 15 else [t] + zig(i)
+    lh = lambda n, et: [(n << 4) | et] if n < 15 else [0xF0 | et] + varint(n)
+    def bin_(s):
+        b = s.encode("utf-8")
+        return varint(len(b)) + list(b)
+    def struct(fields):
+        out, prev = [], 0
+        for i, t, payload in fields:
+            out += field(prev, i, t) + payload
+            prev = i
+        out.append(T["STOP"])
+        return out
+    pages = []
+    for ci, c in enumerate(cols):
+        body = []
+        for r in data:
+            v = r[ci]
+            if c["type"] == "double":
+                body += list(_struct.pack("<d", float(v)))
+            else:
+                b = v.encode("utf-8")
+                body += list(_struct.pack("<i", len(b))) + list(b)
+        dh = struct([(1, T["I32"], zig(len(data))), (2, T["I32"], zig(0)),
+                     (3, T["I32"], zig(3)), (4, T["I32"], zig(3))])
+        hdr = struct([(1, T["I32"], zig(0)), (2, T["I32"], zig(len(body))),
+                      (3, T["I32"], zig(len(body))), (5, T["STRUCT"], dh)])
+        pages.append(hdr + body)
+    offset, chunks = 4, []
+    for c, pg in zip(cols, pages):
+        meta = struct([(1, T["I32"], zig(5 if c["type"] == "double" else 6)),
+                       (2, T["LIST"], lh(2, T["I32"]) + zig(0) + zig(3)),
+                       (3, T["LIST"], lh(1, T["BINARY"]) + bin_(c["name"])),
+                       (4, T["I32"], zig(0)), (5, T["I64"], zig(len(data))),
+                       (6, T["I64"], zig(len(pg))), (7, T["I64"], zig(len(pg))),
+                       (9, T["I64"], zig(offset))])
+        chunks.append(struct([(2, T["I64"], zig(offset)), (3, T["STRUCT"], meta)]))
+        offset += len(pg)
+    schema = [struct([(4, T["BINARY"], bin_("schema")),
+                      (5, T["I32"], zig(len(cols)))])]
+    for c in cols:
+        f = [(1, T["I32"], zig(5 if c["type"] == "double" else 6)),
+             (3, T["I32"], zig(0)), (4, T["BINARY"], bin_(c["name"]))]
+        if c["type"] == "string":
+            f += [(6, T["I32"], zig(0)),
+                  (10, T["STRUCT"], struct([(1, T["STRUCT"], struct([]))]))]
+        schema.append(struct(f))
+    total = sum(len(p) for p in pages)
+    rg = struct([(1, T["LIST"], lh(len(chunks), T["STRUCT"])
+                  + [b for ch in chunks for b in ch]),
+                 (2, T["I64"], zig(total)), (3, T["I64"], zig(len(data)))])
+    kv = struct([(1, T["BINARY"], bin_("economic_compass")),
+                 (2, T["BINARY"], bin_("research; zero approved forecasts; minimal plain parquet"))])
+    footer = struct([(1, T["I32"], zig(1)),
+                     (2, T["LIST"], lh(len(schema), T["STRUCT"])
+                      + [b for s in schema for b in s]),
+                     (3, T["I64"], zig(len(data))),
+                     (4, T["LIST"], lh(1, T["STRUCT"]) + rg),
+                     (5, T["LIST"], lh(1, T["STRUCT"]) + kv),
+                     (6, T["BINARY"], bin_("economic-compass minimal parquet writer (python)"))])
+    data_bytes = (b"PAR1" + b"".join(bytes(p) for p in pages) + bytes(footer)
+                  + _struct.pack("<i", len(footer)) + b"PAR1")
+    return dict(ok=True, abstained=False, bytes=data_bytes, rows=len(data),
+                columns=[c["name"] for c in cols],
+                gaps=["minimal_subset_required_string_double_plain_uncompressed_no_nulls",
+                      "no_dictionary_or_compression",
+                      "reader_checked_with_pyarrow_during_development"])
+
+def bilingual_report(ctx=None):
+    """V49: تقرير عربي/إنجليزي بأرقام متطابقة مفحوصة آليًا."""
+    import re as _re
+    ctx = ctx or {}
+    fx = ctx.get("fx") or {}
+    nums = [fx.get(k) for k in ("gap", "fin", "residual", "peak")]
+    if any(not _finite_any(v) for v in nums):
+        return dict(ok=False, abstained=True, md="", html="",
+                    reason="bilingual_report_needs_finite_scenario_figures")
+    items = [str(x) for x in (ctx.get("items") or [])]
+    f3 = lambda v: f"{v:,.3f}"
+    ar = ["# بوصلة الاقتصاد — تقرير ثنائي اللغة",
+          "فريق بوصلة القرار | لقطة "+str(ctx.get("snapshot") or "")
+          +" | تاريخ المعرفة "+str(ctx.get("as_of") or ""),
+          "الفجوة قبل التمويل: "+f3(fx["gap"])+" مليار دولار (افتراضي)",
+          "التمويل: "+f3(fx["fin"])+" مليار دولار",
+          "الفجوة المتبقية: "+f3(fx["residual"])+" مليار دولار",
+          "ذروة الاحتياج: "+f3(fx["peak"])+" مليار دولار (شهر "
+          +str(fx.get("peak_month") or fx.get("peakMonth") or "-")+")",
+          "صفر توقعات معتمدة. أرقام افتراضية ليست حكومية فعلية."]
+    en = ["# Economic Compass — Bilingual Report",
+          "Decision Compass Team | Snapshot "+str(ctx.get("snapshot") or "")
+          +" | As of "+str(ctx.get("as_of") or ""),
+          "Gap before financing: "+f3(fx["gap"])+" USD bn (hypothetical)",
+          "Financing: "+f3(fx["fin"])+" USD bn",
+          "Residual gap: "+f3(fx["residual"])+" USD bn",
+          "Peak need: "+f3(fx["peak"])+" USD bn (month "
+          +str(fx.get("peak_month") or fx.get("peakMonth") or "-")+")",
+          "Zero approved forecasts. Hypothetical figures, not actual government data."]
+    if items:
+        ar += ["عناصر مضافة:"] + ["- "+x for x in items]
+        en += ["Added items:"] + ["- "+x for x in items]
+    extract = lambda t: [float(x.replace(",", ""))
+                         for x in _re.findall(r"-?\d[\d,]*(?:\.\d+)?", t)]
+    ar_text, en_text = "\n".join(ar), "\n".join(en)
+    na, ne = extract(ar_text), extract(en_text)
+    parity = len(na) == len(ne) and all(abs(a-b) < 1e-9 for a, b in zip(na, ne))
+    html = ("<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=utf-8>"
+            "<title>بوصلة الاقتصاد — تقرير ثنائي اللغة</title></head><body>"
+            "<section dir=rtl lang=ar>"
+            + "".join("<p>"+_xesc(l)+"</p>" for l in ar) + "</section>"
+            "<section dir=ltr lang=en>"
+            + "".join("<p>"+_xesc(l)+"</p>" for l in en) + "</section>"
+            "</body></html>")
+    return dict(ok=parity, abstained=not parity,
+                md=ar_text+"\n\n---\n\n"+en_text+"\n", html=html,
+                parity=dict(ok=parity, numbers_ar=na, numbers_en=ne))
+
+
+# ================= V50–V59 — مؤسسي محلي ثابت (مرآة Python) =================
+# كلها محلية: لا خادم، لا هوية موثقة، لا مزامنة، لا جدولة خلفية،
+# لا اعتماد رسمي. صفر توقعات معتمدة.
+
+def sha256_hex(text):
+    """V50: بصمة SHA-256 (سلامة لا سلطة توقيع)."""
+    import hashlib
+    return hashlib.sha256(str(text or "").encode("utf-8")).hexdigest()
+
+def qr_matrix(text):
+    """V50: QR Model 2 بايت/ECC M إصدارات 1–6 قناع 0، يولّد محليًا.
+    لم يُمسح بجهاز فعلي هنا؛ البنية مختبرة بفك الترميز ومتلازمة صفر."""
+    data = list(str(text or "").encode("utf-8"))
+    spec = {1: (26, 10, 1, 16, [], 0), 2: (44, 16, 1, 28, [6, 18], 7),
+            3: (70, 26, 1, 44, [6, 22], 7), 4: (100, 18, 2, 64, [6, 26], 7),
+            5: (134, 24, 2, 86, [6, 30], 7), 6: (172, 16, 4, 108, [6, 34], 7)}
+    ver = next((v for v in range(1, 7) if len(data) <= spec[v][3] - 2), 0)
+    if not ver:
+        return dict(ok=False, abstained=True, bytes=len(data),
+                    reason="qr_payload_too_long_for_versions_1_to_6_ecc_m_max_106_bytes")
+    total_cw, ec_per, blocks, data_cw, align, remainder = spec[ver]
+    bits = []
+    def push(val, ln):
+        bits.extend((val >> i) & 1 for i in range(ln - 1, -1, -1))
+    push(0b0100, 4); push(len(data), 8)
+    for b in data:
+        push(b, 8)
+    cap = data_cw * 8
+    bits.extend([0] * min(4, cap - len(bits)))
+    while len(bits) % 8:
+        bits.append(0)
+    cw = []
+    for i in range(0, len(bits), 8):
+        v = 0
+        for b in bits[i:i+8]:
+            v = (v << 1) | b
+        cw.append(v)
+    pad = 0
+    while len(cw) < data_cw:
+        cw.append(0x11 if pad % 2 else 0xEC); pad += 1
+    exp = [0] * 512; log = [0] * 256; x = 1
+    for i in range(255):
+        exp[i] = x; log[x] = i; x <<= 1
+        if x & 0x100:
+            x ^= 0x11D
+    for i in range(255, 512):
+        exp[i] = exp[i - 255]
+    gmul = lambda a, b: exp[log[a] + log[b]] if a and b else 0
+    gen = [1]
+    for i in range(ec_per):
+        ng = [0] * (len(gen) + 1)
+        for j, c in enumerate(gen):
+            ng[j] ^= c; ng[j + 1] ^= gmul(c, exp[i])
+        gen = ng
+    def rs_remainder(msg):
+        res = [0] * ec_per
+        for b in msg:
+            factor = b ^ res.pop(0); res.append(0)
+            for i in range(ec_per):
+                res[i] ^= gmul(gen[i + 1], factor)
+        return res
+    per = data_cw // blocks
+    data_blocks = [cw[i*per:(i+1)*per] for i in range(blocks)]
+    ec_blocks = [rs_remainder(b) for b in data_blocks]
+    final = []
+    for i in range(per):
+        final.extend(b[i] for b in data_blocks)
+    for i in range(ec_per):
+        final.extend(b[i] for b in ec_blocks)
+    size = 17 + 4 * ver
+    mod = [[None] * size for _ in range(size)]
+    def set_f(xx, yy, v):
+        if 0 <= xx < size and 0 <= yy < size:
+            mod[yy][xx] = v
+    for i in range(size):
+        set_f(6, i, 1 if i % 2 == 0 else 0)
+        set_f(i, 6, 1 if i % 2 == 0 else 0)
+    def finder(cx, cy):
+        for dy in range(-4, 5):
+            for dx in range(-4, 5):
+                dist = max(abs(dx), abs(dy))
+                set_f(cx + dx, cy + dy, 0 if dist in (2, 4) else 1)
+    finder(3, 3); finder(size - 4, 3); finder(3, size - 4)
+    for ay in align:
+        for ax in align:
+            if mod[ay][ax] is not None:
+                continue
+            for dy in range(-2, 3):
+                for dx in range(-2, 3):
+                    set_f(ax + dx, ay + dy,
+                          0 if max(abs(dx), abs(dy)) == 1 else 1)
+    for i in range(6):
+        set_f(8, i, 0)
+    set_f(8, 7, 0); set_f(8, 8, 0); set_f(7, 8, 0)
+    for i in range(9, 15):
+        set_f(14 - i, 8, 0)
+    for i in range(8):
+        set_f(size - 1 - i, 8, 0)
+    for i in range(8, 15):
+        set_f(8, size - 15 + i, 0)
+    set_f(8, size - 8, 1)
+    stream = []
+    for b in final:
+        stream.extend((b >> i) & 1 for i in range(7, -1, -1))
+    stream.extend([0] * remainder)
+    idx = 0
+    right = size - 1
+    while right >= 1:
+        if right == 6:
+            right = 5
+        for vert in range(size):
+            for j in range(2):
+                xx = right - j
+                yy = size - 1 - vert if ((right + 1) // 2) % 2 == 0 else vert
+                if mod[yy][xx] is None:
+                    bit = stream[idx] if idx < len(stream) else 0
+                    idx += 1
+                    if (xx + yy) % 2 == 0:
+                        bit ^= 1
+                    mod[yy][xx] = bit
+        right -= 2
+    rem = 0
+    for _ in range(10):
+        rem = (rem << 1) ^ (0x537 if (rem >> 9) & 1 else 0)
+    fmt_bits = ((0 << 10) | (rem & 0x3FF)) ^ 0x5412
+    get_bit = lambda i: (fmt_bits >> i) & 1
+    for i in range(6):
+        set_f(8, i, get_bit(i))
+    set_f(8, 7, get_bit(6)); set_f(8, 8, get_bit(7)); set_f(7, 8, get_bit(8))
+    for i in range(9, 15):
+        set_f(14 - i, 8, get_bit(i))
+    for i in range(8):
+        set_f(size - 1 - i, 8, get_bit(i))
+    for i in range(8, 15):
+        set_f(8, size - 15 + i, get_bit(i))
+    set_f(8, size - 8, 1)
+    return dict(ok=True, abstained=False, version=ver, size=size, ecc="M",
+                mask=0, bytes=len(data),
+                matrix=[[1 if v else 0 for v in row] for row in mod],
+                gaps=["qr_versions_1_to_6_ecc_m_byte_mode_only_max_106_bytes",
+                      "fixed_mask_0_valid_but_not_penalty_optimized",
+                      "not_scanned_with_physical_device_in_this_environment"])
+
+def qr_svg(text, scale=6):
+    q = qr_matrix(text)
+    if not q["ok"]:
+        return dict(q, svg="")
+    quiet, dim = 4, (q["size"] + 8) * scale
+    path = "".join(
+        f"M{(x+quiet)*scale} {(y+quiet)*scale}h{scale}v{scale}h-{scale}z"
+        for y, row in enumerate(q["matrix"]) for x, v in enumerate(row) if v)
+    return dict(q, svg=(f'<svg xmlns="http://www.w3.org/2000/svg" width="{dim}" '
+                        f'height="{dim}" viewBox="0 0 {dim} {dim}" role="img" '
+                        f'aria-label="QR"><rect width="{dim}" height="{dim}" '
+                        f'fill="#ffffff"/><path d="{path}" fill="#071831"/></svg>'))
+
+def report_fingerprint(ctx=None):
+    ctx = ctx or {}; fx = ctx.get("fx") or {}
+    nums = [fx.get(k) for k in ("gap", "fin", "residual", "peak")]
+    if any(not _finite_any(v) for v in nums):
+        return dict(ok=False, abstained=True,
+                    reason="fingerprint_needs_finite_scenario_figures")
+    canonical = "\n".join([
+        "economic-compass-report/1",
+        "snapshot=" + str(ctx.get("snapshot") or ""),
+        "as_of=" + str(ctx.get("as_of") or ""),
+        "gap=%.3f" % fx["gap"], "financing=%.3f" % fx["fin"],
+        "residual=%.3f" % fx["residual"], "peak=%.3f" % fx["peak"],
+        "peak_month=" + str(fx.get("peak_month", fx.get("peakMonth", ""))),
+        "items=" + ";".join(str(x) for x in (ctx.get("items") or [])),
+        "hypothetical=true", "approved_forecasts=0"])
+    h = sha256_hex(canonical)
+    payload = "EC50|%s|%s|%s" % (ctx.get("snapshot") or "",
+                                  ctx.get("as_of") or "", h)
+    return dict(ok=True, abstained=False, canonical=canonical, hash=h,
+                payload=payload, qr=qr_svg(payload),
+                signature_authority=False,
+                gaps=["sha256_fingerprint_not_digital_signature_no_private_key_no_authority",
+                      "anyone_can_recompute_hash_it_proves_integrity_not_authorship"])
+
+def verify_fingerprint(ctx, expected_hash):
+    r = report_fingerprint(ctx)
+    if not r["ok"]:
+        return r
+    exp = str(expected_hash or "").strip().lower()
+    import re as _re
+    ok = bool(_re.fullmatch(r"[0-9a-f]{64}", exp)) and exp == r["hash"]
+    return dict(ok=ok, abstained=False, hash=r["hash"], expected=exp,
+                reason="" if ok else "hash_mismatch_report_changed_or_wrong_hash")
+
+def _parse_dt(s):
+    from datetime import datetime
+    if isinstance(s, datetime):
+        return s
+    try:
+        return datetime.fromisoformat(str(s).replace("Z", "+00:00")).replace(tzinfo=None)
+    except Exception:
+        return None
+
+def schedule_next(sched, from_iso=None):
+    """V51: الموعد التالي محليًا؛ يعمل عند فتح الصفحة فقط."""
+    from datetime import datetime, timedelta
+    if not sched or sched.get("freq") not in ("daily", "weekly", "monthly"):
+        return dict(ok=False, abstained=True,
+                    reason="schedule_freq_daily_weekly_monthly")
+    frm = _parse_dt(from_iso) if from_iso else datetime.now()
+    if frm is None:
+        return dict(ok=False, abstained=True, reason="invalid_from_date")
+    t = sched.get("time") or "09:00"
+    try:
+        hh, mm = (int(x) for x in t.split(":"))
+        assert 0 <= hh <= 23 and 0 <= mm <= 59
+    except Exception:
+        return dict(ok=False, abstained=True, reason="invalid_time")
+    cand = frm.replace(hour=hh, minute=mm, second=0, microsecond=0)
+    if sched["freq"] == "daily":
+        if cand <= frm:
+            cand += timedelta(days=1)
+    elif sched["freq"] == "weekly":
+        # weekday هنا: 0=الأحد..6=السبت كما في JS
+        wd = sched.get("weekday", 1)
+        wd = min(6, max(0, wd)) if isinstance(wd, int) else 1
+        cur_wd = (cand.weekday() + 1) % 7
+        add = (wd - cur_wd) % 7
+        if add == 0 and cand <= frm:
+            add = 7
+        cand += timedelta(days=add)
+    else:
+        day = sched.get("day", 1)
+        day = min(28, max(1, day)) if isinstance(day, int) else 1
+        cand = cand.replace(day=day)
+        if cand <= frm:
+            cand = (cand.replace(day=1) + timedelta(days=32)).replace(day=day)
+    return dict(ok=True, abstained=False, next=cand.isoformat(),
+                timezone="device_local_time",
+                gaps=["runs_only_when_page_open_no_background_no_email_no_server"])
+
+def schedule_due(sched, now_iso=None):
+    from datetime import datetime, timedelta
+    if not sched or sched.get("enabled") is False:
+        return dict(ok=True, due=False, reason="disabled_or_missing")
+    now = _parse_dt(now_iso) if now_iso else datetime.now()
+    if now is None:
+        return dict(ok=False, abstained=True, reason="invalid_now")
+    cursor, last_due = now - timedelta(days=32), None
+    for _ in range(40):
+        nx = schedule_next(sched, cursor.isoformat())
+        if not nx["ok"]:
+            break
+        t = _parse_dt(nx["next"])
+        if t > now:
+            break
+        last_due, cursor = t, t + timedelta(seconds=1)
+    if last_due is None:
+        return dict(ok=True, due=False, reason="no_due_occurrence_yet")
+    last_run = _parse_dt(sched.get("last_run") or sched.get("lastRun"))
+    due = last_run is None or last_run < last_due
+    return dict(ok=True, due=due, due_at=last_due.isoformat(),
+                next=schedule_next(sched, now.isoformat()).get("next"))
+
+def schedule_op(lst, op=None):
+    op = op or {}; cur = list(lst or [])
+    if op.get("type") == "add":
+        if not str(op.get("title") or "").strip():
+            return dict(ok=False, abstained=True,
+                        reason="schedule_needs_title", list=cur)
+        item = dict(id=op.get("id") or "sched-%d-%s" % (
+                        len(cur) + 1,
+                        sha256_hex(str(op["title"]) + str(op.get("at") or ""))[:8]),
+                    title=str(op["title"])[:120],
+                    freq=op.get("freq") if op.get("freq") in
+                    ("daily", "weekly", "monthly") else "weekly",
+                    weekday=op.get("weekday", 1), day=op.get("day", 1),
+                    time=op.get("time") or "09:00", enabled=True, last_run="")
+        return dict(ok=True, list=(cur + [item])[-50:], item=item)
+    if op.get("type") == "remove":
+        return dict(ok=True, list=[x for x in cur if x.get("id") != op.get("id")])
+    if op.get("type") == "toggle":
+        return dict(ok=True, list=[dict(x, enabled=not x.get("enabled", True))
+                                   if x.get("id") == op.get("id") else x
+                                   for x in cur])
+    if op.get("type") == "mark_run":
+        return dict(ok=True, list=[dict(x, last_run=str(op.get("at") or "")[:40])
+                                   if x.get("id") == op.get("id") else x
+                                   for x in cur])
+    return dict(ok=True, list=cur)
+
+def archive_op(lst, op=None):
+    """V52: أرشيف تقارير محلي."""
+    op = op or {}; cur = list(lst or [])
+    if op.get("type") == "add":
+        e = op.get("entry") or {}
+        if not e.get("title") or not _finite_any(e.get("gap")) \
+                or not _finite_any(e.get("residual")):
+            return dict(ok=False, abstained=True, list=cur,
+                        reason="archive_entry_needs_title_and_finite_figures")
+        entry = dict(id=e.get("id") or "rep-" + sha256_hex(
+                        e["title"] + str(e.get("at") or "")
+                        + str(e.get("hash") or ""))[:10],
+                     title=str(e["title"])[:160],
+                     at=str(e.get("at") or "")[:40],
+                     snapshot=str(e.get("snapshot") or "")[:80],
+                     hash=str(e.get("hash") or "")[:80],
+                     gap=e["gap"], residual=e["residual"],
+                     peak=e.get("peak") if _finite_any(e.get("peak")) else None,
+                     items=[str(x) for x in (e.get("items") or [])][:50])
+        return dict(ok=True, entry=entry,
+                    list=([x for x in cur if x.get("id") != entry["id"]]
+                          + [entry])[-100:])
+    if op.get("type") == "remove":
+        return dict(ok=True, list=[x for x in cur if x.get("id") != op.get("id")])
+    return dict(ok=True, list=cur)
+
+def archive_search(lst, query=""):
+    cur = list(lst or []); q = str(query or "").strip().lower()
+    hits = [x for x in cur if q in " ".join(
+        [str(x.get(k) or "") for k in ("title", "snapshot", "at", "hash")]
+        + [str(i) for i in (x.get("items") or [])]).lower()] if q else cur
+    return dict(ok=True, total=len(cur), hits=hits,
+                note="local_archive_search_browser_storage_only")
+
+def archive_compare(a, b):
+    if not a or not b or not all(_finite_any(x.get(k))
+                                  for x in (a, b)
+                                  for k in ("gap", "residual")):
+        return dict(ok=False, abstained=True,
+                    reason="compare_needs_two_archive_entries_with_figures")
+    diff = lambda k: (b[k] - a[k]) if _finite_any(a.get(k)) \
+        and _finite_any(b.get(k)) else None
+    return dict(ok=True, abstained=False, a=a.get("id"), b=b.get("id"),
+                same_snapshot=a.get("snapshot") == b.get("snapshot"),
+                same_hash=bool(a.get("hash")) and a.get("hash") == b.get("hash"),
+                gap_diff=diff("gap"), residual_diff=diff("residual"),
+                peak_diff=diff("peak"),
+                items_only_a=[x for x in (a.get("items") or [])
+                              if x not in (b.get("items") or [])],
+                items_only_b=[x for x in (b.get("items") or [])
+                              if x not in (a.get("items") or [])])
+
+def openapi_static(ctx=None):
+    """V53: OpenAPI ثابت بلا خادم حي مدّعى."""
+    ctx = ctx or {}
+    doc = {"openapi": "3.1.0",
+           "info": {"title": "Economic Compass — static data & local engines",
+                    "version": "V70",
+                    "description": "Static demo. Only HTTP resources are "
+                    "data files; V20-V70 engines run locally. NO live API "
+                    "server, no authentication, no write endpoint. "
+                    "Zero approved forecasts.",
+                    "x-approved-forecasts": 0,
+                    "x-operational-approval": False},
+           "servers": [{"url": ".", "description": "Static site root"}],
+           "paths": {
+               "/data/data.json": {"get": {
+                   "summary": "Licensed snapshot (33 series, 12 sections, 58 additions)",
+                   "operationId": "getSnapshot",
+                   "responses": {"200": {
+                       "description": "Snapshot %s as of %s"
+                       % (ctx.get("snapshot") or "", ctx.get("as_of") or ""),
+                       "content": {"application/json": {"schema": {
+                           "type": "object",
+                           "required": ["snapshot_id", "as_of", "series"]}}}}}}},
+               "/data/licensed-history-embedded.csv": {"get": {
+                   "summary": "Full licensed history CSV (12,139 rows)",
+                   "operationId": "getLicensedHistory",
+                   "responses": {"200": {
+                       "description": "CSV with attribution columns",
+                       "content": {"text/csv": {
+                           "schema": {"type": "string"}}}}}}}},
+           "x-local-engines": {
+               "description": "Pure local functions, not HTTP endpoints.",
+               "engines": list(V20_V29) + list(V30_V39) + list(V40_V49) + [
+                   "qr_fingerprint", "periodic_reports_local",
+                   "report_archive", "openapi_static_docs",
+                   "workspaces_local", "collaboration_local",
+                   "approval_workflow_local", "health_monitoring_local",
+                   "auto_recovery", "fallback_sources"] + list(V60_V64) + list(V65_V70)},
+           "x-honest-limits": ["no_live_api_server", "no_authentication",
+                               "no_write_endpoints",
+                               "static_snapshot_not_live_data",
+                               "zero_approved_forecasts"]}
+    md = "\n".join([
+        "# Economic Compass — API documentation (static)", "",
+        "Snapshot: %s | As of: %s" % (ctx.get("snapshot") or "",
+                                      ctx.get("as_of") or ""), "",
+        "## Real HTTP resources (static files only)",
+        "- `GET data/data.json` — licensed snapshot JSON",
+        "- `GET data/licensed-history-embedded.csv` — full licensed history",
+        "", "## Local engines (not HTTP endpoints)",
+        "There is no live API server, no authentication, and no write "
+        "endpoint in this static demo.", "",
+        "Zero approved forecasts. No operational/government approval.", ""])
+    return dict(ok=True, abstained=False, openapi=doc,
+                json=json.dumps(doc, ensure_ascii=False, indent=2),
+                markdown=md, live_api=False,
+                gaps=["no_live_api_server_static_files_only",
+                      "local_engines_documented_not_http_endpoints"])
+
+def workspace_op(lst, op=None):
+    """V54: مساحات عمل محلية."""
+    op = op or {}; cur = list(lst or [])
+    if op.get("type") == "save":
+        if not str(op.get("name") or "").strip() or not op.get("scenario"):
+            return dict(ok=False, abstained=True, list=cur,
+                        reason="workspace_needs_name_and_scenario")
+        sc = op["scenario"]
+        clamp = lambda v, lo, hi: min(hi, max(lo, v)) \
+            if _finite_any(v) else 0
+        item = dict(id=op.get("id") or "ws-" + sha256_hex(
+                        str(op["name"]) + str(op.get("at") or ""))[:10],
+                    name=str(op["name"])[:120],
+                    at=str(op.get("at") or "")[:40],
+                    scenario=dict(
+                        oil_shock=clamp(sc.get("oil_shock", sc.get("oilShock")), -50, 100),
+                        gas_shock=clamp(sc.get("gas_shock", sc.get("gasShock")), -50, 120),
+                        fx_shock=clamp(sc.get("fx_shock", sc.get("fxShock")), -30, 60),
+                        fin=clamp(sc.get("fin"), 0, 5),
+                        fin_month=int(clamp(sc.get("fin_month",
+                                                   sc.get("finMonth", 1)), 1, 6))),
+                    report_items=[str(x) for x in
+                                  (op.get("report_items")
+                                   or op.get("reportItems") or [])][:100])
+        return dict(ok=True, item=item,
+                    list=([x for x in cur if x.get("id") != item["id"]]
+                          + [item])[-30:])
+    if op.get("type") == "load":
+        item = next((x for x in cur if x.get("id") == op.get("id")), None)
+        if not item:
+            return dict(ok=False, abstained=True,
+                        reason="workspace_not_found", list=cur)
+        return dict(ok=True, list=cur, item=item,
+                    scenario=dict(item["scenario"]),
+                    report_items=list(item["report_items"]))
+    if op.get("type") == "rename":
+        if not str(op.get("name") or "").strip():
+            return dict(ok=False, abstained=True,
+                        reason="workspace_needs_name", list=cur)
+        return dict(ok=True, list=[dict(x, name=str(op["name"])[:120])
+                                   if x.get("id") == op.get("id") else x
+                                   for x in cur])
+    if op.get("type") == "delete":
+        return dict(ok=True, list=[x for x in cur if x.get("id") != op.get("id")])
+    return dict(ok=True, list=cur,
+                note="local_workspaces_no_accounts_no_sharing")
+
+def comment_op(lst, op=None):
+    """V55: تعليقات محلية بلا مزامنة، هوية غير موثقة."""
+    op = op or {}; cur = list(lst or [])
+    if op.get("type") == "add":
+        if not str(op.get("text") or "").strip():
+            return dict(ok=False, abstained=True,
+                        reason="comment_needs_text", list=cur)
+        item = dict(id=op.get("id") or "c-" + sha256_hex(
+                        str(op["text"]) + str(op.get("at") or "")
+                        + str(op.get("author") or ""))[:10],
+                    author=str(op.get("author") or "")[:80] or "local-reviewer",
+                    text=str(op["text"])[:1000],
+                    at=str(op.get("at") or "")[:40], status="open",
+                    target=str(op.get("target") or "")[:120])
+        return dict(ok=True, item=item, list=(cur + [item])[-200:])
+    if op.get("type") in ("resolve", "reopen"):
+        return dict(ok=True, list=[
+            dict(x, status="resolved" if op["type"] == "resolve" else "open")
+            if x.get("id") == op.get("id") else x for x in cur])
+    if op.get("type") == "delete":
+        return dict(ok=True, list=[x for x in cur if x.get("id") != op.get("id")])
+    if op.get("type") == "import":
+        clean = []
+        for x in (op.get("comments") or [])[:200]:
+            if isinstance(x, dict) and str(x.get("text") or "").strip():
+                clean.append(dict(
+                    id=str(x.get("id") or "c-" + sha256_hex(
+                        x["text"] + str(x.get("at") or ""))[:10])[:60],
+                    author=str(x.get("author") or "imported")[:80],
+                    text=str(x["text"])[:1000],
+                    at=str(x.get("at") or "")[:40],
+                    status="resolved" if x.get("status") == "resolved" else "open",
+                    target=str(x.get("target") or "")[:120]))
+        by_id = {x["id"]: x for x in cur}
+        for x in clean:
+            by_id[x["id"]] = x
+        return dict(ok=True, imported=len(clean),
+                    list=list(by_id.values())[-200:])
+    open_n = sum(1 for x in cur if x.get("status") != "resolved")
+    return dict(ok=True, list=cur,
+                summary=dict(total=len(cur), open=open_n,
+                             resolved=len(cur) - open_n),
+                note="local_comments_manual_export_import_no_realtime_sync_identity_unverified")
+
+APPROVAL_FLOW = {"draft": ["in_review"],
+                 "in_review": ["approved_local", "rejected_local", "draft"],
+                 "approved_local": ["draft"],
+                 "rejected_local": ["draft", "in_review"]}
+
+def approval_op(state=None, op=None):
+    """V56: سير اعتماد محلي بسلسلة بصمات، لا اعتماد رسمي."""
+    op = op or {}; st = state if isinstance(state, dict) else {}
+    status = st.get("status") if st.get("status") in APPROVAL_FLOW else "draft"
+    history = list(st.get("history") or [])
+    if op.get("type") == "verify":
+        prev = st.get("base_hash") or "genesis"
+        for h in history:
+            expect = sha256_hex("|".join(
+                [prev, str(h.get("at") or ""), str(h.get("actor") or ""),
+                 str(h.get("action") or ""), str(h.get("note") or "")]))[:32]
+            if h.get("hash") != expect:
+                return dict(ok=False, abstained=False, status=status,
+                            reason="approval_history_hash_chain_broken")
+            prev = h["hash"]
+        return dict(ok=True, status=status, entries=len(history),
+                    note="hash_chain_proves_local_record_integrity_not_identity")
+    to = op.get("to")
+    if to not in APPROVAL_FLOW[status]:
+        return dict(ok=False, abstained=True,
+                    reason="invalid_transition_%s_to_%s" % (status, to),
+                    state=dict(status=status, title=st.get("title") or "",
+                               history=history))
+    if not str(op.get("actor") or "").strip():
+        return dict(ok=False, abstained=True,
+                    reason="approval_step_needs_actor_label_entered_locally",
+                    state=dict(status=status, title=st.get("title") or "",
+                               history=history))
+    at = str(op.get("at") or "")[:40]
+    actor = str(op["actor"])[:80]; note = str(op.get("note") or "")[:500]
+    prev = history[-1]["hash"] if history else \
+        (st.get("base_hash") or "genesis")
+    entry = dict(at=at, actor=actor, action=to, note=note,
+                 hash=sha256_hex("|".join([prev, at, actor, to, note]))[:32])
+    return dict(ok=True, entry=entry, official_approval=False,
+                approved_forecasts=0,
+                state=dict(status=to,
+                           title=str(op.get("title") or st.get("title")
+                                     or "")[:160],
+                           base_hash=(history + [entry])[-101]["hash"]
+                           if len(history) + 1 > 100
+                           else (st.get("base_hash") or "genesis"),
+                           history=(history + [entry])[-100:]),
+                gaps=["local_workflow_record_actor_label_unverified",
+                      "approved_local_is_not_government_or_operational_approval"])
+
+def health_check(series_count=None, licence_coverage_pct=None,
+                 snapshot_age_days=None, storage_bytes=None,
+                 engine_ms=None, recent_errors=0):
+    """V57: فحوص صحة محلية منفصلة، بلا درجة مركبة."""
+    checks = []
+    def add(cid, level, detail):
+        checks.append(dict(id=cid, level=level, detail=detail))
+    if not isinstance(series_count, int) or isinstance(series_count, bool):
+        add("series_count", "fail", "unknown")
+    else:
+        add("series_count", "pass" if series_count >= 33 else
+            "warn" if series_count > 0 else "fail", str(series_count))
+    if not _fin49(licence_coverage_pct, 0, 100):
+        add("licence_coverage", "fail", "unknown")
+    else:
+        add("licence_coverage",
+            "pass" if licence_coverage_pct >= 100 else
+            "warn" if licence_coverage_pct >= 80 else "fail",
+            "%.1f%%" % licence_coverage_pct)
+    if not _finite_any(snapshot_age_days):
+        add("snapshot_age", "fail", "unknown")
+    else:
+        add("snapshot_age", "fail" if snapshot_age_days < 0 else
+            "pass" if snapshot_age_days <= 7 else
+            "warn" if snapshot_age_days <= 45 else "fail",
+            "%sd_future" % snapshot_age_days if snapshot_age_days < 0
+            else "%sd" % snapshot_age_days)
+    if not _finite_any(storage_bytes):
+        add("local_storage", "warn", "unmeasured")
+    else:
+        add("local_storage", "pass" if storage_bytes < 2000000 else
+            "warn" if storage_bytes < 4500000 else "fail",
+            "%sB" % storage_bytes)
+    if not _finite_any(engine_ms):
+        add("engine_timing", "warn", "unmeasured")
+    else:
+        add("engine_timing", "pass" if engine_ms < 50 else
+            "warn" if engine_ms < 500 else "fail", "%.2fms" % engine_ms)
+    errs = recent_errors if isinstance(recent_errors, int) else 0
+    add("recent_local_errors", "pass" if errs == 0 else
+        "warn" if errs <= 3 else "fail", str(errs))
+    counts = {k: sum(1 for c in checks if c["level"] == k)
+              for k in ("pass", "warn", "fail")}
+    return dict(ok=counts["fail"] == 0, abstained=False, checks=checks,
+                counts=counts, composite_score=None,
+                gaps=["local_snapshot_health_only_no_server_uptime_no_sla",
+                      "timing_depends_on_this_device"])
+
+def recovery_plan(failures=0, base_delay_ms=1000, max_attempts=5,
+                  has_backup=False):
+    """V58: تراجع أسي ثم نسخة احتياطية أو امتناع معلن."""
+    failures = min(20, max(0, failures)) if isinstance(failures, int) else 0
+    base = base_delay_ms if _fin49(base_delay_ms, 100, 60000) else 1000
+    max_attempts = min(10, max(1, max_attempts)) \
+        if isinstance(max_attempts, int) else 5
+    if failures == 0:
+        return dict(ok=True, action="none", failures=0,
+                    note="no_failure_no_recovery_needed")
+    if failures >= max_attempts:
+        return dict(ok=bool(has_backup),
+                    action="restore_last_good_backup" if has_backup
+                    else "abstain_keep_current_snapshot",
+                    failures=failures, max_attempts=max_attempts,
+                    abstained=not has_backup,
+                    reason="" if has_backup
+                    else "retry_budget_exhausted_and_no_backup",
+                    gaps=["recovery_restores_local_backup_not_server_data"])
+    return dict(ok=True, action="retry_with_backoff", failures=failures,
+                max_attempts=max_attempts, attempt=failures + 1,
+                delay_ms=min(60000, base * 2 ** (failures - 1)),
+                schedule=[min(60000, base * 2 ** i)
+                          for i in range(max_attempts)],
+                note="exponential_backoff_capped_60s_local_retry_only")
+
+def recovery_restore(backup_text):
+    try:
+        parsed = json.loads(str(backup_text or ""))
+    except Exception:
+        return dict(ok=False, abstained=True,
+                    reason="backup_not_valid_json_current_state_kept")
+    if isinstance(parsed, dict) and \
+            parsed.get("schema") == "economic-compass-workspace/1" \
+            and isinstance(parsed.get("state"), dict):
+        return dict(ok=True, state=parsed["state"],
+                    lang=parsed.get("lang"),
+                    note="restored_from_local_workspace_backup")
+    if isinstance(parsed, dict) and ("scenario" in parsed
+                                      or "reportItems" in parsed):
+        return dict(ok=True, state=parsed, lang=None,
+                    note="restored_from_local_state_backup")
+    return dict(ok=False, abstained=True,
+                reason="backup_shape_unrecognized_current_state_kept")
+
+def fallback_select(chain, status_map=None):
+    """V59: اختيار مصدر بديل بامتناع معلن، بلا استبدال صامت."""
+    status_map = status_map or {}
+    if not chain or not chain.get("sources"):
+        return dict(ok=False, abstained=True, reason="fallback_chain_empty")
+    annotated = [dict(s, rank=i + 1,
+                      status=status_map.get(s.get("name"))
+                      if status_map.get(s.get("name"))
+                      in ("available", "unavailable") else "unknown")
+                 for i, s in enumerate(chain["sources"])]
+    chosen = next((s for s in annotated if s["status"] == "available"), None)
+    if chosen:
+        return dict(ok=True, abstained=False, chain=chain.get("id") or "",
+                    chosen=chosen, used_fallback=chosen["rank"] > 1,
+                    annotated=annotated,
+                    note="fallback_source_selected_licence_preserved"
+                    if chosen["rank"] > 1 else "primary_source_available")
+    any_unknown = any(s["status"] == "unknown" for s in annotated)
+    return dict(ok=False, abstained=True, chain=chain.get("id") or "",
+                annotated=annotated,
+                reason="source_status_unknown_not_assumed_available"
+                if any_unknown
+                else "all_sources_unavailable_abstain_use_labelled_snapshot_only",
+                gaps=["static_demo_does_not_fetch_fallback_live",
+                      "last_resort_is_labelled_snapshot_with_as_of_date"])
+
+def fallback_chains_from_sources(sources):
+    by_licence = {}
+    for s in (sources or []):
+        if not s or not s.get("source"):
+            continue
+        key = str(s.get("licence") or "unrecorded")
+        bucket = by_licence.setdefault(key, [])
+        if not any(x["name"] == s["source"] for x in bucket):
+            bucket.append(dict(name=s["source"], licence=key,
+                               series_count=s.get("series_count") or 0))
+    chains = []
+    for i, (licence, srcs) in enumerate(by_licence.items(), 1):
+        chains.append(dict(
+            id="chain-%d" % i, label=licence,
+            sources=[dict(s, role="primary" if j == 0 else "fallback")
+                     for j, s in enumerate(srcs)]
+            + [dict(name="local_snapshot_labelled",
+                    licence="snapshot_as_of_date",
+                    role="last_resort_snapshot", series_count=0)]))
+    return chains
+
+# ================= V60–V64 — تشغيل محلي صادق الحدود (مرآة Python) =================
+# محاكاة/خطة/PWA/حزمة نشر/تدقيق: لا خادم مختبر حملًا، لا تطبيق أصلي،
+# لا دفع خلفي، لا نشر حكومي، لا شهادة. صفر توقعات معتمدة دائمًا.
+
+def _r64(x):
+    return round(x * 1000) / 1000
+
+def _int64(v, lo, hi):
+    return isinstance(v, int) and not isinstance(v, bool) and lo <= v <= hi
+
+def load_stress_simulation(users=100, requests_per_user=20, service_ms=5,
+                           think_ms=1000, workers=4):
+    """V60: محاكاة حمل حسابية محلية، صفر مستخدمين حقيقيين مختبرين."""
+    if not _int64(users, 1, 100000) \
+            or not _int64(requests_per_user, 1, 10000) \
+            or not _fin49(service_ms, 0.01, 60000) \
+            or not _fin49(think_ms, 0, 3600000) \
+            or not _int64(workers, 1, 1024):
+        return dict(ok=False, abstained=True,
+                    reason="load_inputs_out_of_declared_range")
+    total = users * requests_per_user
+    offered = users * 1000 / (think_ms + service_ms)
+    capacity = workers * 1000 / service_ms
+    utilization = offered / capacity
+    saturated = utilization >= 1
+    completion = max(requests_per_user * (think_ms + service_ms) / 1000,
+                     total / capacity)
+    return dict(ok=True, abstained=False, hypothetical=True,
+                approved_forecasts=0, users=users,
+                requests_per_user=requests_per_user,
+                service_ms=service_ms, think_ms=think_ms, workers=workers,
+                total_requests=total, offered_rps=_r64(offered),
+                capacity_rps=_r64(capacity),
+                utilization=_r64(utilization), saturated=saturated,
+                queue_growth_per_sec=_r64(max(0, offered - capacity)),
+                est_response_ms=None if saturated
+                else _r64(service_ms / (1 - utilization)),
+                completion_sec=_r64(completion),
+                verdict="saturated_queue_grows_declared_model" if saturated
+                else "near_saturation_declared_model"
+                if utilization >= 0.7 else "stable_declared_model",
+                server_claim=False, real_users_tested=0,
+                assumptions=[
+                    "each_user_issues_one_request_per_think_plus_service_time",
+                    "workers_are_parallel_service_slots_in_the_declared_model",
+                    "response_estimate_is_mm1_style_service_over_one_minus_utilization"],
+                gaps=["local_arithmetic_simulation_only_no_server_load_test",
+                      "static_hosting_and_network_capacity_not_measured",
+                      "queueing_formula_is_declared_approximation_not_measured_latency",
+                      "browser_engine_time_depends_on_this_device"],
+                note="local_simulation_only_no_concurrent_users_were_tested")
+
+def disaster_recovery_plan(backup_age_hours=None, copies=None,
+                           offsite_copy=False, restore_tested_days_ago=None,
+                           restore_minutes=None, rpo_hours=24, rto_hours=4):
+    """V61: فحوص تعافٍ منفصلة مقابل RPO/RTO، بلا درجة مركبة."""
+    if not _fin49(rpo_hours, 0.01, 8760) \
+            or not _fin49(rto_hours, 0.01, 8760):
+        return dict(ok=False, abstained=True,
+                    reason="dr_targets_must_be_positive_hours")
+    age = backup_age_hours if _fin49(backup_age_hours, 0, 1e9) else None
+    copies_v = copies if _int64(copies, 0, 100) else None
+    tested = restore_tested_days_ago \
+        if _fin49(restore_tested_days_ago, 0, 1e9) else None
+    restore_min = restore_minutes \
+        if _fin49(restore_minutes, 0, 1e9) else None
+    checks = []
+    def add(cid, level, detail):
+        checks.append(dict(id=cid, level=level, detail=detail))
+    add("backup_exists", "fail" if age is None else "pass",
+        "unknown" if age is None else "%sh" % age)
+    add("backup_age_vs_rpo", "fail" if age is None else
+        "pass" if age <= rpo_hours else
+        "warn" if age <= 2 * rpo_hours else "fail",
+        "unknown" if age is None else "%sh<=RPO %sh" % (age, rpo_hours))
+    add("backup_copies", "fail" if copies_v is None else
+        "pass" if copies_v >= 3 else "warn" if copies_v == 2 else "fail",
+        "unknown" if copies_v is None else str(copies_v))
+    add("offsite_copy", "pass" if offsite_copy is True else "warn",
+        "yes" if offsite_copy is True else "no_or_unknown")
+    add("restore_tested", "fail" if tested is None else
+        "pass" if tested <= 90 else "warn" if tested <= 180 else "fail",
+        "never_or_unknown" if tested is None else "%sd" % tested)
+    add("restore_time_vs_rto", "warn" if restore_min is None else
+        "pass" if restore_min <= rto_hours * 60 else
+        "warn" if restore_min <= 1.5 * rto_hours * 60 else "fail",
+        "unmeasured" if restore_min is None
+        else "%smin<=RTO %sh" % (restore_min, rto_hours))
+    counts = {k: sum(1 for c in checks if c["level"] == k)
+              for k in ("pass", "warn", "fail")}
+    steps = ["export_dr_backup_bundle_with_sha256_fingerprint",
+             "keep_at_least_three_copies_one_offsite_or_offline",
+             "verify_bundle_fingerprint_before_restore",
+             "restore_into_clean_browser_profile_or_static_host_copy",
+             "re_run_quality_audit_and_test_suites_after_restore",
+             "drill_restore_at_least_every_90_days_and_record_minutes"]
+    plan = "\n".join(
+        ["# خطة تعافٍ محلية — بوصلة الاقتصاد / Local disaster-recovery plan",
+         "", "- RPO: %sh · RTO: %sh" % (rpo_hours, rto_hours),
+         "- صفر توقعات معتمدة — لا اعتماد تشغيلي/حكومي / Zero approved forecasts.",
+         ""] + ["- [%s] %s: %s" % (c["level"], c["id"], c["detail"])
+               for c in checks] + [""]
+        + ["%d. %s" % (i + 1, s) for i, s in enumerate(steps)] + [""])
+    return dict(ok=counts["fail"] == 0, abstained=False, checks=checks,
+                counts=counts, composite_score=None, rpo_hours=rpo_hours,
+                rto_hours=rto_hours, steps=steps, plan_markdown=plan,
+                gaps=["local_backup_plan_only_no_offsite_storage_provided",
+                      "restore_must_be_drilled_on_operator_infrastructure",
+                      "browser_local_storage_is_lost_if_device_and_exports_are_lost",
+                      "no_business_continuity_approval_claimed"],
+                note="separate_dr_checks_no_invented_composite_score")
+
+def _canonical64(v):
+    if v is None or isinstance(v, bool):
+        return json.dumps(v)
+    if isinstance(v, float):
+        if not math.isfinite(v):
+            return "null"
+        return str(int(v)) if v.is_integer() else repr(v)
+    if isinstance(v, int):
+        return str(v)
+    if isinstance(v, str):
+        return json.dumps(v, ensure_ascii=False)
+    if isinstance(v, (list, tuple)):
+        return "[" + ",".join(_canonical64(x) for x in v) + "]"
+    if isinstance(v, dict):
+        return "{" + ",".join(
+            json.dumps(str(k), ensure_ascii=False) + ":"
+            + _canonical64(v[k]) for k in sorted(v, key=str)) + "}"
+    return "null"
+
+def dr_backup_bundle(state, at="", snapshot="", as_of=""):
+    """V61: حزمة نسخ محلية ببصمة SHA-256 (سلامة لا سلطة)."""
+    if not isinstance(state, dict):
+        return dict(ok=False, abstained=True,
+                    reason="dr_backup_needs_state_object")
+    digest = sha256_hex(_canonical64(state))
+    bundle = dict(schema="economic-compass-dr-backup/1",
+                  exported_at=str(at or ""), snapshot=str(snapshot or ""),
+                  as_of=str(as_of or ""), hypothetical=True,
+                  approved_forecasts=0, state=state, sha256=digest)
+    return dict(ok=True, abstained=False, bundle=bundle, hash=digest,
+                text=json.dumps(bundle, ensure_ascii=False, indent=2),
+                gaps=["sha256_fingerprint_proves_integrity_not_authorship",
+                      "bundle_is_a_local_file_operator_must_store_copies_safely"])
+
+def dr_backup_verify(text):
+    try:
+        parsed = json.loads(str(text or ""))
+    except Exception:
+        return dict(ok=False, abstained=True,
+                    reason="dr_bundle_not_valid_json_current_state_kept")
+    import re as _re
+    if not isinstance(parsed, dict) \
+            or parsed.get("schema") != "economic-compass-dr-backup/1" \
+            or not isinstance(parsed.get("state"), dict) \
+            or not _re.fullmatch(r"[0-9a-f]{64}",
+                                 str(parsed.get("sha256") or "")):
+        return dict(ok=False, abstained=True,
+                    reason="dr_bundle_shape_unrecognized_current_state_kept")
+    digest = sha256_hex(_canonical64(parsed["state"]))
+    ok = digest == parsed["sha256"]
+    return dict(ok=ok, abstained=False, hash=digest,
+                expected=parsed["sha256"],
+                state=parsed["state"] if ok else None,
+                reason="" if ok
+                else "dr_bundle_hash_mismatch_tampered_or_corrupt")
+
+def pwa_readiness(has_manifest=False, service_worker="unknown",
+                  secure_context=False, has_icons=False,
+                  display_standalone=False,
+                  notification_permission="unknown", online=False):
+    """V62: جاهزية PWA بفحوص منفصلة، لا تطبيق أصلي ولا دفع."""
+    checks = []
+    def add(cid, level, detail):
+        checks.append(dict(id=cid, level=level, detail=detail))
+    add("manifest", "pass" if has_manifest is True else "fail",
+        "present" if has_manifest is True else "missing_or_unknown")
+    sw = service_worker if service_worker in (
+        "registered", "supported", "unsupported") else "unknown"
+    add("service_worker", "pass" if sw == "registered" else
+        "warn" if sw == "supported" else "fail", sw)
+    add("secure_context", "pass" if secure_context is True else "fail",
+        "https_or_localhost" if secure_context is True
+        else "not_secure_or_unknown")
+    add("icons", "pass" if has_icons is True else "warn",
+        "declared" if has_icons is True else "unknown")
+    add("installed_standalone",
+        "pass" if display_standalone is True else "warn",
+        "standalone" if display_standalone is True
+        else "browser_tab_or_unknown")
+    perm = notification_permission if notification_permission in (
+        "granted", "default", "denied", "unsupported") else "unknown"
+    add("notification_permission", "pass" if perm == "granted" else
+        "fail" if perm == "denied" else "warn", perm)
+    add("online", "pass" if online is True else "warn",
+        "online" if online is True else "offline_or_unknown")
+    counts = {k: sum(1 for c in checks if c["level"] == k)
+              for k in ("pass", "warn", "fail")}
+    return dict(ok=counts["fail"] == 0, abstained=False, checks=checks,
+                counts=counts, composite_score=None, native_app=False,
+                push_server=False,
+                gaps=["pwa_not_native_app_no_app_store_build",
+                      "local_notifications_only_no_push_server",
+                      "no_background_delivery_when_browser_closed",
+                      "install_prompt_depends_on_browser_and_https",
+                      "service_worker_requires_https_or_localhost_not_file"],
+                note="installable_pwa_and_local_notification_only")
+
+def notification_plan(permission="unknown", title="", body=""):
+    """V62: إشعار محلي من صفحة مفتوحة فقط، بامتناع بلا إذن."""
+    title = str(title or "").strip()[:120]
+    body = str(body or "").strip()[:300]
+    if not title:
+        return dict(ok=False, abstained=True,
+                    reason="notification_title_required")
+    if permission != "granted":
+        return dict(ok=False, abstained=True,
+                    reason="notification_permission_not_granted_local_only",
+                    permission=str(permission or "unknown"))
+    return dict(ok=True, abstained=False,
+                notification=dict(title=title, body=body,
+                                  tag="economic-compass-local",
+                                  renotify=False),
+                delivery="local_page_open_only", push_server=False,
+                gaps=["shown_only_from_open_page_by_user_action",
+                      "no_push_server_no_background_delivery"])
+
+def onprem_pack(port=8080, host="localhost", snapshot=""):
+    """V63: ملفات نشر داخلي ثابتة مولدة، لم تُنشر هنا."""
+    import re as _re
+    host = host if isinstance(host, str) and _re.fullmatch(
+        r"[a-z0-9.-]{1,80}", host, _re.I) else "localhost"
+    if not _int64(port, 1, 65535):
+        return dict(ok=False, abstained=True,
+                    reason="onprem_port_1_to_65535")
+    snap = str(snapshot or "")[:80]
+    files = {}
+    files["deploy/Dockerfile"] = "\n".join([
+        "# بوصلة الاقتصاد — صورة ثابتة فقط، بلا أسرار وبلا قاعدة بيانات",
+        "# Economic Compass static image only: no secrets, no database.",
+        "FROM nginx:alpine",
+        "COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf",
+        "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE /usr/share/nginx/html/",
+        "COPY assets/app.js assets/style.css assets/logo.jpg /usr/share/nginx/html/assets/",
+        "COPY data/data.json data/licensed-history-embedded.csv /usr/share/nginx/html/data/",
+        "COPY python/economic_compass.py python/README-AR.md /usr/share/nginx/html/python/",
+        "EXPOSE 80", ""])
+    files["deploy/docker-compose.yml"] = "\n".join([
+        "# تشغيل داخلي ثابت — المشغّل مسؤول عن TLS والمصادقة أمامه",
+        "services:", "  economic-compass:", "    build:",
+        "      context: ..", "      dockerfile: deploy/Dockerfile",
+        "    ports:", '      - "${EC_PORT:-' + str(port) + '}:80"',
+        "    read_only: true", "    tmpfs:",
+        "      - /tmp", "      - /var/cache/nginx", "      - /var/run",
+        "    cap_drop: [ALL]",
+        "    security_opt: [no-new-privileges:true]",
+        "    restart: unless-stopped", "    healthcheck:",
+        '      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]',
+        "      interval: 30s", "      timeout: 3s", "      retries: 3", ""])
+    files["deploy/nginx.conf"] = "\n".join([
+        "server {", "    listen 80;", "    server_name _;",
+        "    root /usr/share/nginx/html;", "    index index.html;",
+        "    server_tokens off;", "    client_max_body_size 1m;",
+        "    gzip on;",
+        "    gzip_types text/css application/javascript application/json text/csv;",
+        "    add_header X-Content-Type-Options nosniff always;",
+        "    add_header Referrer-Policy no-referrer always;",
+        "    add_header X-Frame-Options DENY always;",
+        "    add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'\" always;",
+        '    location = /healthz { access_log off; return 200 "ok\\n"; }',
+        "    location / {",
+        "        limit_except GET HEAD { deny all; }",
+        "        add_header X-Content-Type-Options nosniff always;",
+        "        add_header Referrer-Policy no-referrer always;",
+        "        add_header X-Frame-Options DENY always;",
+        "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'\" always;",
+        '        add_header Cache-Control "no-cache" always;',
+        "        try_files $uri $uri/ /404.html;", "    }",
+        "    location /assets/ {",
+        "        limit_except GET HEAD { deny all; }",
+        "        add_header X-Content-Type-Options nosniff always;",
+        "        add_header Referrer-Policy no-referrer always;",
+        "        add_header X-Frame-Options DENY always;",
+        "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'\" always;",
+        '        add_header Cache-Control "public, max-age=604800" always;',
+        "        try_files $uri =404;", "    }", "}", ""])
+    files["deploy/.env.example"] = "\n".join([
+        "# منفذ المضيف فقط — لا أسرار في هذه الحزمة الثابتة",
+        "EC_PORT=" + str(port), ""])
+    files["deploy/verify.sh"] = "\n".join([
+        "#!/bin/sh", "# تحقق محلي بعد النشر الداخلي — يتطلب curl عند المشغّل",
+        "set -eu", 'HOST="${1:-' + host + '}"',
+        'PORT="${2:-' + str(port) + '}"',
+        'curl -fsS "http://$HOST:$PORT/healthz"',
+        'curl -fsSI "http://$HOST:$PORT/" | grep -i "x-content-type-options"',
+        "curl -fsS \"http://$HOST:$PORT/data/data.json\" | grep -q '\"approved_forecasts\": 0'",
+        'echo "verify ok: static site up, zero approved forecasts"', ""])
+    files["deploy/README-AR.md"] = "\n".join([
+        "# نشر داخلي (On-Premise) — بوصلة الاقتصاد", "",
+        "حزمة ملفات ثابتة فقط: لا خادم تطبيق، لا قاعدة بيانات، لا أسرار،",
+        "وبيانات المستخدم تبقى في متصفحه (localStorage) ولا تُرفع للخادم.",
+        "صفر توقعات معتمدة — لا اعتماد تشغيلي/حكومي. اللقطة: "
+        + (snap or "غير مذكورة"), "",
+        "## التشغيل", "```bash",
+        "docker compose -f deploy/docker-compose.yml up -d --build",
+        "sh deploy/verify.sh " + host + " " + str(port), "```", "",
+        "## مسؤولية المشغّل",
+        "- TLS والمصادقة والتفويض: وكيل عكسي أمام الحاوية.",
+        "- تثبيت إصدار صورة nginx وفحصها قبل الإنتاج.",
+        "- النسخ الاحتياطي لملفات الموقع وحزم V61، وتدريب الاستعادة.",
+        "- اختبار الحزمة على بنيته قبل أي استخدام فعلي؛ لم تُنشر هنا.", "",
+        "## التحديث والتراجع",
+        "استبدل ملفات الموقع بنسخة موسومة، أعد البناء،",
+        "شغّل verify.sh واختبارات الجودة V64، والتراجع بإعادة النسخة السابقة.",
+        ""])
+    return dict(ok=True, abstained=False, port=port, host=host, files=files,
+                file_names=list(files), deployed=False,
+                tested_on_operator_infra=False,
+                gaps=[
+                    "package_generated_not_deployed_or_tested_on_operator_infrastructure",
+                    "tls_authentication_authorization_are_operator_responsibility",
+                    "static_files_only_user_data_stays_in_browser_local_storage",
+                    "no_government_operational_approval"],
+                note="onprem_static_package_files_only")
+
+def quality_audit(snapshot="", as_of="", approved_forecasts=None,
+                  licence_coverage_pct=None, series_count=None,
+                  hypothetical_labelled=False, snapshot_age_days=None,
+                  tests_run=None, tests_dom=None, tests_python=None,
+                  csp_present=False, external_scripts=None,
+                  secrets_found=None, eval_used=None,
+                  secure_context=False, local_data_only=False,
+                  no_tracking_declared=False):
+    """V64: تدقيق أدلة معلنة منفصل الفئات، لا شهادة ولا درجة مركبة."""
+    checks = []
+    def add(cid, category, level, detail):
+        checks.append(dict(id=cid, category=category, level=level,
+                           detail=detail))
+    approved = approved_forecasts \
+        if _fin49(approved_forecasts, 0, 1e9) else None
+    add("approved_forecasts_zero", "quality",
+        "pass" if approved == 0 else "fail",
+        "unknown" if approved is None else str(approved))
+    lic = licence_coverage_pct \
+        if _fin49(licence_coverage_pct, 0, 100) else None
+    add("licence_coverage", "quality",
+        "fail" if lic is None else "pass" if lic >= 100 else
+        "warn" if lic >= 80 else "fail",
+        "unknown" if lic is None else "%.1f%%" % lic)
+    series = series_count if _int64(series_count, 0, 100000) else None
+    add("series_count", "quality",
+        "fail" if series is None else "pass" if series >= 33 else
+        "warn" if series > 0 else "fail",
+        "unknown" if series is None else str(series))
+    add("hypothetical_labelled", "quality",
+        "pass" if hypothetical_labelled is True else "fail",
+        "labelled" if hypothetical_labelled is True else "not_declared")
+    age = snapshot_age_days if _fin49(snapshot_age_days, -1e9, 1e9) else None
+    add("snapshot_age", "quality",
+        "warn" if age is None else "fail" if age < 0 else
+        "pass" if age <= 45 else "warn" if age <= 90 else "fail",
+        "unknown" if age is None else "%sd" % age)
+    suites = sum(1 for v in (tests_run, tests_dom, tests_python)
+                 if _int64(v, 1, 1000000))
+    add("test_suites_evidence", "quality",
+        "pass" if suites == 3 else "warn",
+        "%d/3 suites with counts" % suites)
+    add("csp_present", "security",
+        "pass" if csp_present is True else "fail",
+        "present" if csp_present is True else "missing_or_unknown")
+    ext = external_scripts if _int64(external_scripts, 0, 10000) else None
+    add("external_scripts", "security",
+        "warn" if ext is None else "pass" if ext == 0 else "fail",
+        "unknown" if ext is None else str(ext))
+    sec = secrets_found if _int64(secrets_found, 0, 10000) else None
+    add("secrets_found", "security",
+        "warn" if sec is None else "pass" if sec == 0 else "fail",
+        "unknown" if sec is None else str(sec))
+    add("eval_used", "security",
+        "pass" if eval_used is False else
+        "fail" if eval_used is True else "warn",
+        "no" if eval_used is False else
+        "yes" if eval_used is True else "unknown")
+    add("secure_context", "security",
+        "pass" if secure_context is True else "warn",
+        "https_or_localhost" if secure_context is True
+        else "not_secure_or_unknown")
+    add("local_data_only", "privacy",
+        "pass" if local_data_only is True else "warn",
+        "browser_local_only" if local_data_only is True
+        else "not_declared")
+    add("no_tracking_declared", "privacy",
+        "pass" if no_tracking_declared is True else "warn",
+        "declared" if no_tracking_declared is True else "not_declared")
+    counts = {k: sum(1 for c in checks if c["level"] == k)
+              for k in ("pass", "warn", "fail")}
+    by_category = {}
+    for c in checks:
+        bucket = by_category.setdefault(
+            c["category"], {"pass": 0, "warn": 0, "fail": 0})
+        bucket[c["level"]] += 1
+    report = "\n".join([
+        "# تقرير تدقيق جودة/أمن/خصوصية — بوصلة الاقتصاد",
+        "# Quality / security / privacy audit report", "",
+        "- اللقطة / Snapshot: " + (snapshot or "unknown")
+        + " · كما في / As of: " + (as_of or "unknown"),
+        "- ناجح/تحذير/فاشل: %d/%d/%d (فحوص منفصلة، بلا درجة مركبة)"
+        % (counts["pass"], counts["warn"], counts["fail"]),
+        "- صفر توقعات معتمدة — لا اعتماد تشغيلي/حكومي، لا شهادة خارجية.", ""]
+        + ["- [%s] %s/%s: %s" % (c["level"], c["category"], c["id"],
+                                 c["detail"]) for c in checks]
+        + ["", "فجوات: تدقيق أدلة معلنة لا اختبار اختراق ولا شهادة خصوصية.",
+           ""])
+    return dict(ok=counts["fail"] == 0, abstained=False, checks=checks,
+                counts=counts, by_category=by_category,
+                composite_score=None, report_markdown=report,
+                certification_claimed=False,
+                gaps=["audit_of_declared_evidence_not_external_certification",
+                      "no_penetration_test_or_privacy_certification_claimed",
+                      "browser_and_device_matrix_not_fully_covered"],
+                note="independent_declared_evidence_audit_separate_checks")
+
+V60_V64 = ["load_stress_simulation_local", "disaster_recovery_local_plan",
+           "mobile_pwa_local_notifications",
+           "onpremise_deployment_package",
+           "independent_quality_security_privacy_audit"]
+
+# ================= V65–V70 — مؤشر وتأجيل وتعارض وتقييم وذاكرة وغرفة عمليات (مرآة Python) =================
+# أوزان ودرجات وافتراضات معلنة، امتناع عند نقص التغطية/البيانات،
+# بلا توصية حاسمة، صفر توقعات معتمدة، لا اعتماد تشغيلي/حكومي.
+
+def _r70(x):
+    return round(x * 1000) / 1000
+
+def composite_index(components=None, min_coverage_pct=70,
+                    sensitivity_delta=10):
+    """V65: مؤشر مركب /100 بأوزان معلنة وامتناع تحت تغطية دنيا وحساسية."""
+    if not isinstance(components, list) or not 2 <= len(components) <= 12 \
+            or not _fin49(min_coverage_pct, 1, 100) \
+            or not _fin49(sensitivity_delta, 0, 50):
+        return dict(ok=False, abstained=True,
+                    reason="composite_needs_2_to_12_components_and_declared_limits")
+    ids, total_w, scored_w = set(), 0.0, 0.0
+    for c in components:
+        if not isinstance(c, dict) or not isinstance(c.get("id"), str) \
+                or not c["id"].strip() or c["id"] in ids \
+                or not _fin49(c.get("weight"), 0.0001, 1000) \
+                or not (c.get("score") is None
+                        or _fin49(c.get("score"), 0, 100)):
+            return dict(ok=False, abstained=True,
+                        reason="composite_component_invalid_id_weight_or_score")
+        ids.add(c["id"]); total_w += c["weight"]
+        if c.get("score") is not None:
+            scored_w += c["weight"]
+    coverage = _r70(scored_w / total_w * 100)
+    missing = [c["id"] for c in components if c.get("score") is None]
+    scored = [c for c in components if c.get("score") is not None]
+    gaps = ["weights_are_declared_judgement_not_estimated_from_data",
+            "scores_are_user_entered_hypothetical_pressure_0_calm_100_severe",
+            "renormalization_over_scored_components_only_missing_not_zero",
+            "bands_are_declared_arbitrary_thresholds_not_official",
+            "composite_hides_component_detail_read_contributions"]
+    if coverage < min_coverage_pct or not scored:
+        return dict(ok=False, abstained=True, index=None,
+                    coverage_pct=coverage,
+                    min_coverage_pct=min_coverage_pct, missing=missing,
+                    reason="composite_coverage_below_declared_minimum_abstain",
+                    gaps=gaps, approved_forecasts=0, hypothetical=True)
+    def idx(lst):
+        return sum(c["score"] * c["weight"] for c in lst) \
+            / sum(c["weight"] for c in lst)
+    index = idx(scored)
+    contributions = sorted(
+        [dict(id=c["id"], score=c["score"], weight=c["weight"],
+              weight_share_pct=_r70(c["weight"] / scored_w * 100),
+              contribution=_r70(c["score"] * c["weight"] / scored_w))
+         for c in scored], key=lambda x: -x["contribution"])
+    sensitivity = []
+    for c in scored:
+        low = [dict(x, score=max(0, x["score"] - sensitivity_delta))
+               if x is c else x for x in scored]
+        high = [dict(x, score=min(100, x["score"] + sensitivity_delta))
+                if x is c else x for x in scored]
+        loo = idx([x for x in scored if x is not c]) \
+            if len(scored) > 1 else None
+        sensitivity.append(dict(
+            id=c["id"], index_if_score_minus_delta=_r70(idx(low)),
+            index_if_score_plus_delta=_r70(idx(high)),
+            leave_one_out_index=None if loo is None else _r70(loo),
+            leave_one_out_swing=None if loo is None
+            else _r70(abs(loo - index))))
+    return dict(
+        ok=True, abstained=False, hypothetical=True, approved_forecasts=0,
+        index=_r70(index), coverage_pct=coverage,
+        min_coverage_pct=min_coverage_pct, missing=missing,
+        band="low_declared_band" if index < 25
+        else "moderate_declared_band" if index < 50
+        else "elevated_declared_band" if index < 75
+        else "severe_declared_band",
+        contributions=contributions, sensitivity_delta=sensitivity_delta,
+        sensitivity=sensitivity,
+        sensitivity_range=[
+            _r70(min([index] + [s["index_if_score_minus_delta"]
+                                for s in sensitivity])),
+            _r70(max([index] + [s["index_if_score_plus_delta"]
+                                for s in sensitivity]))],
+        equal_weight_index=_r70(
+            sum(c["score"] for c in scored) / len(scored)),
+        max_leave_one_out_swing=max(
+            s["leave_one_out_swing"] for s in sensitivity)
+        if len(scored) > 1 else None,
+        gaps=gaps, note="declared_weights_composite_not_official_index")
+
+def cost_of_inaction(monthly_exposure_bn=None, escalation_pct_per_month=None,
+                     action_cost_now_bn=0, uncertainty_pct=30):
+    """V66: تكلفة عدم التحرك 1/3/6 أشهر بافتراض تصعيد معلن، لا توقع."""
+    if not _fin49(monthly_exposure_bn, 0, 1e6) \
+            or not _fin49(action_cost_now_bn, 0, 1e6) \
+            or not _fin49(escalation_pct_per_month, -20, 50) \
+            or not _fin49(uncertainty_pct, 0, 100):
+        return dict(ok=False, abstained=True,
+                    reason="inaction_needs_declared_exposure_escalation_uncertainty")
+    g = escalation_pct_per_month / 100
+    rows = []
+    for h in (1, 3, 6):
+        cumulative = sum(monthly_exposure_bn * ((1 + g) ** m - 1)
+                         for m in range(1, h + 1))
+        later = action_cost_now_bn * (1 + g) ** h
+        total = cumulative + (later - action_cost_now_bn)
+        band = abs(total) * uncertainty_pct / 100
+        rows.append(dict(
+            months=h,
+            monthly_extra_at_horizon=_r70(
+                monthly_exposure_bn * ((1 + g) ** h - 1)),
+            cumulative_extra=_r70(cumulative),
+            action_cost_later=_r70(later),
+            action_cost_increase=_r70(later - action_cost_now_bn),
+            total_delay_cost=_r70(total),
+            uncertainty_low=_r70(total - band),
+            uncertainty_high=_r70(total + band)))
+    return dict(
+        ok=True, abstained=False, hypothetical=True, approved_forecasts=0,
+        monthly_exposure_bn=monthly_exposure_bn,
+        action_cost_now_bn=action_cost_now_bn,
+        escalation_pct_per_month=escalation_pct_per_month,
+        uncertainty_pct=uncertainty_pct, rows=rows,
+        verdict="zero_delay_cost_under_declared_assumptions"
+        if (monthly_exposure_bn == 0 and action_cost_now_bn == 0)
+        or escalation_pct_per_month == 0
+        else "delay_costs_more_under_declared_escalation_assumption"
+        if escalation_pct_per_month > 0
+        else "delay_saves_under_declared_negative_escalation_not_a_forecast",
+        assumptions=[
+            "monthly_exposure_escalates_at_declared_rate_each_month",
+            "action_cost_escalates_at_same_declared_rate",
+            "uncertainty_band_is_declared_percentage_not_confidence_interval"],
+        gaps=["escalation_rate_is_user_assumption_not_a_forecast",
+              "no_discounting_or_second_order_effects_modelled",
+              "hypothetical_amounts_not_government_figures"],
+        note="cost_of_waiting_under_declared_assumptions_only")
+
+def policy_conflict(objectives=None, policies=None, threshold=10):
+    """V67: خريطة تعارض سياسات افتراضية، بلا فائز أو توصية."""
+    if not isinstance(objectives, list) \
+            or not 2 <= len(objectives) <= 8 \
+            or len(set(objectives)) != len(objectives) \
+            or any(not isinstance(o, str) or not o.strip()
+                   for o in objectives) \
+            or not isinstance(policies, list) \
+            or not 2 <= len(policies) <= 8 \
+            or not _fin49(threshold, 1, 100):
+        return dict(ok=False, abstained=True,
+                    reason="conflict_needs_2_to_8_objectives_and_policies")
+    ids, complete, incomplete = set(), [], []
+    for p in policies:
+        if not isinstance(p, dict) or not isinstance(p.get("id"), str) \
+                or not p["id"].strip() or p["id"] in ids \
+                or not isinstance(p.get("effects"), dict):
+            return dict(ok=False, abstained=True,
+                        reason="conflict_policy_invalid")
+        ids.add(p["id"])
+        vals = [p["effects"].get(o) for o in objectives]
+        if any(v is not None and not _fin49(v, -100, 100) for v in vals):
+            return dict(ok=False, abstained=True,
+                        reason="conflict_effect_outside_minus100_to_100")
+        if any(v is None for v in vals):
+            incomplete.append(p["id"])
+        else:
+            complete.append(p)
+    if len(complete) < 2:
+        return dict(ok=False, abstained=True, incomplete=incomplete,
+                    reason="conflict_needs_two_complete_policies_missing_not_zero",
+                    approved_forecasts=0, hypothetical=True)
+    pairs = []
+    for i in range(len(complete)):
+        for j in range(i + 1, len(complete)):
+            a, b = complete[i], complete[j]
+            conflict, aligned, c_sum, a_sum = [], [], 0.0, 0.0
+            for o in objectives:
+                x, y = a["effects"][o], b["effects"][o]
+                if abs(x) >= threshold and abs(y) >= threshold:
+                    if (x > 0) != (y > 0):
+                        conflict.append(o)
+                        c_sum += min(abs(x), abs(y))
+                    else:
+                        aligned.append(o)
+                        a_sum += min(abs(x), abs(y))
+            pairs.append(dict(
+                a=a["id"], b=b["id"], conflict_objectives=conflict,
+                aligned_objectives=aligned,
+                conflict_intensity=_r70(c_sum / len(objectives)),
+                alignment_intensity=_r70(a_sum / len(objectives))))
+    summaries = []
+    for p in complete:
+        helped = [o for o in objectives if p["effects"][o] >= threshold]
+        harmed = [o for o in objectives if p["effects"][o] <= -threshold]
+        vals = [p["effects"][o] for o in objectives]
+        worst_o = objectives[vals.index(min(vals))]
+        best_o = objectives[vals.index(max(vals))]
+        dominated_by = [q["id"] for q in complete if q is not p
+                        and all(q["effects"][o] >= p["effects"][o]
+                                for o in objectives)
+                        and any(q["effects"][o] > p["effects"][o]
+                                for o in objectives)]
+        summaries.append(dict(
+            id=p["id"], helped=helped, harmed=harmed,
+            neutral=[o for o in objectives
+                     if abs(p["effects"][o]) < threshold],
+            internal_tradeoff=bool(helped and harmed),
+            net_mean_declared_equal_weight=_r70(sum(vals) / len(vals)),
+            worst=dict(objective=worst_o, effect=p["effects"][worst_o]),
+            best=dict(objective=best_o, effect=p["effects"][best_o]),
+            dominated_by=dominated_by, pareto=not dominated_by))
+    return dict(
+        ok=True, abstained=False, hypothetical=True, approved_forecasts=0,
+        objectives=objectives, threshold=threshold, pairs=pairs,
+        summaries=summaries, incomplete=incomplete,
+        pairs_with_conflict=sum(1 for p in pairs
+                                if p["conflict_objectives"]),
+        total_pairs=len(pairs), recommendation=None, winner=None,
+        gaps=["effects_are_declared_hypothetical_judgements_minus100_to_100",
+              "equal_weight_net_mean_is_declared_not_a_recommendation",
+              "no_political_or_implementation_feasibility_modelled"],
+        note="conflict_map_only_no_winner_declared")
+
+def decision_evaluation(targets=None):
+    """V68: تقييم قرار مقابل أهداف بحالات منفصلة، بلا درجة مركبة."""
+    if not isinstance(targets, list) or not 1 <= len(targets) <= 12:
+        return dict(ok=False, abstained=True,
+                    reason="evaluation_needs_1_to_12_targets")
+    ids, items = set(), []
+    for t in targets:
+        if not isinstance(t, dict) or not isinstance(t.get("id"), str) \
+                or not t["id"].strip() or t["id"] in ids \
+                or not _fin49(t.get("target"), -1e12, 1e12) \
+                or not (t.get("actual") is None
+                        or _fin49(t.get("actual"), -1e12, 1e12)) \
+                or not _fin49(t.get("tolerance_pct", 0), 0, 100) \
+                or t.get("direction") not in ("higher_better",
+                                              "lower_better") \
+                or not _fin49(t.get("weight", 1), 0.0001, 1000):
+            return dict(ok=False, abstained=True,
+                        reason="evaluation_target_invalid")
+        ids.add(t["id"])
+        tol, weight = t.get("tolerance_pct", 0), t.get("weight", 1)
+        if t.get("actual") is None:
+            items.append(dict(id=t["id"], target=t["target"], actual=None,
+                              direction=t["direction"], tolerance_pct=tol,
+                              weight=weight, status="missing",
+                              deviation_abs=None, deviation_pct=None))
+            continue
+        band = abs(t["target"]) * tol / 100 if t["target"] != 0 else tol
+        dev = t["actual"] - t["target"]
+        dev_pct = _r70(dev / abs(t["target"]) * 100) \
+            if t["target"] != 0 else None
+        higher = t["direction"] == "higher_better"
+        status = "exceeded" if (t["actual"] > t["target"] + band
+                                if higher
+                                else t["actual"] < t["target"] - band) \
+            else "met" if (t["actual"] >= t["target"] - band
+                           if higher
+                           else t["actual"] <= t["target"] + band) \
+            else "missed"
+        items.append(dict(
+            id=t["id"], target=t["target"], actual=t["actual"],
+            direction=t["direction"], tolerance_pct=tol, weight=weight,
+            status=status, deviation_abs=_r70(dev),
+            deviation_pct=dev_pct,
+            favourable_deviation_pct=None if dev_pct is None
+            else _r70(dev_pct if higher else -dev_pct),
+            tolerance_band=_r70(band)))
+    counts = dict(exceeded=0, met=0, missed=0, missing=0)
+    for i in items:
+        counts[i["status"]] += 1
+    evaluated = [i for i in items if i["status"] != "missing"]
+    if not evaluated:
+        return dict(ok=False, abstained=True, items=items, counts=counts,
+                    composite_score=None,
+                    reason="evaluation_all_actuals_missing_abstain",
+                    approved_forecasts=0, hypothetical=True)
+    w_eval = sum(i["weight"] for i in evaluated)
+    w_met = sum(i["weight"] for i in evaluated
+                if i["status"] != "missed")
+    return dict(
+        ok=True, abstained=False, hypothetical=True, approved_forecasts=0,
+        items=items, counts=counts, composite_score=None,
+        coverage_pct=_r70(len(evaluated) / len(items) * 100),
+        weighted_met_share_pct=_r70(w_met / w_eval * 100),
+        verdict="incomplete_missing_actuals" if counts["missing"] > 0
+        else "some_targets_missed" if counts["missed"] > 0
+        else "all_targets_met_or_exceeded",
+        gaps=["targets_and_actuals_are_user_entered_hypothetical_unless_sourced",
+              "tolerance_band_is_declared_percentage_or_absolute_if_target_zero",
+              "met_share_is_not_a_composite_performance_score"],
+        note="separate_target_statuses_no_composite_score")
+
+def economic_memory(entries=None, query="", kind=None):
+    """V69: ذاكرة موجود/افتراضي موسوم فقط، لا تاريخ مختلق."""
+    kind_filter = kind if kind and kind != "all" else None
+    q = str(query or "").strip().lower()
+    if not isinstance(entries, list) or len(entries) > 500 \
+            or (kind_filter and kind_filter not in
+                ("licensed", "hypothetical", "user_entered")):
+        return dict(ok=False, abstained=True,
+                    reason="memory_needs_up_to_500_entries_and_valid_kind_filter")
+    seen, valid, rejected = set(), [], []
+    for i, e in enumerate(entries):
+        bad = not isinstance(e, dict) \
+            or not isinstance(e.get("id"), str) or not e["id"].strip() \
+            or e["id"] in seen \
+            or not isinstance(e.get("label"), str) \
+            or not e["label"].strip() \
+            or e.get("kind") not in ("licensed", "hypothetical",
+                                     "user_entered") \
+            or not isinstance(e.get("source"), str) \
+            or not e["source"].strip() \
+            or not (e.get("date") is None or _valid_date(e.get("date")))
+        if bad:
+            rejected.append(dict(
+                index=i,
+                id=str(e.get("id")) if isinstance(e, dict)
+                and e.get("id") else "",
+                reason="memory_entry_needs_unique_id_label_kind_source_valid_date"))
+            continue
+        seen.add(e["id"])
+        valid.append(dict(id=e["id"], label=e["label"].strip()[:300],
+                          kind=e["kind"],
+                          source=e["source"].strip()[:300],
+                          date=e.get("date"),
+                          detail=str(e.get("detail") or "")[:300]))
+    counts_by_kind = dict(licensed=0, hypothetical=0, user_entered=0)
+    for e in valid:
+        counts_by_kind[e["kind"]] += 1
+    hits = [e for e in valid
+            if (not kind_filter or e["kind"] == kind_filter)
+            and (not q or q in " ".join(
+                [e["id"], e["label"], e["source"], e["detail"],
+                 e["date"] or ""]).lower())]
+    hits.sort(key=lambda e: e["id"])
+    hits.sort(key=lambda e: e["date"] or "", reverse=True)
+    if not hits:
+        return dict(ok=False, abstained=True, entries=[],
+                    rejected=rejected, counts_by_kind=counts_by_kind,
+                    total_valid=len(valid),
+                    reason="memory_no_matching_entries_absence_is_not_evidence",
+                    approved_forecasts=0, hypothetical=True)
+    return dict(
+        ok=True, abstained=False, hypothetical=True, approved_forecasts=0,
+        entries=hits, rejected=rejected, counts_by_kind=counts_by_kind,
+        total_valid=len(valid), matched=len(hits),
+        gaps=["memory_contains_only_supplied_snapshot_hypothetical_user_entries",
+              "absence_of_an_entry_is_not_evidence_nothing_happened",
+              "hypothetical_entries_are_not_historical_events"],
+        note="labelled_memory_only_no_invented_history")
+
+def operations_room(snapshot="", as_of="", index=None, delay=None,
+                    conflict=None, evaluation=None, memory=None,
+                    approved_forecasts=None, snapshot_age_days=None):
+    """V70: غرفة عمليات تجمع لوحات V65–V69 بفحوص منفصلة، بلا توصية."""
+    checks = []
+    def add(cid, level, detail):
+        checks.append(dict(id=cid, level=level, detail=detail))
+    idx = index if isinstance(index, dict) else None
+    add("composite_index_panel",
+        "pass" if idx and _fin49(idx.get("value"), 0, 100)
+        and _fin49(idx.get("coverage_pct"), 70, 100)
+        else "warn" if idx and _fin49(idx.get("value"), 0, 100)
+        else "fail",
+        "%s/100 coverage %s%%" % (idx["value"], idx["coverage_pct"])
+        if idx and _fin49(idx.get("value"), 0, 100)
+        else "missing_or_abstained")
+    dly = delay if isinstance(delay, dict) else None
+    add("cost_of_inaction_panel",
+        "pass" if dly and _fin49(dly.get("total6"), -1e9, 1e9)
+        else "fail",
+        "6mo %s bn (hypothetical)" % dly["total6"]
+        if dly and _fin49(dly.get("total6"), -1e9, 1e9)
+        else "missing_or_abstained")
+    conf = conflict if isinstance(conflict, dict) else None
+    add("policy_conflict_panel",
+        ("warn" if conf["pairs_with_conflict"] > 0 else "pass")
+        if conf and _int64(conf.get("total_pairs"), 1, 100) else "fail",
+        "%s/%s pairs conflict"
+        % (conf["pairs_with_conflict"], conf["total_pairs"])
+        if conf and _int64(conf.get("total_pairs"), 1, 100)
+        else "missing_or_abstained")
+    ev = evaluation if isinstance(evaluation, dict) else None
+    add("decision_evaluation_panel",
+        ("warn" if ev["missed"] > 0 or ev["missing"] > 0 else "pass")
+        if ev and _int64(ev.get("total"), 1, 100) else "fail",
+        "missed %s missing %s of %s"
+        % (ev["missed"], ev["missing"], ev["total"])
+        if ev and _int64(ev.get("total"), 1, 100)
+        else "missing_or_abstained")
+    mem = memory if isinstance(memory, dict) else None
+    add("economic_memory_panel",
+        "pass" if mem and _int64(mem.get("licensed"), 1, 100000)
+        else "warn" if mem and _int64(mem.get("entries"), 1, 100000)
+        else "fail",
+        "%s entries, %s licensed"
+        % (mem["entries"], mem.get("licensed", 0))
+        if mem and _int64(mem.get("entries"), 0, 100000)
+        else "missing_or_empty")
+    approved = approved_forecasts \
+        if _fin49(approved_forecasts, 0, 1e9) else None
+    add("approved_forecasts_zero",
+        "pass" if approved == 0 else "fail",
+        "unknown" if approved is None else str(approved))
+    age = snapshot_age_days \
+        if _fin49(snapshot_age_days, -1e9, 1e9) else None
+    add("snapshot_age",
+        "warn" if age is None else "fail" if age < 0
+        else "pass" if age <= 45 else "warn" if age <= 90 else "fail",
+        "unknown" if age is None else "%sd" % age)
+    counts = dict(pass_=0, warn=0, fail=0)
+    for c in checks:
+        counts["pass_" if c["level"] == "pass" else c["level"]] += 1
+    counts = {"pass": counts["pass_"], "warn": counts["warn"],
+              "fail": counts["fail"]}
+    brief = "\n".join([
+        "# موجز غرفة عمليات — بوصلة الاقتصاد / Operations-room brief", "",
+        "- اللقطة / Snapshot: %s · كما في / As of: %s"
+        % (snapshot or "unknown", as_of or "unknown"),
+        "- صفر توقعات معتمدة — لا اعتماد تشغيلي/حكومي، أرقام افتراضية موسومة.",
+        "- Zero approved forecasts — no operational/government approval.",
+        ""] + ["- [%s] %s: %s" % (c["level"], c["id"], c["detail"])
+               for c in checks]
+        + ["", "لا توصية قرار آلية: اللوحات للنقاش البشري فقط.",
+           "No automated decision recommendation: panels are for human discussion.",
+           ""])
+    return dict(
+        ok=counts["fail"] == 0, abstained=False, hypothetical=True,
+        approved_forecasts=0, checks=checks, counts=counts,
+        composite_score=None, recommendation=None,
+        brief_markdown=brief,
+        verdict="not_ready_missing_or_failed_panels"
+        if counts["fail"] > 0
+        else "discuss_with_declared_gaps" if counts["warn"] > 0
+        else "ready_for_human_discussion_only",
+        gaps=["operations_room_aggregates_declared_panels_not_live_feeds",
+              "no_automated_decision_recommendation",
+              "hypothetical_panels_are_not_government_figures"],
+        note="separate_panel_checks_human_discussion_only")
+
+V65_V70 = ["composite_index_declared_weights",
+           "cost_of_inaction_horizons", "policy_conflict_map",
+           "decision_evaluation_vs_targets",
+           "economic_memory_labelled_only", "operations_room_panels"]
+
+V50_V59 = ["qr_signature_verification_hash", "periodic_reports_local",
+           "report_archive_search_compare", "api_docs_openapi_static",
+           "workspaces_local", "collaboration_local_comments_review",
+           "approval_workflow_local", "performance_health_monitoring_local",
+           "auto_recovery_update_failure", "fallback_sources"]
+
+
+V40_V49 = ["debt_sustainability", "fdi", "geopolitics_climate_risk",
+           "drag_drop_report_builder", "offline_interactive_reports",
+           "ppt_editable_charts", "excel_formulas_powerquery",
+           "powerbi_import_pack", "parquet_sdmx_json_export",
+           "bilingual_reports"]
+
+V20_V29 = ["nowcast", "early_warning", "stress", "digital_twin",
+           "policy_sim", "reverse_solve", "sourced_assistant",
+           "auto_eda", "anomaly", "root_cause"]
+
+V30_V39 = ["news_intelligence", "explainable_ai", "model_monitoring",
+           "automated_research", "peer_comparison", "governorates_map",
+           "sectors", "supply_trade", "food_energy_water", "labor_wages"]
+
+
 def main():
     o, g, f = oil_ref(), gas_ref(), fx_ref(fin=2, fin_month=5)
     print(f"نفط افتراضي: Δ={o['delta']:.2f} = سعر {o['price']:.2f} + صرف {o['fx']:.2f} + تفاعل {o['inter']:.2f} مليار جنيه")

@@ -30,16 +30,16 @@ function makeWorld(storage, opts) { opts = opts || {};
     els.set(id, el); return el;
   };
   function seedValues(html) {
-    for (const m of html.matchAll(/<select id=([\w-]+)>([\s\S]*?)<\/select>/g)) {
+    for (const m of html.matchAll(/<select id="?([\w-]+)"?>([\s\S]*?)<\/select>/g)) {
       const opts = [...m[2].matchAll(/<option(?: value="([^"]*)")?([^>]*)>([^<]*)/g)];
       const sel = opts.find(o => /selected/.test(o[2])) || opts[0];
       if (sel) { mkEl(m[1]).value = sel[1] !== undefined ? sel[1] : sel[3]; mkEl(m[1])._control = true; }
     }
-    for (const m of html.matchAll(/<input[^>]* id=([\w-]+)[^>]*>/g)) {
+    for (const m of html.matchAll(/<input[^>]* id="?([\w-]+)"?[^>]*>/g)) {
       const v = /value="([^"]*)"/.exec(m[0]);
       mkEl(m[1])._control = true; if (v) mkEl(m[1]).value = v[1];
     }
-    for (const m of html.matchAll(/<textarea id=([\w-]+)[^>]*>([\s\S]*?)<\/textarea>/g)) {
+    for (const m of html.matchAll(/<textarea id="?([\w-]+)"?[^>]*>([\s\S]*?)<\/textarea>/g)) {
       mkEl(m[1]).value = m[2]; mkEl(m[1])._control = true; }
   }
   const document = {
@@ -57,9 +57,14 @@ function makeWorld(storage, opts) { opts = opts || {};
         return [...els.values()].filter(e => e._control);
       if (sel.includes(".card") || sel.includes(".hero")) {
         const cnt = (mkEl("main")._html.match(/class="?card|class=hero/g) || []).length;
-        return Array.from({ length: cnt }, (_, i) => {
-          const c = mkEl("card" + i + Math.random());
-          c.className = "card"; return c; });
+        // stubs عابرة لا تُسجَّل في els (تسجيلها كان يسرّب ذاكرة بلا حد)
+        return Array.from({ length: cnt }, () => ({
+          className: "card", dataset: {}, style: {}, textContent: "",
+          classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+          querySelectorAll: () => [], querySelector: () => null,
+          closest: () => null, appendChild() {}, addEventListener() {},
+          setAttribute() {}, getAttribute: () => null, remove() {},
+          focus() {}, click() {} }));
       }
       if (sel.includes("restorebar")) return [];
       const attr = /\[data-([\w-]+)\]/.exec(sel);
@@ -67,7 +72,12 @@ function makeWorld(storage, opts) { opts = opts || {};
       const name = "data-" + attr[1];
       const re = new RegExp(name + '(?:="([^"]*)"|=([^\\s>]+))', "g");
       return [...pool.matchAll(re)].map(m => {
-        const b = mkEl("btn" + Math.random());
+        const b = { dataset: {}, style: {}, textContent: "", value: "",
+          classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+          setAttribute() {}, getAttribute: () => null, remove() {},
+          closest: () => null, appendChild() {}, addEventListener() {},
+          querySelectorAll: () => [], querySelector: () => null,
+          focus() {}, click() {} };
         const key = attr[1].replace(/-(\w)/g, (_, c) => c.toUpperCase());
         b.dataset[key] = m[1] !== undefined ? m[1] : m[2];
         return b; });
@@ -97,7 +107,12 @@ function makeWorld(storage, opts) { opts = opts || {};
 (async () => {
   const NAV = ["home","ops","sections","explorer","compare","energy","liquidity",
     "forecast","whatif","chain","decision","alerts","calendar","time","assistant",
-    "trust","updates","reports","tools","method","lab","sandbox"];
+    "trust","updates","reports","tools","method","lab","sandbox",
+    "nowcast","earlywarn","stress","twin","policy","reverse","eda","anomaly","rootcause",
+    "news","explain","monitor","research","peers","govmap","sectors","trade","few","labor",
+    "debt","fdi","georisk","builder","offline","pptchart","excelpq","powerbi","exports48","bilingual",
+    "verify50","schedule51","archive52","apidocs53","workspaces54","collab55","approval56","health57","recovery58","fallback59",
+    "load60","disaster61","mobile62","onprem63","quality64"];
   const w = makeWorld({});
   await w.start();
   for (const v of NAV) {
@@ -250,8 +265,243 @@ function makeWorld(storage, opts) { opts = opts || {};
   w8.go("lab");
   ok(w8.main().includes("متى نحتاج إلى التمويل؟"),
     "V19 simplified term: financing timing heading");
+  // V20-V29 labs render with results, honest labels, no NaN
+  for (const [v, needle] of [["nowcast","التقدير الآني"],["earlywarn","إشارات الخطر"],
+      ["stress","اختبار الضغط"],["twin","التوأم الرقمي"],["policy","محاكاة السياسات"],
+      ["reverse","الحل العكسي"],["eda","استكشاف"],["anomaly","النقاط الشاذة"],
+      ["rootcause","لماذا تغيّرت"]]) {
+    w8.go(v);
+    ok(w8.main().includes(needle) && w8.main().includes("صفر توقعات معتمدة")
+       && !w8.main().includes("NaN") && !w8.main().includes("undefined"),
+       "V20-V29 screen " + v + " renders honest result");
+  }
+  w8.go("nowcast");
+  ok(w8.pool().includes("90.20") || w8.main().includes("90"),
+     "V20 nowcast shows licensed Dubai last value");
+  w8.go("assistant");
+  ok(w8.main().includes("مساعد بمصادر"), "V26 sourced assistant card present");
+  w8.go("home");
+  ok(w8.pool().includes("مختبرات بحثية"), "V20-V29 home labs strip present");
   w8.go("trust");
   ok(w8.main().includes("من أين جاءت الأرقام؟"),
     "V19 simplified term: trust heading");
+  // V20-V29 round2: EN labs, hidden guard, lang-switch recalc
+  const w9 = makeWorld({ "ec-lang": JSON.stringify("en") });
+  await w9.start();
+  for (const v of ["nowcast","twin","policy","rootcause"]) {
+    w9.go(v);
+    ok(w9.main().includes("Zero approved forecasts") && !w9.main().includes("NaN"),
+       "V20-V29 EN screen " + v);
+  }
+  w9.go("twin"); w9.el("twDemand").value = "25";
+  w9.el("twDemand").oninput();
+  const twinBefore = w9.el("twOut").innerHTML;
+  w9.el("langBtn").onclick();
+  ok(w9.el("twDemand").value === "25" && w9.el("twOut").innerHTML.length > 100
+     && !w9.el("twOut").innerHTML.includes("NaN"),
+     "V23 lang switch preserves lever and recalcs");
+  // V30-V39 labs render honest results, gaps declared, no NaN
+  for (const [v, needle] of [["news","ذكاء الأخبار"],["explain","تفسير النموذج"],
+      ["monitor","مراقبة النموذج"],["research","بحث آلي"],["peers","مقارنة الأقران"],
+      ["govmap","خريطة المحافظات"],["sectors","القطاعات"],["trade","الإمداد والتجارة"],
+      ["few","غذاء وطاقة ومياه"],["labor","العمالة والأجور"]]) {
+    w8.go(v);
+    ok(w8.main().includes(needle) && w8.main().includes("صفر توقعات معتمدة")
+       && !w8.main().includes("NaN") && !w8.main().includes("undefined"),
+       "V30-V39 screen " + v + " renders honest result");
+  }
+  w8.go("govmap");
+  ok((w8.el("gvOut").innerHTML.match(/govtile/g) || []).length >= 27
+     && w8.main().includes("بلا حدود مرخصة")
+     && w8.el("gvOut").innerHTML.includes("لا بيانات"),
+     "V35 govmap 27 schematic tiles, no licensed boundaries, no-data declared");
+  w8.go("few");
+  ok(w8.el("fewOut").innerHTML.includes("فجوة معلنة"), "V38 water gap declared on screen");
+  w8.go("labor");
+  ok(w8.el("lbOut").innerHTML.includes("فجوة أجور"), "V39 wage gap declared before entry");
+  w8.el("lbWageNow").value = "110"; w8.el("lbWagePrev").value = "100";
+  w8.el("lbInfl").value = "10"; w8.el("lbWageNow").oninput();
+  ok(w8.el("lbOut").innerHTML.includes("10.0%")
+     && !w8.el("lbOut").innerHTML.includes("NaN"),
+     "V39 entered wages recalc nominal change");
+  w8.go("news");
+  ok(w8.el("niOut").innerHTML.includes("GDELT") && w8.main().includes("بلا عناوين مختلقة"),
+     "V30 news screen sourced GDELT, no invented headlines");
+  w8.go("home");
+  ok(w8.pool().includes("مختبرات V30"), "V30-V39 home labs strip present");
+  const w11 = makeWorld({ "ec-lang": JSON.stringify("en") });
+  await w11.start();
+  for (const v of ["news","explain","peers","govmap","few","labor"]) {
+    w11.go(v);
+    ok(w11.main().includes("Zero approved forecasts") && !w11.main().includes("NaN"),
+       "V30-V39 EN screen " + v);
+  }
+  w11.go("trade"); w11.el("trShock").value = "100"; w11.el("trShock").oninput();
+  const tradeBefore = w11.el("trOut").innerHTML;
+  w11.el("langBtn").onclick();
+  ok(w11.el("trShock").value === "100" && w11.el("trOut").innerHTML.length > 100
+     && !w11.el("trOut").innerHTML.includes("NaN"),
+     "V37 lang switch preserves shock and recalcs");
+  const w12 = makeWorld({ "ec-state": JSON.stringify({ hiddenNav: ["govmap"] }) });
+  await w12.start(); w12.go("govmap");
+  ok(!w12.main().includes("خريطة المحافظات —"), "V35 hidden guard redirects #govmap");
+  const w10 = makeWorld({ "ec-state": JSON.stringify({ hiddenNav: ["nowcast"] }) });
+  await w10.start(); w10.go("nowcast");
+  ok(!w10.main().includes("التقدير الآني —"), "V20 hidden guard redirects #nowcast");
+  // V40-V49 screens render honest results, gaps declared, no NaN
+  for (const [v, needle] of [["debt","استدامة الدين"],["fdi","الاستثمار الأجنبي"],
+      ["georisk","مخاطر جيوسياسية"],["builder","منشئ التقارير"],
+      ["offline","دون اتصال"],["pptchart","قابل للتحرير"],
+      ["excelpq","Power Query"],["powerbi","Power BI"],
+      ["exports48","Parquet"],["bilingual","ثنائي اللغة"]]) {
+    w8.go(v);
+    ok(w8.main().includes(needle) && w8.main().includes("صفر توقعات معتمدة")
+       && !w8.main().includes("NaN") && !w8.main().includes("undefined"),
+       "V40-V49 screen " + v + " renders honest result");
+  }
+  w8.go("debt");
+  ok(w8.el("dbOut").innerHTML.includes("World Bank")
+     && w8.el("dbOut").innerHTML.includes("فجوات معلنة"),
+     "V40 debt screen sourced indicators and declared gaps");
+  w8.el("dbD0").value = "50"; w8.el("dbD0").oninput();
+  ok(!w8.el("dbOut").innerHTML.includes("NaN"),
+     "V40 debt hypothetical inputs recalc");
+  w8.go("builder");
+  ok(w8.el("bdOut").innerHTML.includes("draggable")
+     && w8.el("bdOut").innerHTML.includes("معاينة التقرير"),
+     "V43 builder drag-drop blocks with preview");
+  w8.go("powerbi");
+  ok(w8.main().includes("ليست ملف PBIX"),
+     "V47 PowerBI screen declares no PBIX/live connector");
+  w8.go("bilingual");
+  ok(w8.el("biOut").innerHTML.includes("متطابقة"),
+     "V49 bilingual parity shown on screen");
+  w8.go("home");
+  ok(w8.pool().includes("مختبرات V40"), "V40-V49 home labs strip present");
+  const w14 = makeWorld({ "ec-lang": JSON.stringify("en") });
+  await w14.start();
+  for (const v of ["debt","builder","exports48","bilingual"]) {
+    w14.go(v);
+    ok(w14.main().includes("Zero approved forecasts") && !w14.main().includes("NaN"),
+       "V40-V49 EN screen " + v);
+  }
+  const w13 = makeWorld({ "ec-state": JSON.stringify({ hiddenNav: ["debt"] }) });
+  await w13.start(); w13.go("debt");
+  ok(!w13.main().includes("استدامة الدين —"), "V40 hidden guard redirects #debt");
+  // V50-V59 screens render honest local results, limits declared, no NaN
+  for (const [v, needle] of [["verify50","بصمة تحقق"],["schedule51","جدول محلي"],
+      ["archive52","أرشيف تقارير"],["apidocs53","OpenAPI"],
+      ["workspaces54","مساحات عمل"],["collab55","تعليقات ومراجعة"],
+      ["approval56","سير اعتماد محلي"],["health57","مراقبة صحة"],
+      ["recovery58","استرداد تلقائي"],["fallback59","مصادر بديلة"]]) {
+    w8.go(v);
+    ok(w8.main().includes(needle) && w8.main().includes("صفر توقعات معتمدة")
+       && !w8.main().includes("NaN") && !w8.main().includes("undefined"),
+       "V50-V59 screen " + v + " renders honest local result");
+  }
+  w8.go("verify50");
+  ok(w8.el("vfOut").innerHTML.includes("<svg") && w8.el("vfOut").innerHTML.includes("SHA-256")
+     && w8.main().includes("لا توقيع رقمي بسلطة"),
+     "V50 QR svg and fingerprint shown, no signature authority claimed");
+  w8.go("apidocs53");
+  ok(w8.main().includes("لا خادم API حي"), "V53 screen declares no live API server");
+  w8.go("approval56");
+  ok(w8.main().includes("ليس اعتمادًا حكوميًا"), "V56 screen declares local-only approval");
+  w8.go("fallback59");
+  ok(w8.el("fbOut").innerHTML.includes("local_snapshot_labelled")
+     && w8.main().includes("لا استبدال صامت"),
+     "V59 fallback chains with labelled snapshot last resort");
+  w8.go("home");
+  ok(w8.pool().includes("مختبرات V50"), "V50-V59 home labs strip present");
+  for (const v of ["verify50","schedule51","apidocs53","approval56","fallback59"]) {
+    w14.go(v);
+    ok(w14.main().includes("Zero approved forecasts") && !w14.main().includes("NaN"),
+       "V50-V59 EN screen " + v);
+  }
+  const w15 = makeWorld({ "ec-state": JSON.stringify({ hiddenNav: ["verify50"] }) });
+  await w15.start(); w15.go("verify50");
+  ok(!w15.main().includes("QR وبصمة تحقق"), "V50 hidden guard redirects #verify50");
+  // V60-V64 screens render honest local results, limits declared, no NaN
+  for (const [v, needle] of [["load60","محاكاة محلية فقط"],
+      ["disaster61","تعافٍ من الكوارث"],["mobile62","لا تطبيق أصلي"],
+      ["onprem63","حزمة نشر داخلي"],["quality64","تدقيق جودة"]]) {
+    w8.go(v);
+    ok(w8.main().includes(needle) && w8.main().includes("صفر توقعات معتمدة")
+       && !w8.main().includes("NaN") && !w8.main().includes("undefined"),
+       "V60-V64 screen " + v + " renders honest local result");
+  }
+  w8.go("load60");
+  ok(w8.main().includes("صفر مستخدمين حقيقيين")
+     && w8.el("ldOut").innerHTML.includes("stable_declared_model"),
+     "V60 screen declares simulation only, stable verdict shown");
+  w8.go("mobile62");
+  ok(w8.main().includes("لا خادم دفع")
+     && w8.el("mbOut").innerHTML.includes("notification_permission"),
+     "V62 screen declares no push server, permission check shown");
+  w8.go("onprem63");
+  ok(w8.main().includes("لم تُنشر")
+     && w8.el("opOut").innerHTML.includes("deploy/Dockerfile"),
+     "V63 screen declares not deployed, package files listed");
+  w8.go("quality64");
+  ok(w8.main().includes("لا اختبار اختراق")
+     && w8.el("qaOut").innerHTML.includes("approved_forecasts_zero"),
+     "V64 screen declares no pentest/certification, checks shown");
+  w8.go("home");
+  ok(w8.pool().includes("مختبرات V60"), "V60-V64 home labs strip present");
+  for (const v of ["load60","disaster61","mobile62","onprem63","quality64"]) {
+    w14.go(v);
+    ok(w14.main().includes("Zero approved forecasts")
+       && !w14.main().includes("NaN"),
+       "V60-V64 EN screen " + v);
+  }
+  const w16 = makeWorld({ "ec-state": JSON.stringify({ hiddenNav: ["load60"] }) });
+  await w16.start(); w16.go("load60");
+  ok(!w16.main().includes("اختبار حمل وضغط"), "V60 hidden guard redirects #load60");
+  // V65-V70 screens render honest hypothetical results, limits declared
+  for (const [v, needle] of [["index65", "مؤشر مركب"],
+      ["inaction66", "تكلفة عدم التحرك"], ["conflict67", "تعارض السياسات"],
+      ["evaluate68", "تقييم قرار"], ["memory69", "ذاكرة اقتصادية"],
+      ["opsroom70", "غرفة عمليات"]]) {
+    w8.go(v);
+    ok(w8.main().includes(needle) && w8.main().includes("صفر توقعات معتمدة")
+       && !w8.main().includes("NaN") && !w8.main().includes("undefined"),
+       "V65-V70 screen " + v + " renders honest hypothetical result");
+  }
+  w8.go("index65");
+  ok(w8.el("ciOut").innerHTML.includes("62.5")
+     && w8.main().includes("المفقود لا يُحسب صفرًا"),
+     "V65 screen shows 62.5/100 and missing-not-zero rule");
+  w8.go("inaction66");
+  ok(w8.el("iaOut").innerHTML.includes("0.469")
+     && w8.main().includes("ليس فترة ثقة"),
+     "V66 screen shows 6-month 0.469 and band-is-not-CI label");
+  w8.go("conflict67");
+  ok(w8.el("pcOut").innerHTML.includes("28.8")
+     && w8.main().includes("بلا فائز"),
+     "V67 screen shows conflict intensity and no-winner label");
+  w8.go("evaluate68");
+  ok(w8.el("evOut").innerHTML.includes("incomplete_missing_actuals")
+     && w8.main().includes("لا درجة مركبة"),
+     "V68 screen shows missing-actual verdict, no composite");
+  w8.go("memory69");
+  ok(w8.el("memOut").innerHTML.includes("hypothetical")
+     && w8.main().includes("لا تاريخ مختلق"),
+     "V69 screen shows labelled kinds and no-invented-history label");
+  w8.go("opsroom70");
+  ok(w8.el("opsOut").innerHTML.includes("composite_index_panel")
+     && w8.main().includes("لا توصية قرار آلية"),
+     "V70 screen shows panel checks and no-automated-recommendation label");
+  w8.go("home");
+  ok(w8.pool().includes("مختبرات V65"), "V65-V70 home labs strip present");
+  for (const v of ["index65", "inaction66", "conflict67", "evaluate68",
+      "memory69", "opsroom70"]) {
+    w14.go(v);
+    ok(w14.main().includes("Zero approved forecasts")
+       && !w14.main().includes("NaN"),
+       "V65-V70 EN screen " + v);
+  }
+  const w17 = makeWorld({ "ec-state": JSON.stringify({ hiddenNav: ["index65"] }) });
+  await w17.start(); w17.go("index65");
+  ok(!w17.main().includes("مؤشر مركب /100"), "V65 hidden guard redirects #index65");
   console.log("\nDOM SMOKE TOTAL " + n + " passed");
 })().catch(e => { console.error("DOM SMOKE FAILED:", e.message); process.exit(1); });

@@ -853,3 +853,52 @@ body.dark .v2-spark path{stroke:var(--gold)}
 @media print{.v19-hero{background:#fff!important;color:#102840!important}
  .v19-hero h2,.v19-hero p{color:#102840!important}
  .v19-choices,.v19-modes{display:none!important}}
+
+/* V20–V29 research labs */
+.v29-lvl{display:inline-block;padding:.1rem .6rem;border-radius:999px;font-weight:700;border:1px solid var(--border)}
+.v29-red{background:#FBE9EA;color:#6E1F28}
+.v29-amber{background:#FBF6E9;color:#4D3D00}
+.v29-green{background:#E6F4F1;color:#06473E}
+.v29-grey{background:var(--surface2);color:var(--muted)}
+body.dark .v29-red{background:#4A1420;color:#FFD7DB}
+body.dark .v29-amber{background:#4A3A08;color:#FFE9A8}
+body.dark .v29-green{background:#06382F;color:#B9F2E4}
+.v29-strip p button{margin:.15rem}
+@media print{.v29-strip{display:none!important}}
+/* V30–V39 labs */
+.v39-strip p button{margin:.15rem}
+.govgrid{display:grid;gap:.35rem;margin:1rem 0}
+.govtile{border:1px solid var(--border);border-radius:8px;padding:.45rem .3rem;text-align:center;min-height:52px;display:flex;flex-direction:column;justify-content:center;gap:.15rem;background:var(--surface2)}
+.govtile b{font-size:.82rem;line-height:1.25}
+.govtile span{font-size:.78rem;color:var(--muted)}
+.gov-nodata{background:var(--surface2);color:var(--muted)}
+.gov-b0{background:#E6F4F1;color:#06473E}.gov-b1{background:#CDE8D8;color:#0B3D2E}
+.gov-b2{background:#FBF6E9;color:#4D3D00}.gov-b3{background:#F7DFC0;color:#5A3400}
+.gov-b4{background:#FBE9EA;color:#6E1F28}
+.gov-b0 span,.gov-b1 span,.gov-b2 span,.gov-b3 span,.gov-b4 span{color:inherit}
+body.dark .gov-b0{background:#06382F;color:#B9F2E4}body.dark .gov-b1{background:#0B4A3A;color:#CFF5E2}
+body.dark .gov-b2{background:#4A3A08;color:#FFE9A8}body.dark .gov-b3{background:#5A3A10;color:#FFDDB0}
+body.dark .gov-b4{background:#4A1420;color:#FFD7DB}
+@media (max-width:640px){.govgrid{grid-template-columns:repeat(5,minmax(56px,1fr))!important;overflow-x:auto}
+ .govtile{min-height:46px}.govtile b{font-size:.72rem}}
+@media print{.v39-strip{display:none!important}.govtile{break-inside:avoid}}
+
+/* V40–V49: منشئ تقارير ومعاينات */
+.blocklist{list-style:none;padding:0;margin:.6rem 0}
+.blocklist li{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;
+ border:1px solid var(--border,#c9c2ae);border-radius:.6rem;
+ padding:.55rem .8rem;margin:.4rem 0;background:var(--card,#fffdf5);
+ cursor:grab}
+.blocklist li:active{cursor:grabbing}
+.blocklist li b{flex:1;min-width:10rem}
+.preview{white-space:pre-wrap;word-break:break-word;max-height:26rem;
+ overflow:auto;border:1px solid var(--border,#c9c2ae);border-radius:.6rem;
+ padding:.8rem;font-size:.86rem;line-height:1.55}
+
+/* V50–V59: QR وبصمات */
+.qrbox{display:flex;justify-content:center;padding:1rem;background:#fff;
+ border:1px solid var(--border,#c9c2ae);border-radius:.6rem;margin:.6rem 0}
+.qrbox svg{max-width:min(320px,80vw);height:auto}
+.okmsg{color:#0a6b4f;font-weight:600}
+body.dark .okmsg{color:#7fe3c0}
+@media print{.v59-strip{display:none!important}}

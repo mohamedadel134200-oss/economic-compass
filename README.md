@@ -1,7 +1,7 @@
 # بوصلة الاقتصاد | Economic Compass
 **نقرأ المؤشرات، ونستشرف المستقبل** — فريق بوصلة القرار
 
-نسخة GitHub تفاعلية ثابتة V19 (تجربة مستخدم مبسطة: سؤال واحد وسبعة اختيارات، ثلاثة أوضاع، ربط مؤشرات صريح) — (بلا خادم أو مفاتيح) من منصة بوصلة الاقتصاد البحثية V18.2.1.
+نسخة GitHub تفاعلية ثابتة V70 (V19 تجربة مستخدم مبسطة: سؤال واحد وسبعة اختيارات، ثلاثة أوضاع، ربط مؤشرات صريح؛ V20–V70 مختبرات بحثية) — (بلا خادم أو مفاتيح) من منصة بوصلة الاقتصاد البحثية V18.2.1.
 بيانات مرخصة قابلة لإعادة التوزيع بإسنادها + أمثلة افتراضية موسومة فقط.
 **صفر توقعات معتمدة. لا اعتماد تشغيلي/حكومي. الأرقام الافتراضية ليست أرقامًا حكومية فعلية.**
 
@@ -43,6 +43,25 @@ Python واختبارات ذهبية مشتركة (`tests/golden.json`). الا�
 combobox بحث بـEscape، جولة aria-modal بتركيز محصور، أهداف لمس ≥44px،
 طباعة فاتحة بلا أزرار/مدخلات وجداول غير مقصوصة، وتبديل اللغة يحفظ حالة الشاشة.
 
+**مختبرات V20–V29 البحثية** (تفاصيلها في `V20-V29-CHANGELOG-AR.md`، ومرآة
+Python لكل محرك): تقدير آني واعٍ بالإتاحة fail-closed بامتناع تحت 13 نقطة
+ونطاق غير معاير (V20)، إنذار مبكر بعتبات معلنة بلا مؤشر مركب مختلق (V21)،
+شبكة ضغط بلا ازدواج (V22)، توأم رقمي برافعات معلنة (V23)، محاكاة سياسات
+بلا حسم أبجدي (V24)، حل عكسي بعدم جدوى معلنة بعد شهر الذروة (V25)، مساعد
+محلي بمصادر وفترة ولقطة أو امتناع (V26)، استكشاف تلقائي وصفي (V27)، كشف
+شذوذ بوسيط/MAD نافذة سابقة (V28)، وتفكيك أثر محاسبي دقيق المجموع لا
+سببي (V29). كل مختبر ينزّل JSON ويضيف ملخصًا للتقرير.
+
+**مختبرات V30–V39 البحثية** (تفاصيلها في `V30-V39-CHANGELOG-AR.md`، ومرآة
+Python لكل محرك): ذكاء أخبار محلي موثق من حجم GDELT بلا عناوين/مشاعر
+مختلقة (V30)، تفسير ريدج خطي دقيق ليس SHAP (V31)، مراقبة نموذج بعتبات
+معلنة بلا تبديل تلقائي (V32)، بحث آلي موثق من اللقطة فقط (V33)، مقارنة
+أقران بوحدة/فترة معلنة ومصر غائبة عن التضخم معلنة (V34)، خريطة محافظات
+بلاطات تخطيطية **بلا حدود مرخصة** وبلا قيم رسمية في اللقطة (V35)، قطاعات
+بتغطية/اتجاه بلا مؤشر مركب (V36)، تعرض واردات وقود بافتراضات معلنة
+(V37)، غذاء WFP وطاقة Ember و**مياه فجوة معلنة بلا قيمة مختلقة** (V38)،
+وتشغيل ILOSTAT مع **أجور مدخلة موسومة أو فجوة** (V39).
+
 **حدود الترجمة EN بصدق:** واجهة الشاشات والجولة والمساعد والرسوم وأسماء السلاسل
 والأقسام ومذكرة القرار (تتبع لغة الواجهة) مترجمة؛ نصوص الفجوات وحالات/أسماء/
 مبررات الإضافات الـ58 ووصف السلاسل التحذيري مصدرها عربي وتُوسم «Arabic source»
@@ -54,6 +73,7 @@ python3 -m http.server 8000
 # افتح http://localhost:8000
 node tests/run-tests.js
 node tests/dom-smoke.js
+node tests/run-quality-audit.js
 python3 python/economic_compass.py
 python3 python/test_economic_compass.py
 ```
@@ -61,11 +81,61 @@ python3 python/test_economic_compass.py
 ادفع المستودع ثم فعّل Pages من GitHub Actions (الملف `.github/workflows/pages.yml` جاهز).
 المسارات نسبية فتعمل تحت مسار فرعي باسم المستودع، و404 يحافظ على hash الشاشة.
 
+**مختبرات V40–V49** (تفاصيلها في `V40-V49-CHANGELOG-AR.md`، ومرآة
+Python لكل محرك): استدامة دين بمؤشرات موثقة ومسار افتراضي معلن ليس
+DSA رسميًا (V40)، استثمار أجنبي موثق بلا تفصيل مختلق (V41)، مخاطر
+جيوسياسية ومناخية بإشارات منفصلة ومناخ مدخل أو فجوة (V42)، منشئ
+تقارير بالسحب والإفلات (V43)، تقرير تفاعلي دون اتصال بملف واحد صفر
+مراجع خارجية (V44)، رسم PowerPoint أصلي قابل للتحرير (V45)، Excel
+بصيغ حية وتعليمات Power Query (V46)، حزمة Power BI استيراد وتعليمات
+بلا موصّل حي مدّعى (V47)، تصدير Parquet/SDMX/JSON بالمتصفح بحدود
+معلنة (V48)، وتقرير ثنائي اللغة بأرقام متطابقة مفحوصة آليًا (V49).
+
+**مختبرات V50–V59 المؤسسية المحلية** (تفاصيلها في
+`V50-V59-CHANGELOG-AR.md`، ومرآة Python لكل محرك): QR يولّد محليًا
+ببصمة SHA-256 هي **سلامة لا سلطة توقيع** (V50)، تقارير دورية بجدول
+محلي **يُفحص عند فتح الصفحة فقط** (V51)، أرشيف تقارير بحث ومقارنة
+(V52)، OpenAPI 3.1 ثابت **بلا خادم API حي** (V53)، مساحات عمل
+(V54) وتعليقات مراجعة (V55) وسير اعتماد بسجل بصمات (V56) — كلها
+محلية بهوية غير موثقة و«الاعتماد المحلي» ليس رسميًا — صحة محلية
+بفحوص منفصلة بلا درجة مركبة (V57)، استرداد بتراجع أسي ونسخة
+احتياطية محلية أو امتناع معلن (V58)، ومصادر بديلة بسلسلة معلنة
+وامتناع عند المجهول/التعذر بلا استبدال صامت (V59).
+
+**مختبرات V60–V64 التشغيل المحلي الصادق** (تفاصيلها في
+`V60-V64-CHANGELOG-AR.md`، ومرآة Python لكل محرك): محاكاة حمل/ضغط
+حسابية محلية بافتراضات معلنة **بلا خادم وصفر مستخدمين حقيقيين
+مختبرين** (V60)، خطة تعافٍ من الكوارث بفحوص RPO/RTO منفصلة وحزمة
+نسخ احتياطي محلية ببصمة SHA-256 **بلا تخزين خارجي مقدّم** (V61)،
+PWA قابلة للتثبيت بعامل خدمة شبكة-أولًا وإشعارات محلية من صفحة
+مفتوحة **بلا تطبيق أصلي ولا خادم دفع** (V62)، حزمة نشر داخلي
+Docker/nginx في `deploy/` **ملفات مولدة لم تُنشر هنا** وTLS/المصادقة
+مسؤولية المشغّل (V63)، وتدقيق جودة/أمن/خصوصية بأدلة معلنة وحزمة
+اختبار مستقلة `tests/run-quality-audit.js` **بلا اختبار اختراق أو
+شهادة** (V64).
+
+**مختبرات V65–V70 القرارية الافتراضية** (تفاصيلها في
+`V65-V70-CHANGELOG-AR.md`، ومرآة Python لكل محرك): مؤشر مركب /100
+بأوزان معلنة و**امتناع تحت حد تغطية معلن** وحساسية خطوة واحدة
+وحذف-مكوّن (V65)، تكلفة عدم تحرك 1/3/6 أشهر بتصعيد معلن ونطاق عدم
+يقين **ليس فترة ثقة** (V66)، خريطة تعارض سياسات افتراضية **بلا فائز
+أو توصية** (V67)، تقييم قرار مقابل أهداف بحالات
+تجاوز/تحقق/إخفاق/مفقود منفصلة **بلا درجة مركبة** (V68)، ذاكرة
+اقتصادية من الموجود المرخص والافتراضي الموسوم فقط **بلا تاريخ
+مختلق** (V69)، وغرفة عمليات تجمع لوحات V65–V69 بفحوص منفصلة
+للنقاش البشري **بلا توصية آلية أو بث حي** (V70).
+
 ## حدود صريحة
 الوضع المتصل (FastAPI/أدوار خادمية/نشر مؤسسي) غير مفعّل هنا؛ GitHub Pages ثابت
-فلا يُشغّل Python على الخادم — حزمة Python تُنزّل وتُشغّل محليًا. DOCX/PPTX/XLSX/Parquet/SDMX
-تحتاج الوضع المتصل. 8 تعريفات P0 محجوبة بلا مالكين. مدخلات الزائر محلية بالمتصفح فقط
+فلا يُشغّل Python على الخادم — حزمة Python تُنزّل وتُشغّل محليًا.
+محاكاة الحمل V60 حسابية محلية لا اختبار خادم، وPWA V62 ليست تطبيقًا أصليًا ولا دفعًا خلفيًا، وحزمة النشر الداخلي V63 ملفات لم تُنشر أو تُختبر على بنية مشغّل هنا، وتدقيق V64 أدلة معلنة لا شهادة. مؤشر V65 أوزانه ودرجاته معلنة/افتراضية ويمتنع تحت حد التغطية، وتكلفة التأجيل V66 افتراض تصعيد لا توقع، وتعادل/تعارض V67 بلا فائز، وذاكرة V69 موجود/موسوم فقط، وغرفة عمليات V70 لوحات نقاش بلا توصية آلية. DOCX/PPTX/XLSX تولّد محليًا (V45 رسم PPTX أصلي قابل للتحرير، V46 صيغ Excel
+حية + Power Query)، وParquet بمجموعة فرعية دنيا معلنة قُرئت بـpyarrow أثناء
+التطوير وSDMX-JSON بأسلوب SDMX غير موثق بسجل رسمي (V48)، وحزمة Power BI
+ملفات استيراد وتعليمات فقط — ليست PBIX ولا موصّلًا حيًا (V47). 8 تعريفات P0 محجوبة بلا مالكين. مدخلات الزائر محلية بالمتصفح فقط
 وتُطهَّر عند البدء؛ لا تُرفع للخارج.
+
+الاختبارات: محركات JS ‏545، شاشات DOM ‏230، تدقيق جودة مستقل 57،
+دوال Python ‏17 — كلها ناجحة في المراجعة الشاملة النهائية.
 
 ## English
 Static interactive research demo of Economic Compass (Decision Compass Team):
@@ -73,7 +143,70 @@ Static interactive research demo of Economic Compass (Decision Compass Team):
 documented derived charts for S08–S12), 58 additions (12 computed examples,
 7 programmed abstentions, 39 explanation/status only), 33 licensed series,
 hypothetical labelled scenarios, zero approved forecasts, no
-operational/government approval. Egyptian visual identity throughout:
+operational/government approval. V20–V29 research labs (see
+`V20-V29-CHANGELOG-AR.md`, Python mirror per engine): availability-aware
+nowcasting with abstention, declared-threshold early warning, stress
+grid, digital twin, policy simulator, reverse solve, sourced local
+assistant, auto EDA, trailing-MAD anomalies, exact-sum root-cause
+decomposition — all research/hypothetical, zero approved forecasts.
+V30–V39 research labs (see `V30-V39-CHANGELOG-AR.md`, Python mirror per
+engine): local sourced GDELT news-volume intelligence with no invented
+headlines/sentiment, exact linear ridge explanation (not SHAP), declared-
+threshold model monitoring, snapshot-only sourced auto-research, peer
+comparison with unit/period declared (Egypt absent from inflation, declared),
+schematic governorate tile map with **no licensed boundaries** and no
+official values in the snapshot, sector coverage/direction with no
+composite score, declared-assumption fuel-import exposure, WFP food +
+Ember energy with **water a declared gap**, and ILOSTAT employment with
+**user-entered labelled wages or a declared gap**. V40–V49 labs (see `V40-V49-CHANGELOG-AR.md`, Python mirror per engine):
+debt sustainability with sourced indicators and a declared hypothetical
+path (not an official DSA), sourced FDI with no invented breakdown,
+separate geopolitics/climate signals (climate user-entered or a declared
+gap), drag-drop report builder, single-file offline interactive report
+with zero external references, native editable PowerPoint chart, Excel
+live formulas plus Power Query instructions, a Power BI import pack
+(CSV/M/DAX/theme/instructions — **not PBIX, no live connector**),
+browser Parquet (declared minimal subset, read back with pyarrow during
+development)/SDMX-JSON (style only, not registry-validated)/JSON export,
+and a bilingual report with machine-checked numeric parity.
+V50–V59 local institutional labs (see `V50-V59-CHANGELOG-AR.md`, Python
+mirror per engine): locally generated QR with a SHA-256 **integrity
+fingerprint, not signature authority** (V50), periodic reports on a
+local schedule **checked only when the page is open** (V51), searchable
+comparable report archive (V52), static OpenAPI 3.1 with **no live API
+server** (V53), local workspaces (V54), review comments (V55) and a
+hash-chained approval workflow (V56) — all local with unverified
+identity, local approval is not official — separate local health checks
+with no composite score (V57), exponential-backoff recovery with local
+backup or declared abstention (V58), and declared fallback source
+chains abstaining on unknown/unavailable with no silent substitution
+(V59).
+V60-V64 honest local-operations labs (see `V60-V64-CHANGELOG-AR.md`,
+Python mirror per engine): local arithmetic load/stress simulation
+with declared assumptions, **no server and zero real users tested**
+(V60); disaster-recovery plan with separate RPO/RTO checks and a
+SHA-256-fingerprinted local backup bundle, **no offsite storage
+provided** (V61); installable PWA with a network-first service worker
+and local notifications from an open page, **no native app and no
+push server** (V62); Docker/nginx on-premise package in `deploy/`,
+**generated files not deployed here**, TLS/authentication the
+operator's responsibility (V63); and a declared-evidence
+quality/security/privacy audit with an independent suite
+(`tests/run-quality-audit.js`), **no penetration test or
+certification** (V64).
+V65-V70 hypothetical decision labs (see `V65-V70-CHANGELOG-AR.md`,
+Python mirror per engine): composite index /100 with declared weights,
+**abstention below a declared coverage minimum**, one-step and
+leave-one-out sensitivity (V65); cost of inaction over 1/3/6 months
+with declared escalation and an uncertainty band that is **not a
+confidence interval** (V66); hypothetical policy-conflict map with
+**no winner or recommendation** (V67); decision evaluation vs targets
+with separate exceeded/met/missed/missing statuses and **no composite
+score** (V68); economic memory from existing licensed and labelled
+hypothetical entries only, **no invented history** (V69); and an
+operations room aggregating V65-V69 panels with separate checks for
+human discussion, **no automated recommendation or live feed** (V70).
+Egyptian visual identity throughout:
 prominent approved lotus/compass logo, navy/lapis/turquoise/gold/ivory
 palette, subtle lotus/papyrus-geometric/Nile-wave CSS/SVG motifs in
 header/hero/section cards/footer, contrast preserved in dark/print/mobile.
@@ -92,4 +225,7 @@ names and the decision memo (follows UI language) are translated; gap texts
 and the 58 addition names/statuses/rationales remain Arabic-source and are
 labelled as such in English mode. Run: `python3 -m http.server 8000` then
 open http://localhost:8000 — tests: `node tests/run-tests.js`,
-`node tests/dom-smoke.js`, `python3 python/test_economic_compass.py`.
+`node tests/dom-smoke.js`, `node tests/run-quality-audit.js`,
+`python3 python/test_economic_compass.py`. Tests: JS engines 545,
+DOM screens 230, independent quality audit 57, Python functions 17 —
+all passing in the final comprehensive review.

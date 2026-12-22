@@ -1,0 +1,21 @@
+# تشغيل داخلي ثابت — المشغّل مسؤول عن TLS والمصادقة أمامه
+services:
+  economic-compass:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    ports:
+      - "${EC_PORT:-8080}:80"
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+      - /var/run
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3

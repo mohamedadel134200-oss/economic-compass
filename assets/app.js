@@ -315,6 +315,66 @@ EC.sanitizeState=raw=>{const st=(raw&&typeof raw==="object"&&!Array.isArray(raw)
  out.persona=["decision","analyst","researcher","investor","journalist","student","jury"].includes(st.persona)?st.persona:"decision";
  out.pins=_strArr(st.pins,100);
  out.reportSource=st.reportSource==="reference"?"reference":"scenario";
+ out.reportBlocks=_strArr(st.reportBlocks,20).filter(x=>
+  ["title","summary","scenario","items","series","gaps","sources"].includes(x));
+ if(!out.reportBlocks.length&&!Array.isArray(st.reportBlocks))
+  out.reportBlocks=["title","summary","scenario","items","series","gaps","sources"];
+ out.v49Inputs={};const vi=(st.v49Inputs&&typeof st.v49Inputs==="object")?st.v49Inputs:{};
+ Object.keys(vi).slice(0,60).forEach(k=>{if(/^[A-Za-z0-9_]{1,40}$/.test(k)
+  &&typeof vi[k]==="string")out.v49Inputs[k]=vi[k].slice(0,200)});
+ /* V50–V59: حالة محلية فقط (جداول/أرشيف/مساحات/تعليقات/اعتماد/استرداد) */
+ out.v59Inputs={};const vj=(st.v59Inputs&&typeof st.v59Inputs==="object")?st.v59Inputs:{};
+ Object.keys(vj).slice(0,80).forEach(k=>{if(/^[A-Za-z0-9_]{1,40}$/.test(k)
+  &&typeof vj[k]==="string")out.v59Inputs[k]=vj[k].slice(0,500)});
+ const _s=(v,c)=>typeof v==="string"?v.slice(0,c):"";
+ const _arr=(v,c)=>Array.isArray(v)?v.filter(x=>x&&typeof x==="object").slice(-c):[];
+ out.schedules=_arr(st.schedules,50).map(x=>({id:_s(x.id,60),
+  title:_s(x.title,120),freq:["daily","weekly","monthly"].includes(x.freq)?x.freq:"weekly",
+  weekday:Math.round(_num(x.weekday,1,0,6)),day:Math.round(_num(x.day,1,1,28)),
+  time:/^\d{2}:\d{2}$/.test(x.time||"")?x.time:"09:00",
+  enabled:x.enabled!==false,lastRun:_s(x.lastRun,40)}))
+  .filter(x=>x.id&&x.title);
+ out.reportArchive=_arr(st.reportArchive,100).map(x=>({id:_s(x.id,60),
+  title:_s(x.title,160),at:_s(x.at,40),snapshot:_s(x.snapshot,80),
+  hash:_s(x.hash,80),gap:_num(x.gap,NaN,-1e9,1e9),residual:_num(x.residual,NaN,-1e9,1e9),
+  peak:_num(x.peak,NaN,-1e9,1e9),items:_strArr(x.items,50)}))
+  .filter(x=>x.id&&x.title);
+ out.workspaces=_arr(st.workspaces,30).map(x=>({id:_s(x.id,60),
+  name:_s(x.name,120),at:_s(x.at,40),
+  scenario:(x.scenario&&typeof x.scenario==="object")?{
+   oilShock:_num(x.scenario.oilShock,0,-50,100),
+   gasShock:_num(x.scenario.gasShock,0,-50,120),
+   fxShock:_num(x.scenario.fxShock,0,-30,60),
+   fin:_num(x.scenario.fin,0,0,5),
+   finMonth:Math.round(_num(x.scenario.finMonth,1,1,6))}:null,
+  reportItems:_strArr(x.reportItems,100)}))
+  .filter(x=>x.id&&x.name&&x.scenario);
+ out.comments=_arr(st.comments,200).map(x=>({id:_s(x.id,60),
+  author:_s(x.author,80),text:_s(x.text,1000),at:_s(x.at,40),
+  status:x.status==="resolved"?"resolved":"open",
+  target:_s(x.target,120)}))
+  .filter(x=>x.id&&x.text);
+ const ap=(st.approval&&typeof st.approval==="object")?st.approval:{};
+ out.approval={status:["draft","in_review","approved_local","rejected_local"]
+   .includes(ap.status)?ap.status:"draft",
+  title:_s(ap.title,160),
+  baseHash:/^[0-9a-f]{32}$/.test(ap.baseHash||"")?ap.baseHash:"genesis",
+  history:_arr(ap.history,100).map(x=>({at:_s(x.at,40),actor:_s(x.actor,80),
+   action:_s(x.action,40),note:_s(x.note,500),hash:_s(x.hash,80)}))};
+ out.recoveryLog=_arr(st.recoveryLog,100).map(x=>({at:_s(x.at,40),
+  event:_s(x.event,80),detail:_s(x.detail,300),
+  ok:x.ok===true}));
+ out.sourceStatus={};const ss=(st.sourceStatus&&typeof st.sourceStatus==="object")?st.sourceStatus:{};
+ Object.keys(ss).slice(0,100).forEach(k=>{if(k.length<=200
+  &&["available","unavailable","unknown"].includes(ss[k]))out.sourceStatus[k]=ss[k]});
+ /* V60–V64: مدخلات مختبرات محلية فقط (حمل/استرداد/جوال/نشر/جودة) */
+ out.v64Inputs={};const vk=(st.v64Inputs&&typeof st.v64Inputs==="object")?st.v64Inputs:{};
+ Object.keys(vk).slice(0,80).forEach(k=>{if(/^[A-Za-z0-9_]{1,40}$/.test(k)
+  &&typeof vk[k]==="string")out.v64Inputs[k]=vk[k].slice(0,500)});
+ /* V65–V70: مدخلات مختبرات افتراضية محلية فقط */
+ out.v70Inputs={};const v7=(st.v70Inputs&&typeof st.v70Inputs==="object")?st.v70Inputs:{};
+ Object.keys(v7).slice(0,120).forEach(k=>{if(/^[A-Za-z0-9_]{1,40}$/.test(k)
+  &&typeof v7[k]==="string")out.v70Inputs[k]=v7[k].slice(0,500)});
  out.mode=["simple","pro","executive"].includes(st.mode)?st.mode:"simple";
  return out;};
 EC.buildReport=(fmt,fx,meta)=>{const gap=EC.round3(fx.gap),residual=EC.round3(fx.residual),
@@ -871,6 +931,13 @@ function switchLang(){ // حفظ حالة الشاشة والتركيز عبر �
   if(saved.tmAsof)$("#tmApply").click()}
  if(view==="energy"&&$("#t06q"))$("#t06q").dispatchEvent(new Event("input"));
  if(view==="whatif"&&$("#w_oilShock"))whatifCalc();
+ {const labFirst={nowcast:"ncSeries",earlywarn:"ewOil",stress:"stOilMax",
+   twin:"twDemand",policy:"poFin",reverse:"rvRes",eda:"edaSeries",
+   anomaly:"anSeries",rootcause:"rcOil",news:"niKw",explain:"xiSeries",
+   monitor:"mmSeries",research:"arKw",govmap:"gvVal",trade:"trShock",
+   labor:"lbWageNow"}[view];
+  const le=labFirst&&document.getElementById(labFirst);
+  if(le)le.dispatchEvent(new Event("input"));}
  if(detail&&detail.view===view&&D.series[detail.sid]){
   const btn=document.querySelector(`[data-series="${detail.sid}"]`);
   if(btn)btn.click();}
@@ -1858,6 +1925,739 @@ EC.ooxml=(fmt,lines,title)=>{const escX=EC.esc;
   ["ppt/_rels/presentation.xml.rels",`<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide2.xml"/></Relationships>`],
   ["ppt/slides/slide1.xml",slide(title,lines.slice(0,3))],
   ["ppt/slides/slide2.xml",slide(title,lines.slice(3,14))]]);};
+
+/* ================= V20–V29 — محركات بحثية ثابتة =================
+   كل محرك: مدخلات مُتحقق منها، امتناع معلن عند نقص الدليل، صفر توقعات
+   معتمدة، أرقام افتراضية موسومة، ولا ادعاء سببي من تفكيك حسابي. */
+EC._median=a=>{const s=[...a].sort((x,y)=>x-y);if(!s.length)return null;
+ return s.length%2?s[(s.length-1)/2]:(s[s.length/2-1]+s[s.length/2])/2};
+EC._quantile=(a,q)=>{const s=[...a].sort((x,y)=>x-y);if(!s.length)return null;
+ const i=Math.min(s.length-1,Math.max(0,Math.floor(q*s.length)));return s[i]};
+/* نقاط [period,value,available?]: فرز، تكرار الفترة = أحدث نسخة متاحة
+   عند asOf (لا نسخة مستقبلية)، وقيمة/تاريخ غير صالح يُسقط لا يُصفَّر. */
+EC._cleanPoints=(points,opts={})=>{const by=new Map();
+ for(const p of (Array.isArray(points)?points:[])){
+  if(!Array.isArray(p)||!EC.validDate(p[0])||typeof p[1]!=="number"||!isFinite(p[1]))continue;
+  const avail=EC.validDate(p[2])?p[2]:null;
+  if(opts.requireAvail&&!avail)continue;
+  if(opts.asOf&&avail&&avail>opts.asOf)continue;
+  const cur=by.get(p[0]);
+  if(!cur||String(avail||"")>=String(cur[2]||""))by.set(p[0],[p[0],p[1],avail]);}
+ return[...by.values()].sort((a,b)=>a[0]<b[0]?-1:1)};
+const _fin=(v,lo,hi)=>typeof v==="number"&&isFinite(v)&&v>=lo&&v<=hi;
+EC._scen=s=>({oilShock:20,gasShock:40,fxShock:10,fin:2,finMonth:5,...(s||{})});
+
+/* ---- V20 Nowcasting: تقدير الفترة التالية من المتاح فقط ---- */
+EC.nowcast=(points,opts={})=>{opts=opts&&typeof opts==="object"?opts:{};
+ const asOf=EC.validDate(opts.asOf)?opts.asOf:null;
+ const pts=EC._cleanPoints(points,{requireAvail:true,asOf});
+ const abstain=reason=>({ok:false,abstained:true,reason,approved:false,
+  kind:"research_nowcast_not_approved_forecast",n:pts.length});
+ if(pts.length<13)return abstain("insufficient_availability_dated_points_min_13");
+ const vals=pts.map(p=>p[1]),changes=[];
+ for(let i=1;i<vals.length;i++)changes.push(vals[i]-vals[i-1]);
+ const drift=EC._median(changes.slice(-12));
+ const estimate=vals[vals.length-1]+drift;
+ /* اختبار خلفي زائف بخطوة واحدة: نفس قاعدة وسيط آخر 12 تغيرًا،
+    بلا أي نقطة متاحة بعد تاريخ معرفة الخطوة (النسخ مُصفاة أعلاه). */
+ const errs=[];
+ for(let i=13;i<vals.length;i++){
+  const d=EC._median(changes.slice(Math.max(0,i-13),i-1).slice(-12));
+  errs.push(Math.abs(vals[i-1]+d-vals[i]));}
+ const mae=errs.length?errs.reduce((a,b)=>a+b,0)/errs.length:null;
+ const half=errs.length?EC._quantile(errs,0.8):null;
+ const gaps=[];for(let i=1;i<pts.length;i++)
+  gaps.push((Date.parse(pts[i][0]+"T00:00:00Z")-Date.parse(pts[i-1][0]+"T00:00:00Z"))/86400000);
+ const stepDays=EC._median(gaps.filter(g=>g>0));
+ const last=pts[pts.length-1];
+ let nextPeriod=null;
+ if(stepDays){const d=new Date(Date.parse(last[0]+"T00:00:00Z"));
+  const months=stepDays>=350?12:stepDays>=80&&stepDays<=100?3
+   :stepDays>=25&&stepDays<=35?1:0;
+  if(months&&last[0].slice(8)==="01"){d.setUTCMonth(d.getUTCMonth()+months);
+   nextPeriod=d.toISOString().slice(0,10);}
+  else nextPeriod=new Date(d.getTime()+stepDays*86400000).toISOString().slice(0,10);}
+ const staleDays=asOf&&last[2]?(Date.parse(asOf+"T00:00:00Z")-Date.parse(last[2]+"T00:00:00Z"))/86400000:null;
+ return{ok:true,abstained:false,approved:false,
+  kind:"research_nowcast_not_approved_forecast",
+  method:"last_available_plus_median_of_last_12_changes",
+  n:pts.length,lastPeriod:last[0],lastValue:last[1],lastAvailable:last[2],
+  nextPeriod,estimate,drift,lo:half==null?null:estimate-half,
+  hi:half==null?null:estimate+half,intervalHalfWidth:half,
+  intervalBasis:"80th_percentile_of_in_sample_one_step_errors_not_calibrated",
+  backtest:{n:errs.length,mae},stepDays,staleDays,
+  stale:staleDays!=null&&stepDays!=null&&staleDays>2*stepDays,
+  degenerate:new Set(vals).size<3};};
+
+/* ---- V21 Early Warning: إشارات بعتبات معلنة، بلا مؤشر مركب مختلق ---- */
+EC.earlyWarning=signals=>{
+ if(!Array.isArray(signals))throw new TypeError("signals must be an array");
+ const out=signals.map((s,i)=>{
+  const base={id:String(s&&s.id||("signal_"+i)),label_ar:s&&s.label_ar||"",
+   label_en:s&&s.label_en||"",source:s&&s.source||"",period:s&&s.period||"",
+   value:s?s.value:null,threshold:s?s.threshold:null,
+   direction:s&&s.direction==="below"?"below":"above"};
+  if(!_fin(base.value,-1e18,1e18)||!_fin(base.threshold,-1e18,1e18))
+   return{...base,level:"grey",abstained:true,reason:"missing_value_or_threshold",percentile:null};
+  const hist=(Array.isArray(s.history)?s.history:[])
+   .filter(v=>typeof v==="number"&&isFinite(v));
+  const percentile=hist.length>=12
+   ?Math.round(100*hist.filter(v=>v<=base.value).length/hist.length):null;
+  const band=Math.abs(base.threshold)*0.1||0.1;
+  const breach=base.direction==="above"?base.value>base.threshold:base.value<base.threshold;
+  const near=!breach&&(base.direction==="above"
+   ?base.value>base.threshold-band:base.value<base.threshold+band);
+  return{...base,level:breach?"red":near?"amber":"green",abstained:false,
+   percentile,band};});
+ const ev=out.filter(x=>!x.abstained);
+ const counts={red:ev.filter(x=>x.level==="red").length,
+  amber:ev.filter(x=>x.level==="amber").length,
+  green:ev.filter(x=>x.level==="green").length,
+  grey:out.length-ev.length};
+ return{signals:out,counts,evaluated:ev.length,
+  level:!ev.length?"grey":counts.red?"red":counts.amber?"amber":"green",
+  rule:"red_if_any_breach_amber_if_any_within_10pct_band_no_composite_weights",
+  approved:false};};
+
+/* ---- V22 Stress: شبكة صدمات على محرك «ماذا لو» بلا ازدواج ---- */
+EC.stressGrid=(scenario,grid={})=>{scenario=scenario&&typeof scenario==="object"?scenario:{};grid=grid&&typeof grid==="object"?grid:{};
+ const oil=grid.oil||[0,20,40,60],gas=grid.gas||[0,40,80],fx=grid.fx||[0,10,30];
+ for(const arr of[oil,gas,fx])if(!Array.isArray(arr)||!arr.length||arr.length>9
+  ||arr.some(v=>!_fin(v,-90,300)))throw new RangeError("stress grid: arrays 1-9, shocks -90..300");
+ if(oil.length*gas.length*fx.length>243)throw new RangeError("stress grid too large (max 243)");
+ const limit=_fin(grid.residualLimit,0,1e6)?grid.residualLimit:1;
+ const rows=[];
+ for(const o of oil)for(const g of gas)for(const f of fx){
+  const r=EC.whatif({...EC._scen(scenario),oilShock:o,gasShock:g,fxShock:f});
+  rows.push({oilShock:o,gasShock:g,fxShock:f,billUSD:r.billUSD,
+   gap:r.fx.gap,residual:r.fx.residual,peak:r.fx.peak,peakMonth:r.fx.peakMonth,
+   egpBurdenDelta:r.oil.delta+r.gas.delta,breach:r.fx.residual>limit});}
+ rows.sort((a,b)=>b.residual-a.residual||b.peak-a.peak);
+ const res=rows.map(r=>r.residual);
+ return{rows,combos:rows.length,residualLimit:limit,
+  worst:rows[0],best:rows[rows.length-1],
+  medianResidual:EC._median(res),
+  breachCount:rows.filter(r=>r.breach).length,
+  breachShare:rows.filter(r=>r.breach).length/rows.length,
+  note:"fx_shock_moves_egp_burden_not_usd_residual_same_quantity_price",
+  hypothetical:true,approved:false};};
+
+/* ---- V23 Digital Twin: توأم افتراضي برافعات معلنة ---- */
+EC.digitalTwin=(scenario,levers={})=>{scenario=scenario&&typeof scenario==="object"?scenario:{};levers=levers&&typeof levers==="object"?levers:{};
+ const L={demandCutPct:levers.demandCutPct??0,exportBoostBn:levers.exportBoostBn??0,
+  fin:levers.fin,finMonth:levers.finMonth,
+  oilShock:levers.oilShock,gasShock:levers.gasShock,fxShock:levers.fxShock};
+ if(!_fin(L.demandCutPct,0,90)||!_fin(L.exportBoostBn,0,20))
+  throw new RangeError("twin: demandCutPct 0-90, exportBoostBn 0-20");
+ const baseScen=EC._scen(scenario);
+ const twinScen={...baseScen};
+ for(const k of["fin","finMonth","oilShock","gasShock","fxShock"])
+  if(L[k]!=null)twinScen[k]=L[k];
+ const base=EC.whatif(baseScen),twin0=EC.whatif(twinScen);
+ const twinBill=twin0.billUSD*(1-L.demandCutPct/100);
+ const extra=twinBill-EC.REF_ENERGY_BILL_USD-L.exportBoostBn;
+ const fx=EC.fxRef(twin0.s.fin,twin0.s.finMonth,extra);
+ const peakAfter=r=>Math.max(...r.rows.map(x=>x.afterFin));
+ return{base:{billUSD:base.billUSD,gap:base.fx.gap,residual:base.fx.residual,
+   peak:base.fx.peak,peakMonth:base.fx.peakMonth,peakAfter:peakAfter(base.fx)},
+  twin:{billUSD:twinBill,gap:fx.gap,residual:fx.residual,peak:fx.peak,
+   peakMonth:fx.peakMonth,peakAfter:peakAfter(fx),fin:fx.fin,finMonth:fx.finMonth},
+  delta:{residual:fx.residual-base.fx.residual,
+   peakAfter:peakAfter(fx)-peakAfter(base.fx),billUSD:twinBill-base.billUSD},
+  rows:base.fx.rows.map((r,i)=>({month:r.month,baseAfter:r.afterFin,
+   twinAfter:fx.rows[i].afterFin})),
+  levers:L,assumptions:["demand_cut_scales_energy_bill_linearly",
+   "export_boost_adds_usd_resources_one_for_one",
+   "no_behavioural_or_price_feedback_modelled"],
+  hypothetical:true,approved:false};};
+EC.twinRun=(scenario,steps)=>{
+ if(!Array.isArray(steps)||steps.length>12)throw new RangeError("twinRun: up to 12 steps");
+ let levers={};const log=[];
+ for(const st of steps){levers={...levers,...(st.levers||{})};
+  const r=EC.digitalTwin(scenario,levers);
+  log.push({name:String(st.name||"step"),levers:{...levers},
+   residual:r.twin.residual,peakAfter:r.twin.peakAfter});}
+ return{log,final:log.length?log[log.length-1]:null,hypothetical:true,approved:false};};
+
+/* ---- V24 Policy Simulator: سياسات على التوأم، ترتيب بلا حسم أبجدي ---- */
+EC.policySim=(scenario,policies)=>{
+ if(!Array.isArray(policies)||!policies.length||policies.length>12)
+  throw new RangeError("policySim: 1-12 policies");
+ const scored=policies.map((p,i)=>{
+  if(!p||typeof p!=="object")throw new TypeError("policy "+i+" invalid");
+  const cost=p.costBn!=null?p.costBn
+   :(p.costRate!=null?(p.fin??(scenario||{}).fin??2)*p.costRate:null);
+  if(cost!=null&&!_fin(cost,0,1e6))throw new RangeError("policy "+i+": cost finite >= 0 or null");
+  const t=EC.digitalTwin(scenario,p);
+  return{name:String(p.name||("policy_"+(i+1))),residual:t.twin.residual,
+   peakAfter:t.twin.peakAfter,peak:t.twin.peak,peakMonth:t.twin.peakMonth,
+   fin:t.twin.fin,finMonth:t.twin.finMonth,cost,costKnown:cost!=null,
+   demandCutPct:p.demandCutPct??0,exportBoostBn:p.exportBoostBn??0};});
+ const dominated=s=>scored.some(o=>o!==s&&o.residual<=s.residual
+  &&o.peakAfter<=s.peakAfter&&(o.cost??Infinity)<=(s.cost??Infinity)
+  &&o.finMonth<=s.finMonth&&(o.residual<s.residual||o.peakAfter<s.peakAfter
+   ||(o.cost??Infinity)<(s.cost??Infinity)||o.finMonth<s.finMonth));
+ scored.forEach(s=>s.dominated=dominated(s));
+ const key=s=>[s.residual,s.peakAfter,s.costKnown?0:1,s.cost??0,s.finMonth];
+ const sorted=[...scored].sort((a,b)=>{const ka=key(a),kb=key(b);
+  for(let i=0;i<ka.length;i++)if(ka[i]!==kb[i])return ka[i]-kb[i];return 0});
+ const top=sorted.filter(s=>key(s).every((v,i)=>Math.abs(v-key(sorted[0])[i])<=1e-9));
+ return{scored,choice:top.length===1?top[0]:null,tied:top.length>1?top:[],
+  criteria:"residual_then_peakAfter_then_known_cost_then_month_no_alphabetical",
+  hypothetical:true,approved:false};};
+
+/* ---- V25 Reverse: ما المطلوب للوصول لهدف؟ ---- */
+EC.reverseSolve=(scenario,targets={})=>{scenario=scenario&&typeof scenario==="object"?scenario:{};targets=targets&&typeof targets==="object"?targets:{};
+ const r=EC.whatif(EC._scen(scenario));
+ const residualTarget=targets.residualTarget??0.744;
+ const peakTarget=targets.peakTarget??r.fx.peak;
+ const finMonth=targets.finMonth??r.s.finMonth;
+ if(!_fin(residualTarget,0,1e6)||!_fin(peakTarget,0,1e6)
+  ||!Number.isInteger(finMonth)||finMonth<1||finMonth>6)
+  throw new RangeError("reverseSolve: targets finite >= 0, finMonth integer 1-6");
+ const needResidual=Math.max(0,r.fx.gap-residualTarget);
+ const peakFeasible=finMonth<=r.fx.peakMonth||r.fx.peak<=peakTarget;
+ const needPeak=finMonth<=r.fx.peakMonth?Math.max(0,r.fx.peak-peakTarget):null;
+ const amount=peakFeasible?Math.max(needResidual,needPeak||0):null;
+ /* أقصى صدمة نفط تحقق هدف المتبقي بالتمويل الحالي (حل خطي مغلق):
+    gap = 2.744 + bill - 3.144؛ bill = (2250(1+o/100)+210(1+g/100))/1000 */
+ const billMax=residualTarget+r.s.fin-2.744+EC.REF_ENERGY_BILL_USD;
+ const oilMax=((billMax*1000-210*(1+r.s.gasShock/100))/2250-1)*100;
+ const demandCutNeeded=r.billUSD>0
+  ?Math.max(0,(1-billMax/r.billUSD)*100):null;
+ return{feasible:peakFeasible,amount,needResidual,needPeak,
+  gap:r.fx.gap,peak:r.fx.peak,peakMonth:r.fx.peakMonth,finMonth,
+  residualTarget,peakTarget,
+  latestMonthForPeak:r.fx.peakMonth,
+  maxOilShockPct:oilMax>=-100?oilMax:null,
+  oilShockFeasible:oilMax>=-100,
+  demandCutPctNeeded:demandCutNeeded!=null&&demandCutNeeded<=100
+   ?(demandCutNeeded<1e-9?0:demandCutNeeded):null,
+  reason:peakFeasible?"":"financing_after_peak_month_cannot_reduce_earlier_peak",
+  hypothetical:true,approved:false};};
+
+/* ---- V26 Sourced local assistant: إجابة بمصادر أو امتناع ---- */
+EC.ASSISTANT_GLOSSARY=[
+ {keys:["nowcast","تقدير آني","الآنكاست","تقدير الفترة"],ar:"التقدير الآني (V20): آخر قيمة متاحة بتاريخ إتاحة موثق + وسيط آخر 12 تغيرًا، بنطاق من أخطاء خطوة واحدة داخل العينة. بحثي، ليس توقعًا معتمدًا.",
+  en:"Nowcast (V20): last availability-dated value plus median of last 12 changes, interval from in-sample one-step errors. Research, not an approved forecast."},
+ {keys:["early warning","إنذار مبكر","الإنذار"],ar:"الإنذار المبكر (V21): إشارات بعتبات معلنة (أخضر/أصفر ضمن 10%/أحمر عند التجاوز)، بلا مؤشر مركب بأوزان مختلقة.",
+  en:"Early warning (V21): declared-threshold signals (green/amber within 10%/red on breach), no invented composite weights."},
+ {keys:["stress","اختبار ضغط","الضغط"],ar:"اختبار الضغط (V22): شبكة صدمات نفط/غاز/صرف على محرك «ماذا لو» بلا ازدواج طاقة؛ صدمة الصرف تحرك العبء بالجنيه لا المتبقي بالدولار.",
+  en:"Stress test (V22): oil/gas/FX shock grid on the no-double-count what-if engine; FX moves the EGP burden, not the USD residual."},
+ {keys:["digital twin","توأم رقمي","التوأم"],ar:"التوأم الرقمي (V23): نسخة افتراضية برافعات معلنة (خفض طلب، تعزيز صادرات، توقيت تمويل) بلا تغذية راجعة سلوكية ممثلة.",
+  en:"Digital twin (V23): hypothetical copy with declared levers (demand cut, export boost, financing timing); no behavioural feedback modelled."},
+ {keys:["policy","محاكاة سياسة","السياسات"],ar:"محاكاة السياسات (V24): مقارنة سياسات على التوأم بالمتبقي والذروة بعد التمويل والتكلفة المعلومة والتوقيت، بلا حسم أبجدي والتعادل يُعلن.",
+  en:"Policy simulator (V24): policies compared on the twin by residual, peak-after, known cost and timing; no alphabetical tie-break, ties declared."},
+ {keys:["reverse","عكسي","المطلوب للوصول"],ar:"الحل العكسي (V25): أقل تمويل وأقصى صدمة نفط وخفض الطلب اللازم لهدف متبقٍ/ذروة، مع إعلان عدم الجدوى إن وصل التمويل بعد شهر الذروة.",
+  en:"Reverse solve (V25): minimum financing, maximum oil shock and demand cut for a residual/peak target; infeasibility declared if financing lands after the peak month."},
+ {keys:["eda","استكشاف تلقائي","تحليل استكشافي"],ar:"الاستكشاف التلقائي (V27): ملف وصفي للسلسلة (فجوات، تكرار، رباعيات، قيم شاذة IQR، ميل اتجاه، موسمية شهرية وصفية) بلا استنتاج سببي.",
+  en:"Auto EDA (V27): descriptive series profile (gaps, duplicates, quartiles, IQR outliers, trend slope, descriptive monthly seasonality); no causal inference."},
+ {keys:["anomaly","شذوذ","قيم شاذة"],ar:"كشف الشذوذ (V28): انحراف قوي عن وسيط نافذة سابقة (MAD)؛ نقطة شاذة إحصائيًا ليست بالضرورة خطأ أو حدثًا اقتصاديًا.",
+  en:"Anomaly detection (V28): robust deviation from a trailing median (MAD); a statistical anomaly is not necessarily an error or an economic event."},
+ {keys:["root cause","سبب جذري","تفكيك الأثر"],ar:"تفكيك الأثر (V29): مساهمات حسابية دقيقة المجموع بين سيناريوين (نفط/غاز/تمويل)؛ تفكيك محاسبي لا إثبات سببي.",
+  en:"Root-cause decomposition (V29): exact-sum accounting contributions between two scenarios (oil/gas/financing); accounting, not causal proof."}];
+EC.sourcedAnswer=(qRaw,ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
+ const q=String(qRaw||"").trim().toLowerCase(),en=ctx.lang==="en";
+ const snap=ctx.snapshot||"",asOf=ctx.asOf||"";
+ const cite=(label,source,period)=>({label,source,period:period||asOf,snapshot:snap});
+ const abstain=reason=>({abstained:true,text:reason,citations:[],approved:false});
+ if(q.length<2)return abstain(en?"Abstention: question too short.":"امتناع: سؤال قصير جدًا.");
+ const gl=EC.ASSISTANT_GLOSSARY.find(g=>g.keys.some(k=>q.includes(k)));
+ if(gl)return{abstained:false,text:en?gl.en:gl.ar,approved:false,
+  citations:[cite(en?"Platform methodology V20-V39":"منهجية المنصة V20–V39",
+   en?"Economic Compass static research build":"نسخة بوصلة الاقتصاد البحثية الثابتة")]};
+ if(/توقع|forecast|predict/.test(q)&&/معتمد|approved/.test(q))
+  return{abstained:false,approved:false,
+   text:en?"Zero approved forecasts. Nowcasts and scenarios here are research/hypothetical only."
+    :"صفر توقعات معتمدة. التقدير الآني والسيناريوهات هنا بحثية/افتراضية فقط.",
+   citations:[cite(en?"Approved-forecast counter":"عدّاد التوقعات المعتمدة",
+    en?"Snapshot counters":"عدّادات اللقطة")]};
+ if(/فجوة|متبق|ذروة|gap|residual|peak/.test(q)&&ctx.scenarioResult){
+  const r=ctx.scenarioResult;
+  return{abstained:false,approved:false,
+   text:(en?`Your scenario: gap ${EC.fmt(r.fx.gap)}, residual ${EC.fmt(r.fx.residual)}, peak ${EC.fmt(r.fx.peak)} $bn (month ${r.fx.peakMonth}), hypothetical. ${EC.PEAK_NOTE_EN}`
+    :`بسيناريوك: فجوة ${EC.fmt(r.fx.gap)}، متبقٍ ${EC.fmt(r.fx.residual)}، ذروة ${EC.fmt(r.fx.peak)} مليار $ (شهر ${r.fx.peakMonth})، افتراضي. ${EC.PEAK_NOTE_AR}`),
+   citations:[cite(en?"What-if engine (hypothetical)":"محرك «ماذا لو» (افتراضي)",
+    en?"Declared equation, no energy double-count":"معادلة معلنة بلا ازدواج طاقة")]};}
+ const series=Array.isArray(ctx.series)?ctx.series:Object.values(ctx.series||{});
+ const toks=q.split(/\s+/).filter(t=>t.length>2);
+ const hits=series.filter(s=>s&&s.latest).map(s=>{
+   const hay=((s.label_ar||"")+" "+(s.label_en||"")+" "+(s.series_id||"")).toLowerCase();
+   return{s,score:toks.filter(t=>hay.includes(t)).length};})
+  .filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,3);
+ if(hits.length)return{abstained:false,approved:false,
+  text:hits.map(({s})=>(en?(s.label_en||s.label_ar):s.label_ar)+": "
+   +EC.fmt(s.latest.value,2)+" "+(s.unit||"")+" ("+s.latest.period_start
+   +(en?", available ":", متاح ")+(s.latest.available_date||"-")+")").join(" | "),
+  citations:hits.map(({s})=>cite(en?(s.label_en||s.label_ar):s.label_ar,
+   (s.source||"")+" | "+(s.licence||""),s.latest.period_start))};
+ return abstain(en?"Abstention: no documented answer in the allowed local data. Try a series name, the gap, or a method term (nowcast, stress, twin)."
+  :"امتناع: لا إجابة موثقة في البيانات المحلية المسموحة. جرّب اسم سلسلة، أو الفجوة، أو مصطلح منهج (تقدير آني، ضغط، توأم).");};
+
+/* ---- V27 Auto EDA: ملف وصفي، فجوات وتكرار بلا تجميل ---- */
+EC.autoEDA=points=>{
+ const raw=Array.isArray(points)?points:[];
+ const valid=raw.filter(p=>Array.isArray(p)&&EC.validDate(p[0])
+  &&typeof p[1]==="number"&&isFinite(p[1]));
+ const pts=EC._cleanPoints(raw);
+ if(pts.length<4)return{ok:false,abstained:true,
+  reason:"insufficient_points_min_4",n:pts.length,approved:false};
+ const vals=pts.map(p=>p[1]),sorted=[...vals].sort((a,b)=>a-b);
+ const q1=EC._quantile(vals,0.25),med=EC._median(vals),q3=EC._quantile(vals,0.75);
+ const iqr=q3-q1;
+ const outliers=pts.filter(p=>iqr>0&&(p[1]<q1-1.5*iqr||p[1]>q3+1.5*iqr))
+  .map(p=>({period:p[0],value:p[1]}));
+ const gaps=[];for(let i=1;i<pts.length;i++){
+  const d=(Date.parse(pts[i][0]+"T00:00:00Z")-Date.parse(pts[i-1][0]+"T00:00:00Z"))/86400000;
+  gaps.push(d);}
+ const stepDays=EC._median(gaps.filter(g=>g>0));
+ const gapCount=stepDays?gaps.filter(g=>g>stepDays*1.5).length:0;
+ /* ميل OLS لكل خطوة فترة (وصفي) */
+ const n=vals.length,mx=(n-1)/2,my=vals.reduce((a,b)=>a+b,0)/n;
+ let num=0,den=0;vals.forEach((v,i)=>{num+=(i-mx)*(v-my);den+=(i-mx)*(i-mx)});
+ const slope=den?num/den:null;
+ /* موسمية شهرية وصفية إن كانت شهرية وطويلة كفاية */
+ let seasonality=null;
+ if(pts.every(p=>p[0].slice(8)==="01")&&n>=24){
+  const byM=Array.from({length:12},()=>[]);
+  pts.forEach(p=>byM[+p[0].slice(5,7)-1].push(p[1]));
+  seasonality=byM.map((a,i)=>({month:i+1,n:a.length,
+   mean:a.length?a.reduce((x,y)=>x+y,0)/a.length:null}));}
+ /* مدرج تكراري 8 خانات */
+ const mn=sorted[0],mxv=sorted[n-1],w=(mxv-mn)/8||1;
+ const histogram=Array.from({length:8},(_,i)=>({lo:mn+i*w,hi:mn+(i+1)*w,
+  count:vals.filter(v=>v>=mn+i*w&&(i===7?v<=mxv:v<mn+(i+1)*w)).length}));
+ return{ok:true,abstained:false,n,rawRows:raw.length,
+  invalidRows:raw.length-valid.length,
+  duplicatePeriods:valid.length-pts.length,
+  first:pts[0][0],last:pts[n-1][0],stepDays,gapCount,
+  mean:my,median:med,q1,q3,iqr,min:mn,max:mxv,
+  std:Math.sqrt(vals.reduce((a,v)=>a+(v-my)*(v-my),0)/n),
+  outliers,outlierCount:outliers.length,slopePerStep:slope,
+  seasonality,histogram,approved:false,
+  note:"descriptive_only_no_causal_inference"};};
+
+/* ---- V28 Anomaly: وسيط/MAD على نافذة سابقة فقط ---- */
+EC.anomalies=(points,opts={})=>{opts=opts&&typeof opts==="object"?opts:{};
+ const window=Number.isInteger(opts.window)?opts.window:24;
+ const zThr=_fin(opts.z,1,20)?opts.z:3.5;
+ if(window<8||window>240)throw new RangeError("anomalies: window integer 8-240");
+ const pts=EC._cleanPoints(points);
+ if(pts.length<=window)return{ok:false,abstained:true,
+  reason:"insufficient_points_for_window",n:pts.length,window,flags:[],approved:false};
+ const flags=[];let evaluated=0;
+ for(let i=window;i<pts.length;i++){
+  const hist=pts.slice(i-window,i).map(p=>p[1]);
+  const med=EC._median(hist);
+  const mad=EC._median(hist.map(v=>Math.abs(v-med)));
+  evaluated++;
+  if(mad===0){if(pts[i][1]!==med)flags.push({period:pts[i][0],value:pts[i][1],
+    median:med,mad:0,robustZ:null,reason:"zero_mad_deviation"});continue;}
+  const z=0.6745*(pts[i][1]-med)/mad;
+  if(Math.abs(z)>=zThr)flags.push({period:pts[i][0],value:pts[i][1],
+   median:med,mad,robustZ:z});}
+ return{ok:true,abstained:false,n:pts.length,window,zThreshold:zThr,
+  evaluated,flags,flagCount:flags.length,approved:false,
+  note:"statistical_flag_not_proof_of_error_or_event"};};
+
+/* ---- V29 Root Cause: تفكيك حسابي دقيق المجموع بين سيناريوين ---- */
+EC.rootCause=(scenarioA,scenarioB)=>{
+ const a=EC.whatif(EC._scen(scenarioA)),b=EC.whatif(EC._scen(scenarioB));
+ /* مساهمة النفط/الغاز في تغير الفاتورة الدولارية، والتمويل في المتبقي.
+    أثر سقف max(0,.) يُعرض بندًا مستقلًا حتى يطابق المجموع تمامًا. */
+ const oilBill=s=>(30*75*(1+s.oilShock/100))/1000;
+ const gasBill=s=>(21*10*(1+s.gasShock/100))/1000;
+ const dOil=oilBill(b.s)-oilBill(a.s),dGas=gasBill(b.s)-gasBill(a.s);
+ const dFin=-(b.s.fin-a.s.fin);
+ const rawA=a.fx.gap-a.s.fin,rawB=b.fx.gap-b.s.fin;
+ const floorEffect=(b.fx.residual-rawB)-(a.fx.residual-rawA);
+ const total=b.fx.residual-a.fx.residual;
+ const parts=[{key:"oil_price",label_ar:"سعر النفط",label_en:"Oil price",value:dOil},
+  {key:"gas_price",label_ar:"سعر الغاز",label_en:"Gas price",value:dGas},
+  {key:"financing_amount",label_ar:"مبلغ التمويل",label_en:"Financing amount",value:dFin},
+  {key:"residual_floor",label_ar:"أثر سقف الصفر للمتبقي",label_en:"Residual zero-floor effect",value:floorEffect}];
+ const explained=parts.reduce((x,p)=>x+p.value,0);
+ const denom=Math.abs(dOil)+Math.abs(dGas)+Math.abs(dFin)+Math.abs(floorEffect);
+ parts.forEach(p=>p.shareOfMovement=denom?Math.abs(p.value)/denom:null);
+ parts.sort((x,y)=>Math.abs(y.value)-Math.abs(x.value));
+ return{from:{residual:a.fx.residual,gap:a.fx.gap,peak:a.fx.peak,scenario:a.s},
+  to:{residual:b.fx.residual,gap:b.fx.gap,peak:b.fx.peak,scenario:b.s},
+  totalChange:total,parts,explained,unexplained:total-explained,
+  egpBurdenChange:(b.oil.delta+b.gas.delta)-(a.oil.delta+a.gas.delta),
+  fxNote:"fx_shock_moves_egp_burden_not_usd_residual",
+  timingNote:b.s.finMonth!==a.s.finMonth
+   ?"financing_month_changes_peak_not_residual_total":"same_financing_month",
+  hypothetical:true,approved:false,
+  note:"accounting_decomposition_not_causal_proof"};};
+EC.V20_V29=["nowcast","early_warning","stress","digital_twin","policy_sim",
+ "reverse_solve","sourced_assistant","auto_eda","anomaly","root_cause"];
+
+
+/* ================= V30–V39 — مختبرات بحثية ثابتة =================
+   بيانات محلية مرخصة/مدخلات مستخدم موسومة فقط؛ لا عناوين أخبار مختلقة،
+   لا حدود محافظات مرخصة، لا قيم مياه/أجور مختلقة، صفر توقعات معتمدة. */
+const _srcOk=s=>!!(s&&typeof s.source==="string"&&s.source.trim());
+const _latestOf=s=>{const h=EC._cleanPoints(s&&s.history);
+ return h.length?{period_start:h[h.length-1][0],value:h[h.length-1][1],
+  available_date:h[h.length-1][2]}:(s&&s.latest&&_fin(s.latest.value,-1e18,1e18)
+  ?{period_start:s.latest.period_start,value:s.latest.value,
+    available_date:s.latest.available_date||null}:null)};
+const _pctChange=(a,b)=>_fin(a,-1e18,1e18)&&_fin(b,-1e18,1e18)&&b!==0
+ ?(a/b-1)*100:null;
+
+/* ---- V30 News Intelligence: حجم أخبار محلي موثق، بلا عناوين مختلقة ---- */
+EC.newsIntel=(items,opts={})=>{opts=opts&&typeof opts==="object"?opts:{};
+ const list=Array.isArray(items)?items:[];
+ const kw=String(opts.keyword||"").trim().toLowerCase();
+ const sourced=list.filter(_srcOk);
+ const droppedUnsourced=list.length-sourced.length;
+ const rows=sourced.map(s=>{
+  const pts=EC._cleanPoints(s.history);
+  const vals=pts.map(p=>p[1]);
+  const last=pts.length?pts[pts.length-1]:null;
+  const tail=vals.slice(-31,-1);
+  const med30=tail.length>=7?EC._median(tail):null;
+  const mad=med30==null?null:EC._median(tail.map(v=>Math.abs(v-med30)));
+  const robustZ=last&&mad>0?0.6745*(last[1]-med30)/mad:null;
+  const percentile=last&&vals.length>=12
+   ?Math.round(100*vals.filter(v=>v<=last[1]).length/vals.length):null;
+  return{id:s.series_id||s.id||"",label_ar:s.label_ar||"",label_en:s.label_en||"",
+   source:s.source,licence:s.licence||"",unit:s.unit||"",
+   query:s.query||s.dimensions||"",n:pts.length,
+   latest:last?{period_start:last[0],value:last[1],available_date:last[2]}:null,
+   medianPrev30:med30,robustZ,percentile,
+   spike:robustZ!=null&&Math.abs(robustZ)>=3.5,
+   zeroLatest:!!last&&last[1]===0};})
+  .filter(r=>!kw||(r.label_ar+" "+r.label_en+" "+r.query+" "+r.id)
+   .toLowerCase().includes(kw));
+ const evaluated=rows.filter(r=>r.latest);
+ return{ok:evaluated.length>0,abstained:evaluated.length===0,
+  reason:evaluated.length?"":"no_sourced_local_news_series",
+  rows,evaluated:evaluated.length,droppedUnsourced,
+  spikes:evaluated.filter(r=>r.spike).length,
+  headlines:[],sentiment:null,
+  gaps:["no_headlines_in_local_snapshot","no_sentiment_score_in_local_snapshot",
+   "news_volume_is_attention_proxy_not_event_proof"],
+  note:"local_sourced_volume_only_no_invented_headlines_or_sentiment",
+  approved:false};};
+
+/* ---- V31 Explainable AI: تفكيك خطي دقيق لريج، ليس SHAP ---- */
+EC.explainRidge=(points,opts={})=>{opts=opts&&typeof opts==="object"?opts:{};
+ const lambda=_fin(opts.lambda,0,1e6)?opts.lambda:1.0;
+ const lags=Number.isInteger(opts.lags)&&opts.lags>=1&&opts.lags<=6?opts.lags:3;
+ const pts=EC._cleanPoints(points);
+ const vals=pts.map(p=>p[1]);
+ if(vals.length<lags+13)return{ok:false,abstained:true,approved:false,
+  reason:"insufficient_points_for_ridge_explanation",n:vals.length};
+ const X=[],y=[];
+ for(let i=lags+1;i<vals.length;i++){
+  X.push([1,...Array.from({length:lags},(_,k)=>vals[i-1-k]-vals[i-2-k])]);
+  y.push(vals[i]-vals[i-1]);}
+ const m=lags+1,A=Array.from({length:m},()=>Array(m).fill(0)),b=Array(m).fill(0);
+ X.forEach((x,i)=>{for(let a=0;a<m;a++){b[a]+=x[a]*y[i];
+  for(let c=0;c<m;c++)A[a][c]+=x[a]*x[c]}});
+ for(let a=1;a<m;a++)A[a][a]+=lambda;
+ const w=EC.solveLinear(A,b);
+ if(!w)return{ok:false,abstained:true,approved:false,
+  reason:"singular_ridge_system",n:vals.length};
+ const diffs=Array.from({length:lags},(_,k)=>
+  vals[vals.length-1-k]-vals[vals.length-2-k]);
+ const parts=diffs.map((d,k)=>({feature:"lag"+(k+1)+"_change",
+  label_ar:"تغير قبل "+(k+1)+" فترة",label_en:"Change "+(k+1)+" period(s) ago",
+  value:d,coefficient:w[k+1],contribution:w[k+1]*d}));
+ const intercept=w[0];
+ const predictedChange=intercept+parts.reduce((t,p)=>t+p.contribution,0);
+ const denom=Math.abs(intercept)+parts.reduce((t,p)=>t+Math.abs(p.contribution),0);
+ parts.forEach(p=>p.shareOfMovement=denom?Math.abs(p.contribution)/denom:null);
+ const counterfactual=parts.map((p,k)=>({feature:p.feature,
+  ifZeroChange:vals[vals.length-1]+predictedChange-p.contribution,
+  deltaVsPrediction:-p.contribution}));
+ return{ok:true,abstained:false,approved:false,n:vals.length,lags,lambda,
+  lastPeriod:pts[pts.length-1][0],lastValue:vals[vals.length-1],
+  intercept,parts,predictedChange,
+  prediction:vals[vals.length-1]+predictedChange,
+  explained:intercept+parts.reduce((t,p)=>t+p.contribution,0),
+  unexplained:predictedChange-(intercept+parts.reduce((t,p)=>t+p.contribution,0)),
+  counterfactual,
+  note:"exact_linear_decomposition_not_shap_not_causal_research_only"};};
+
+/* ---- V32 Model Monitoring: أخطاء خطوة واحدة وانحراف أداء معلن ---- */
+EC.modelMonitor=(points,opts={})=>{opts=opts&&typeof opts==="object"?opts:{};
+ const pts=EC._cleanPoints(points,{requireAvail:!!opts.requireAvail});
+ const vals=pts.map(p=>p[1]);
+ if(vals.length<25)return{ok:false,abstained:true,approved:false,
+  reason:"insufficient_points_min_25_for_monitoring",n:vals.length};
+ const errsM0=[],errsDrift=[],bias=[];
+ for(let i=13;i<vals.length;i++){
+  const changes=[];for(let j=Math.max(1,i-12);j<i;j++)changes.push(vals[j]-vals[j-1]);
+  const predDrift=vals[i-1]+EC._median(changes);
+  errsM0.push(Math.abs(vals[i-1]-vals[i]));
+  errsDrift.push(Math.abs(predDrift-vals[i]));
+  bias.push(predDrift-vals[i]);}
+ const mae=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+ const half=Math.floor(errsDrift.length/2);
+ const maeFirst=mae(errsDrift.slice(0,half)),maeSecond=mae(errsDrift.slice(half));
+ const ratio=maeSecond==null?null:maeFirst>0?maeSecond/maeFirst:maeSecond===0?1:Infinity;
+ const status=ratio==null?"grey":ratio>1.5?"red":ratio>1.2?"amber":"green";
+ const gaps=[];for(let i=1;i<pts.length;i++)
+  gaps.push((Date.parse(pts[i][0]+"T00:00:00Z")-Date.parse(pts[i-1][0]+"T00:00:00Z"))/86400000);
+ const stepDays=EC._median(gaps.filter(g=>g>0));
+ const gapCount=stepDays?gaps.filter(g=>g>stepDays*1.5).length:0;
+ const asOf=EC.validDate(opts.asOf)?opts.asOf:null;
+ const lastAvail=pts[pts.length-1][2];
+ const staleDays=asOf&&lastAvail
+  ?(Date.parse(asOf+"T00:00:00Z")-Date.parse(lastAvail+"T00:00:00Z"))/86400000:null;
+ return{ok:true,abstained:false,approved:false,n:vals.length,
+  evaluated:errsDrift.length,maeM0:mae(errsM0),maeDrift:mae(errsDrift),
+  maeFirstHalf:maeFirst,maeSecondHalf:maeSecond,
+  errorRatio:isFinite(ratio)?ratio:null,errorRatioInfinite:ratio===Infinity,status,
+  thresholds:{amberAbove:1.2,redAbove:1.5},
+  biasMean:mae(bias),biasNote:"signed_mean_prediction_minus_actual",
+  driftBeatsM0:mae(errsDrift)<mae(errsM0),
+  stepDays,gapCount,lastPeriod:pts[pts.length-1][0],lastAvailable:lastAvail,
+  staleDays,stale:staleDays!=null&&stepDays!=null&&staleDays>2*stepDays,
+  note:"monitoring_of_research_rule_not_approved_model_no_auto_switch"};};
+
+/* ---- V33 Automated Research: موجز ادعاءات موثقة محليًا فقط ---- */
+EC.autoResearch=(seriesList,opts={})=>{opts=opts&&typeof opts==="object"?opts:{};
+ const list=(Array.isArray(seriesList)?seriesList:Object.values(seriesList||{}))
+  .filter(s=>s&&_srcOk(s));
+ const kw=String(opts.keyword||"").trim().toLowerCase();
+ const limit=Number.isInteger(opts.limit)&&opts.limit>=1&&opts.limit<=20?opts.limit:8;
+ const claims=list.map(s=>{
+  const pts=EC._cleanPoints(s.history);
+  if(pts.length<13)return null;
+  const vals=pts.map(p=>p[1]),last=pts[pts.length-1];
+  const tail=vals.slice(-25,-1),med=EC._median(tail);
+  const mad=EC._median(tail.map(v=>Math.abs(v-med)));
+  const z=mad>0?0.6745*(last[1]-med)/mad:null;
+  const prev=pts[pts.length-2];
+  const hay=((s.label_ar||"")+" "+(s.label_en||"")+" "+(s.series_id||"")).toLowerCase();
+  const kwHit=kw?hay.includes(kw):false;
+  if(kw&&!kwHit)return null;
+  return{series_id:s.series_id||"",label_ar:s.label_ar||"",label_en:s.label_en||"",
+   value:last[1],unit:s.unit||"",period_start:last[0],
+   available_date:last[2],source:s.source,licence:s.licence||"",
+   medianPrev24:med,robustZ:z,
+   changeVsPrevPct:_pctChange(last[1],prev[1]),
+   n:pts.length,keywordHit:kwHit};})
+  .filter(Boolean)
+  .sort((a,b)=>Math.abs(b.robustZ||0)-Math.abs(a.robustZ||0))
+  .slice(0,limit);
+ return{ok:claims.length>0,abstained:claims.length===0,approved:false,
+  reason:claims.length?"":"no_sourced_local_series_match",
+  keyword:kw||null,claims,claimCount:claims.length,
+  considered:list.length,
+  gaps:["local_snapshot_only_no_live_web_research",
+   "ranking_by_robust_deviation_is_attention_order_not_importance_proof"],
+  note:"every_claim_carries_source_period_licence_no_invented_facts"};};
+
+/* ---- V34 Peer Comparison: أقران بوحدة وفترة معلنة، مصر إن وُجدت ---- */
+EC.peerCompare=(rows,opts={})=>{opts=opts&&typeof opts==="object"?opts:{};
+ const list=(Array.isArray(rows)?rows:[]).filter(r=>r&&_srcOk(r)
+  &&_fin(r.value,-1e18,1e18)&&r.country&&r.indicator);
+ const byInd=new Map();
+ list.forEach(r=>{if(!byInd.has(r.indicator))byInd.set(r.indicator,[]);
+  byInd.get(r.indicator).push(r);});
+ const indicators=[...byInd.entries()].map(([indicator,rs])=>{
+  const units=[...new Set(rs.map(r=>r.unit||""))];
+  const periods=[...new Set(rs.map(r=>r.period||""))];
+  const sorted=[...rs].sort((a,b)=>b.value-a.value)
+   .map((r,i)=>({country:r.country,label_ar:r.label_ar||r.country,
+    label_en:r.label_en||r.country,value:r.value,unit:r.unit||"",
+    period:r.period||"",source:r.source,licence:r.licence||"",rank:i+1,
+    isEgypt:r.country==="EGY"||r.country==="Egypt"||r.country==="مصر"}));
+  const med=EC._median(rs.map(r=>r.value));
+  const egy=sorted.find(r=>r.isEgypt)||null;
+  return{indicator,label_ar:rs[0].indicator_ar||indicator,
+   label_en:rs[0].indicator_en||indicator,peers:sorted,peerCount:sorted.length,
+   median:med,egypt:egy,
+   egyptGapToMedian:egy?egy.value-med:null,
+   unitMismatch:units.length>1,units,
+   periodMismatch:periods.length>1,periods,
+   comparable:sorted.length>=3&&units.length===1,
+   abstained:sorted.length<3,
+   reason:sorted.length<3?"fewer_than_3_peers":units.length>1?"unit_mismatch_flagged":""};})
+  .sort((a,b)=>b.peerCount-a.peerCount);
+ const usable=indicators.filter(x=>x.comparable);
+ return{ok:usable.length>0,abstained:usable.length===0,approved:false,
+  indicators,usableCount:usable.length,
+  egyptPresent:indicators.some(x=>x.egypt),
+  gaps:indicators.some(x=>x.egypt)?[]:["egypt_absent_from_some_peer_indicators_in_snapshot"],
+  note:"rank_within_shown_peers_only_period_and_unit_mismatch_flagged"};};
+
+/* ---- V35 Governorates: خريطة بلاطات تخطيطية، بلا حدود مرخصة ---- */
+EC.GOVERNORATES=[
+ ["matrouh","مطروح","Matrouh",0,0],["alexandria","الإسكندرية","Alexandria",0,2],
+ ["beheira","البحيرة","Beheira",1,2],["kafr_el_sheikh","كفر الشيخ","Kafr El Sheikh",0,3],
+ ["gharbia","الغربية","Gharbia",1,3],["dakahlia","الدقهلية","Dakahlia",0,4],
+ ["damietta","دمياط","Damietta",0,5],["port_said","بورسعيد","Port Said",0,6],
+ ["north_sinai","شمال سيناء","North Sinai",0,8],["monufia","المنوفية","Monufia",2,3],
+ ["qalyubia","القليوبية","Qalyubia",2,4],["sharqia","الشرقية","Sharqia",1,5],
+ ["ismailia","الإسماعيلية","Ismailia",1,6],["giza","الجيزة","Giza",3,3],
+ ["cairo","القاهرة","Cairo",3,4],["suez","السويس","Suez",2,6],
+ ["south_sinai","جنوب سيناء","South Sinai",2,8],["fayoum","الفيوم","Fayoum",4,3],
+ ["beni_suef","بني سويف","Beni Suef",4,4],["red_sea","البحر الأحمر","Red Sea",4,6],
+ ["new_valley","الوادي الجديد","New Valley",5,1],["minya","المنيا","Minya",5,4],
+ ["asyut","أسيوط","Asyut",6,4],["sohag","سوهاج","Sohag",7,4],
+ ["qena","قنا","Qena",8,5],["luxor","الأقصر","Luxor",9,5],
+ ["aswan","أسوان","Aswan",10,5]]
+ .map(([id,ar,en,row,col])=>({id,label_ar:ar,label_en:en,row,col}));
+EC.governorateMap=(values={})=>{
+ const vals=(values&&typeof values==="object"&&!Array.isArray(values))?values:{};
+ const known=new Set(EC.GOVERNORATES.map(g=>g.id));
+ const rejected=Object.keys(vals).filter(k=>!known.has(k)
+  ||!_fin(vals[k],-1e18,1e18));
+ const present=EC.GOVERNORATES.filter(g=>_fin(vals[g.id],-1e18,1e18));
+ const nums=present.map(g=>vals[g.id]);
+ const lo=nums.length?Math.min(...nums):null,hi=nums.length?Math.max(...nums):null;
+ const tiles=EC.GOVERNORATES.map(g=>{
+  const has=_fin(vals[g.id],-1e18,1e18);
+  const bucket=!has?null:(hi===lo?2:Math.min(4,Math.floor((vals[g.id]-lo)/(hi-lo)*5)));
+  return{...g,value:has?vals[g.id]:null,hasData:has,bucket,
+   provenance:has?"user_entered_not_official":"no_data_in_snapshot"};});
+ return{ok:true,abstained:present.length===0,approved:false,tiles,
+  governorateCount:EC.GOVERNORATES.length,withData:present.length,
+  noData:EC.GOVERNORATES.length-present.length,rejected,
+  min:lo,max:hi,schematic:true,licensedBoundaries:false,
+  gaps:["no_licensed_governorate_boundaries_declared",
+   "no_official_governorate_values_in_local_snapshot"],
+  note:"schematic_tile_map_relative_position_only_not_geographic_boundaries"};};
+
+/* ---- V36 Sectors: تغطية قطاعات بلا مؤشر مركب مختلق ---- */
+EC.sectorDashboard=(sectors,opts={})=>{opts=opts&&typeof opts==="object"?opts:{};
+ const asOf=EC.validDate(opts.asOf)?opts.asOf:null;
+ const rows=(Array.isArray(sectors)?sectors:[]).map(sec=>{
+  const inds=(Array.isArray(sec.indicators)?sec.indicators:[])
+   .filter(s=>s&&_srcOk(s)).map(s=>{
+    const pts=EC._cleanPoints(s.history);
+    const last=pts.length?pts[pts.length-1]:null;
+    const back=pts.length>12?pts[pts.length-13]:pts.length>1?pts[pts.length-2]:null;
+    return{series_id:s.series_id||"",label_ar:s.label_ar||"",
+     label_en:s.label_en||"",unit:s.unit||"",source:s.source,
+     licence:s.licence||"",n:pts.length,
+     latest:last?{period_start:last[0],value:last[1],available_date:last[2]}:null,
+     changePct:last&&back?_pctChange(last[1],back[1]):null,
+     changeBasis:pts.length>12?"vs_12_steps_ago":"vs_previous_point"};});
+  const periods=inds.map(i=>i.latest&&i.latest.period_start).filter(Boolean).sort();
+  const latestPeriod=periods.length?periods[periods.length-1]:null;
+  const staleDays=asOf&&latestPeriod
+   ?(Date.parse(asOf+"T00:00:00Z")-Date.parse(latestPeriod+"T00:00:00Z"))/86400000:null;
+  return{id:sec.id||"",label_ar:sec.label_ar||"",label_en:sec.label_en||"",
+   indicators:inds,indicatorCount:inds.length,latestPeriod,staleDays,
+   coverage:!inds.length?"gap":staleDays!=null&&staleDays>730?"stale":"covered",
+   gaps:Array.isArray(sec.gaps)?sec.gaps:[]};});
+ return{ok:rows.some(r=>r.indicatorCount>0),
+  abstained:!rows.some(r=>r.indicatorCount>0),approved:false,
+  sectors:rows,sectorCount:rows.length,
+  covered:rows.filter(r=>r.coverage==="covered").length,
+  stale:rows.filter(r=>r.coverage==="stale").length,
+  gapSectors:rows.filter(r=>r.coverage==="gap").length,
+  note:"coverage_and_direction_only_no_invented_composite_sector_score"};};
+
+/* ---- V37 Supply/Trade: تعرض واردات وقود بحساب معلن الافتراضات ---- */
+EC.tradeExposure=(input={})=>{input=input&&typeof input==="object"?input:{};
+ const s=input.fuelImportSharePct,res=input.reservesMonths;
+ const ca=input.currentAccountPctGdp,shock=input.fuelPriceShockPct??20;
+ if(!_fin(s,0,100)||!_fin(res,0,1e6)||!_fin(shock,-90,500)
+  ||(ca!=null&&!_fin(ca,-1e6,1e6)))
+  return{ok:false,abstained:true,approved:false,
+   reason:"missing_or_invalid_fuel_share_reserves_or_shock"};
+ const fuelMult=1+shock/100;
+ const totalMult=(100-s+s*fuelMult)/100;
+ const newShare=s*fuelMult/(100-s+s*fuelMult)*100;
+ return{ok:true,abstained:false,approved:false,hypothetical:true,
+  fuelImportSharePct:s,reservesMonths:res,currentAccountPctGdp:ca??null,
+  fuelPriceShockPct:shock,newFuelSharePct:newShare,
+  totalImportBillChangePct:(totalMult-1)*100,
+  stressedReservesMonths:res/totalMult,
+  sources:input.sources||{},
+  assumptions:["fuel_volumes_constant","other_imports_constant_in_usd",
+   "reserves_stock_constant","no_substitution_or_policy_response"],
+  gaps:["no_licensed_commodity_level_trade_matrix_in_snapshot",
+   "no_supply_chain_input_output_table_in_snapshot"],
+  note:"declared_arithmetic_hypothetical_not_trade_forecast"};};
+
+/* ---- V38 Food/Energy/Water: غذاء وطاقة موثقان، مياه فجوة معلنة ---- */
+EC.foodEnergyWater=(input={})=>{input=input&&typeof input==="object"?input:{};
+ const food=input.foodSeries||null,gas=input.gasSeries||null;
+ const tot=input.totalGenerationSeries||null,water=input.waterSeries||null;
+ let foodOut=null;
+ if(food&&_srcOk(food)){const pts=EC._cleanPoints(food.history);
+  if(pts.length>=2){const last=pts[pts.length-1];
+   const yoy=pts.find(p=>p[0]===String(+last[0].slice(0,4)-1)+last[0].slice(4));
+   foodOut={label_ar:food.label_ar||"",label_en:food.label_en||"",
+    unit:food.unit||"",source:food.source,licence:food.licence||"",
+    latest:{period_start:last[0],value:last[1],available_date:last[2]},
+    yoyPct:yoy?_pctChange(last[1],yoy[1]):null,
+    yoyBasis:yoy?"same_period_previous_year_exact":"no_exact_year_ago_point",
+    n:pts.length};}}
+ let energyOut=null;
+ if(gas&&tot&&_srcOk(gas)&&_srcOk(tot)){
+  const gp=EC._cleanPoints(gas.history),tp=new Map(
+   EC._cleanPoints(tot.history).map(p=>[p[0],p]));
+  const common=gp.filter(p=>tp.has(p[0]));
+  if(common.length){const last=common[common.length-1],tv=tp.get(last[0])[1];
+   energyOut={period_start:last[0],gasTwh:last[1],totalTwh:tv,
+    gasSharePct:tv!==0?last[1]/tv*100:null,
+    source:gas.source,licence:gas.licence||"",alignedPeriods:common.length};}}
+ const waterOut=water&&_srcOk(water)?{label_ar:water.label_ar||"",
+  label_en:water.label_en||"",source:water.source,
+  latest:_latestOf(water)}:null;
+ return{ok:!!(foodOut||energyOut),abstained:!(foodOut||energyOut),
+  approved:false,food:foodOut,energy:energyOut,water:waterOut,
+  waterGap:!waterOut,
+  gaps:[...(foodOut?[]:["no_sourced_food_series_supplied"]),
+   ...(energyOut?[]:["gas_total_generation_periods_not_aligned_or_missing"]),
+   ...(waterOut?[]:["no_licensed_water_series_in_local_snapshot_no_value_invented"])],
+  note:"food_energy_from_local_sourced_series_water_gap_declared"};};
+
+/* ---- V39 Labor/Wages: تشغيل موثق، أجور مدخلة موسومة أو فجوة ---- */
+EC.laborWages=(input={})=>{input=input&&typeof input==="object"?input:{};
+ const emp=input.employmentSeries||null;
+ let empOut=null;
+ if(emp&&_srcOk(emp)){const pts=EC._cleanPoints(emp.history);
+  if(pts.length>=2){const last=pts[pts.length-1],prev=pts[pts.length-2];
+   const yoy=pts.length>4?pts[pts.length-5]:null;
+   empOut={label_ar:emp.label_ar||"",label_en:emp.label_en||"",
+    unit:emp.unit||"",source:emp.source,licence:emp.licence||"",
+    latest:{period_start:last[0],value:last[1],available_date:last[2]},
+    changeVsPrevPct:_pctChange(last[1],prev[1]),
+    changeVsYearAgoPct:yoy?_pctChange(last[1],yoy[1]):null,
+    yearAgoBasis:yoy?"4_steps_ago_quarterly_assumption_declared":"insufficient_points",
+    n:pts.length};}}
+ const wNow=input.wageNow,wPrev=input.wagePrev,infl=input.inflationPct;
+ const wageOk=_fin(wNow,0,1e18)&&_fin(wPrev,0,1e18)&&wPrev>0;
+ const nominal=wageOk?_pctChange(wNow,wPrev):null;
+ const real=nominal!=null&&_fin(infl,-90,1e6)
+  ?((1+nominal/100)/(1+infl/100)-1)*100:null;
+ return{ok:!!empOut||wageOk,abstained:!(empOut||wageOk),approved:false,
+  employment:empOut,
+  wages:wageOk?{wageNow:wNow,wagePrev:wPrev,nominalChangePct:nominal,
+   inflationPct:_fin(infl,-90,1e6)?infl:null,realChangePct:real,
+   provenance:"user_entered_not_official"}:null,
+  wageGap:!wageOk,
+  gaps:[...(empOut?[]:["no_sourced_employment_series_supplied"]),
+   ...(wageOk?[]:["no_licensed_wage_series_in_local_snapshot_enter_values_or_abstain"])],
+  note:"employment_sourced_wages_user_entered_labelled_or_gap"};};
+
+EC.V30_V39=["news_intelligence","explainable_ai","model_monitoring",
+ "automated_research","peer_comparison","governorates_map","sectors",
+ "supply_trade","food_energy_water","labor_wages"];
+if(Array.isArray(EC.ASSISTANT_GLOSSARY))EC.ASSISTANT_GLOSSARY.push(
+ {keys:["news intelligence","ذكاء الأخبار","حجم الأخبار"],ar:"ذكاء الأخبار (V30): حجم أخبار GDELT محلي موثق كمؤشر انتباه، بلا عناوين أو مشاعر مختلقة — اللقطة لا تحمل عناوين.",
+  en:"News intelligence (V30): local sourced GDELT news volume as an attention proxy, no invented headlines or sentiment — the snapshot carries none."},
+ {keys:["explainable","تفسير النموذج","قابلية التفسير"],ar:"التفسير (V31): تفكيك خطي دقيق لمساهمات ريدج الإبطاءات يجمع تمامًا إلى التغير المتوقع؛ ليس SHAP ولا إثبات سببي.",
+  en:"Explainable AI (V31): exact linear decomposition of ridge-lag contributions summing to the predicted change; not SHAP, not causal proof."},
+ {keys:["model monitoring","مراقبة النموذج","انحراف الأداء"],ar:"مراقبة النموذج (V32): مقارنة خطأ خطوة واحدة بين نصفي الفترة بعتبات معلنة؛ قاعدة بحثية بلا تبديل تلقائي.",
+  en:"Model monitoring (V32): one-step error compared across period halves with declared thresholds; research rule, no auto-switching."},
+ {keys:["peer comparison","مقارنة الأقران","الأقران"],ar:"مقارنة الأقران (V34): ترتيب داخل الأقران المعروضين فقط بوحدة وفترة معلنة، وغياب مصر عن بعض المؤشرات يُعلن.",
+  en:"Peer comparison (V34): rank within shown peers only, unit and period declared; Egypt's absence from some indicators is declared."},
+ {keys:["governorates","المحافظات","خريطة المحافظات"],ar:"خريطة المحافظات (V35): بلاطات تخطيطية لموضع نسبي فقط، بلا حدود مرخصة وبلا قيم رسمية في اللقطة — القيم المدخلة موسومة.",
+  en:"Governorates map (V35): schematic tiles for relative position only, no licensed boundaries and no official values in the snapshot — entered values are labelled."},
+ {keys:["labor","wages","العمالة","الأجور"],ar:"العمالة والأجور (V39): تشغيل ILOSTAT موثق، ولا سلسلة أجور مرخصة في اللقطة فالأجور مدخلة من المستخدم وموسومة أو فجوة معلنة.",
+  en:"Labor & wages (V39): sourced ILOSTAT employment; no licensed wage series in the snapshot, so wages are user-entered and labelled, or a declared gap."});
+
 if(typeof module!=="undefined")module.exports=EC;
 
 if(typeof document!=="undefined"){
@@ -2073,7 +2873,7 @@ VIEWS.reports=()=>{const r=curR(),ref=EC.fxRef(2,5);
  <div id="repOut" aria-live="polite"></div>
  <h3>${T("عناصر أضفتها للتقرير","Your report items")}</h3><ul>${(state.reportItems||[]).map((x,i)=>
   `<li>${esc(x)} <button data-delitem="${i}">${T("حذف","Delete")}</button></li>`).join("")||'<li class="muted">—</li>'}</ul>
- <p class="muted">${T("XLSX/DOCX/PPTX تُولّد محليًا الآن. Parquet/SDMX وربط Power BI المباشر يحتاجان الوضع المتصل — لا ادعاء بلا اتصال.","XLSX/DOCX/PPTX generated locally now. Parquet/SDMX/Power BI need connected mode.")}</p></div>`};
+ <p class="muted">${T("XLSX/DOCX/PPTX وParquet/SDMX/JSON تُولّد محليًا الآن (مختبرات V45–V48 بحدود معلنة). Power BI حزمة استيراد وتعليمات فقط — لا موصّل حي مدّعى.","XLSX/DOCX/PPTX and Parquet/SDMX/JSON are generated locally now (labs V45-V48, declared limits). Power BI is an import pack with instructions only — no live connector claimed.")}</p></div>`};
 makeReport=function(fmt){const{fx,text}=memoText();
  const r=state.reportSource==="reference"
   ?EC.whatif({oilShock:26.667,gasShock:40,fxShock:10,fin:2,finMonth:5}):curR();
@@ -2590,4 +3390,3997 @@ render=function(){_renderV19();
    h.textContent=heads[view]+" ";
    if(badge&&h.appendChild)h.appendChild(badge);}}};
 
+/* ================= V20–V29 — واجهة المختبرات البحثية =================
+   تسع شاشات جديدة + ترقية المساعد (V26). كل نتيجة: منهج معلن، مصدر،
+   امتناع عند نقص الدليل، صفر توقعات معتمدة، افتراضي موسوم. */
+if(typeof document!=="undefined"){
+const V29_NAV=[
+ ["nowcast","التقدير الآني","Nowcasting"],
+ ["earlywarn","إشارات الخطر","Early warning signals"],
+ ["stress","اختبار الضغط","Stress test"],
+ ["twin","التوأم الرقمي","Digital twin"],
+ ["policy","محاكاة السياسات","Policy simulator"],
+ ["reverse","الحل العكسي","Reverse solve"],
+ ["eda","استكشاف بياناتي تلقائيًا","Auto EDA"],
+ ["anomaly","النقاط الشاذة","Anomalies"],
+ ["rootcause","لماذا تغيّرت النتيجة؟","Root-cause decomposition"]];
+V29_NAV.forEach(n=>{if(!NAV.some(x=>x[0]===n[0]))NAV.push(n)});
+NAVGROUPS.push(["مختبرات بحثية","Research labs",V29_NAV.map(n=>n[0])]);
+Object.assign(V19_ICONS,{
+ nowcast:"M3 17l6-6 4 4 8-9M15 6h6v6",earlywarn:"M12 3L2 21h20zM12 10v5M12 18.5v.5",
+ stress:"M4 20V10M10 20V4M16 20v-8M22 20H2",twin:"M8 8h13v13H8zM3 16V3h13",
+ policy:"M12 3v18M5 7l7-4 7 4M3 13l2-6 2 6a3.5 3.5 0 0 1-4 0zM17 13l2-6 2 6a3.5 3.5 0 0 1-4 0zM8 21h8",
+ reverse:"M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
+ eda:"M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3M8 11h6M11 8v6",
+ anomaly:"M4 18l5-9 4 5 3-7 4 11M17 4h.01",
+ rootcause:"M12 3v6M12 9l-6 6M12 9l6 6M6 15v6M18 15v6"});
+const scenBanner29=()=>{const r=curR();return`<div class="notice v2-scenbar">${T("السيناريو الحالي","Current scenario")}:
+ ${T("نفط","oil")} ${r.s.oilShock}% · ${T("غاز","gas")} ${r.s.gasShock}% · ${T("صرف","FX")} ${r.s.fxShock}% ·
+ ${T("تمويل","financing")} ${r.s.fin} ${T("شهر","month")} ${r.s.finMonth} —
+ ${T("فجوة","gap")} <b>${EC.fmt(r.fx.gap)}</b> · ${T("متبقٍ","residual")} <b>${EC.fmt(r.fx.residual)}</b> ·
+ ${T("ذروة","peak")} <b>${EC.fmt(r.fx.peak)}</b> ${T("مليار $ افتراضي","$bn hypothetical")}
+ <button data-go="whatif">${T("عدّل السيناريو","Edit scenario")}</button></div>`};
+const DUBAI_ID="add2__energy__wb_pinksheet_price_components_monthly__series_dubai_usd_bbl__value";
+const lastLab={};
+const seriesOpts=sel=>Object.values(ALL())
+ .map(s=>`<option value="${esc(s.series_id)}" ${s.series_id===sel?"selected":""}>${esc(sLabel(s))}${s.personal?" ("+T("شخصي","personal")+")":""}</option>`).join("");
+const labHead=(ver,ar,en,descAr,descEn)=>`<h2>${T(ar,en)} <span class="tag res">${ver} · ${T("بحثي","Research")}</span></h2>
+ <div class="card"><p>${T(descAr,descEn)}</p>
+ <p class="herowarn" role="note">${T("صفر توقعات معتمدة — لا اعتماد تشغيلي/حكومي. الأرقام الافتراضية موسومة وليست حكومية فعلية.",
+ "Zero approved forecasts — no operational/government approval. Hypothetical figures are labelled.")}</p>`;
+const labFoot=id=>`<p><button data-labdl="${id}">${T("تنزيل النتيجة JSON","Download result JSON")}</button>
+ <button data-labreport="${id}">${T("أضف ملخصًا للتقرير","Add summary to report")}</button></p></div>`;
+const kpiCards=items=>`<div class="grid">${items.map(x=>
+ `<div class="card"><div class="kpi">${x[0]}</div><div class="muted">${x[1]}</div></div>`).join("")}</div>`;
+const srcLine=s=>s?`<p class="muted">${T("المصدر","Source")}: ${esc(s.source)} | ${T("الترخيص","Licence")}: ${esc(s.licence)} | ${T("أحدث فترة","Latest period")}: ${esc(s.latest?s.latest.period_start:"-")} | ${T("متاح","Available")}: ${esc(s.latest?s.latest.available_date:"-")}</p>`:"";
+const numIn=(id,label,val,step="any")=>`<div><label for="${id}">${label}</label><input id="${id}" type="number" step="${step}" value="${val}"></div>`;
+const rangeIn=(id,label,min,max,step,val)=>`<div><label for="${id}">${label}: <b id="${id}V">${val}</b></label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${val}"></div>`;
+
+/* V20 */
+VIEWS.nowcast=()=>labHead("V20","التقدير الآني — ماذا تقول أحدث البيانات المتاحة؟","Nowcasting — what do the latest available data say?",
+ "تقدير بحثي للفترة التالية: آخر قيمة متاحة بتاريخ إتاحة موثق + وسيط آخر 12 تغيرًا، بنطاق من أخطاء خطوة واحدة داخل العينة (غير معاير). يمتنع إن قلّت النقاط المؤرخة بالإتاحة عن 13، ولا يستخدم نسخة مستقبلية أبدًا.",
+ "Research estimate for the next period: last availability-dated value plus median of last 12 changes, interval from in-sample one-step errors (not calibrated). Abstains below 13 availability-dated points; never uses a future vintage.")
+ +`<div class="row"><div style="flex:3"><label for="ncSeries">${T("السلسلة","Series")}</label><select id="ncSeries">${seriesOpts(DUBAI_ID)}</select></div>
+ <div><label for="ncAsof">${T("تاريخ المعرفة (اختياري)","Knowledge date (optional)")}</label><input id="ncAsof" type="text" placeholder="YYYY-MM-DD" value=""></div></div>
+ <p class="muted">${T("اترك تاريخ المعرفة فارغًا لاستخدام أحدث إتاحة في اللقطة، أو اكتب تاريخًا بصيغة YYYY-MM-DD لترى ما كان معروفًا حينها.","Leave blank for the latest availability in the snapshot, or enter YYYY-MM-DD to see what was known then.")}</p>
+ <div id="ncOut" aria-live="polite"></div>`+labFoot("nowcast");
+/* V21 */
+VIEWS.earlywarn=()=>labHead("V21","إشارات الخطر — عتبات معلنة بلا مؤشر مختلق","Early warning — declared thresholds, no invented composite",
+ "كل إشارة بسلسلة حقيقية ومصدرها وفترتها: أحمر عند تجاوز العتبة، أصفر ضمن 10% منها، أخضر غير ذلك، ورمادي عند غياب القيمة. لا أوزان مركبة مختلقة؛ غيّر العتبات بنفسك.",
+ "Each signal is a real series with source and period: red on breach, amber within 10%, green otherwise, grey when missing. No invented composite weights; change the thresholds yourself.")
+ +`<div class="row">${numIn("ewOil",T("عتبة نفط دبي ($/برميل، فوقها خطر)","Dubai oil threshold ($/bbl, above = risk)"),95)}
+ ${numIn("ewRes",T("عتبة الاحتياطي (شهور واردات، تحتها خطر)","Reserves threshold (months, below = risk)"),3)}
+ ${numIn("ewDebt",T("عتبة الدين الخارجي (٪ الدخل القومي، فوقها خطر)","External debt threshold (% GNI, above = risk)"),50)}
+ ${numIn("ewCa",T("عتبة الحساب الجاري (٪ الناتج، تحتها خطر)","Current account threshold (% GDP, below = risk)"),-4)}</div>
+ <div id="ewOut" aria-live="polite"></div>`+labFoot("earlywarn");
+/* V22 */
+VIEWS.stress=()=>labHead("V22","اختبار الضغط — أسوأ تركيبة صدمات","Stress test — worst shock combination",
+ "شبكة صدمات نفط وغاز وصرف على سيناريوك الحالي بمحرك «ماذا لو» بلا ازدواج طاقة. صدمة الصرف تحرك العبء بالجنيه لا المتبقي بالدولار لنفس الكمية والسعر الدولاري.",
+ "Oil/gas/FX shock grid on your current scenario via the no-double-count what-if engine. FX moves the EGP burden, not the USD residual.")
+ +scenBanner29()
+ +`<div class="row"><div><label for="stOilMax">${T("أقصى صدمة نفط في الشبكة","Max oil shock in grid")}</label>
+ <select id="stOilMax"><option value="40">+40%</option><option value="60" selected>+60%</option><option value="100">+100%</option></select></div>
+ ${numIn("stLimit",T("حد المتبقي للتجاوز (مليار $)","Residual breach limit ($bn)"),1)}</div>
+ <div id="stOut" aria-live="polite"></div>`+labFoot("stress");
+/* V23 */
+VIEWS.twin=()=>labHead("V23","التوأم الرقمي — جرّب الرافعات قبل القرار","Digital twin — try the levers before deciding",
+ "نسخة افتراضية من سيناريوك: خفض طلب الطاقة يقلل الفاتورة خطيًا، وتعزيز الصادرات يضيف موارد دولارية واحدًا لواحد، وتوقيت التمويل يغير الذروة. لا تغذية راجعة سلوكية ممثلة — افتراضات معلنة.",
+ "Hypothetical copy of your scenario: demand cut scales the bill linearly, export boost adds USD resources one-for-one, financing timing moves the peak. No behavioural feedback — declared assumptions.")
+ +scenBanner29()
+ +`<div class="row">${rangeIn("twDemand",T("خفض طلب الطاقة ٪","Energy demand cut %"),0,50,1,10)}
+ ${rangeIn("twExport",T("تعزيز صادرات (مليار $)","Export boost ($bn)"),0,3,0.1,0.5)}
+ ${rangeIn("twMonth",T("شهر وصول التمويل","Financing arrival month"),1,6,1,2)}</div>
+ <div id="twOut" aria-live="polite"></div>`+labFoot("twin");
+/* V24 */
+VIEWS.policy=()=>labHead("V24","محاكاة السياسات — قارن بلا حسم أبجدي","Policy simulator — compare without alphabetical tie-breaks",
+ "سياسات جاهزة + سياستك، تُقيّم على التوأم الرقمي: المتبقي، الذروة بعد التمويل، التكلفة المعلومة، والتوقيت. التعادل الكامل يُعلن ولا يُحسم بالاسم.",
+ "Preset policies plus yours, evaluated on the digital twin: residual, peak-after, known cost, timing. Full ties are declared, never settled by name.")
+ +scenBanner29()
+ +`<div class="row">${numIn("poFin",T("سياستك: تمويل (مليار $)","Your policy: financing ($bn)"),2)}
+ ${numIn("poMonth",T("شهر الوصول","Arrival month"),2,"1")}
+ ${numIn("poCost",T("معدل التكلفة لكل مليار","Cost rate per bn"),0.05)}
+ ${numIn("poDemand",T("خفض طلب ٪","Demand cut %"),5)}</div>
+ <div id="poOut" aria-live="polite"></div>`+labFoot("policy");
+/* V25 */
+VIEWS.reverse=()=>labHead("V25","الحل العكسي — ما المطلوب للوصول لهدفك؟","Reverse solve — what does your target require?",
+ "من الهدف إلى المطلوب: أقل تمويل، وأقصى صدمة نفط محتملة، وخفض الطلب اللازم. إن وصل التمويل بعد شهر الذروة فخفض ذروة سابقة غير مجدٍ ويُعلن صراحة.",
+ "From target to requirement: minimum financing, maximum tolerable oil shock, needed demand cut. Financing after the peak month cannot reduce a past peak — declared infeasible.")
+ +scenBanner29()
+ +`<div class="row">${numIn("rvRes",T("هدف المتبقي (مليار $)","Residual target ($bn)"),0.744)}
+ ${numIn("rvPeak",T("هدف الذروة (مليار $)","Peak target ($bn)"),5)}
+ ${numIn("rvMonth",T("شهر وصول التمويل","Financing arrival month"),2,"1")}</div>
+ <div id="rvOut" aria-live="polite"></div>`+labFoot("reverse");
+/* V27 */
+VIEWS.eda=()=>labHead("V27","استكشاف بياناتي تلقائيًا — ملف وصفي صادق","Auto EDA — an honest descriptive profile",
+ "فجوات وتكرار ورباعيات وقيم شاذة (IQR) وميل اتجاه وموسمية شهرية وصفية ومدرج تكراري. وصفي فقط، بلا استنتاج سببي، والصفوف غير الصالحة تُعدّ ولا تُخفى.",
+ "Gaps, duplicates, quartiles, IQR outliers, trend slope, descriptive monthly seasonality and a histogram. Descriptive only, no causal inference; invalid rows are counted, not hidden.")
+ +`<div class="row"><div style="flex:3"><label for="edaSeries">${T("السلسلة","Series")}</label><select id="edaSeries">${seriesOpts(DUBAI_ID)}</select></div></div>
+ <div id="edaOut" aria-live="polite"></div>`+labFoot("eda");
+/* V28 */
+VIEWS.anomaly=()=>labHead("V28","النقاط الشاذة — انحراف عن الماضي القريب","Anomalies — deviation from the recent past",
+ "كل نقطة تُقارن بوسيط النافذة السابقة فقط وانحرافها المطلق الوسيطي (MAD)، بلا نظر للمستقبل. العلم الإحصائي ليس إثبات خطأ ولا حدثًا اقتصاديًا بذاته.",
+ "Each point is compared only with the trailing window median and MAD — no look-ahead. A statistical flag is not proof of error or of an economic event.")
+ +`<div class="row"><div style="flex:3"><label for="anSeries">${T("السلسلة","Series")}</label><select id="anSeries">${seriesOpts(DUBAI_ID)}</select></div>
+ ${numIn("anWindow",T("نافذة المقارنة (نقاط)","Trailing window (points)"),24,"1")}
+ ${numIn("anZ",T("حد الانحراف القوي","Robust-z threshold"),3.5)}</div>
+ <div id="anOut" aria-live="polite"></div>`+labFoot("anomaly");
+/* V29 */
+VIEWS.rootcause=()=>labHead("V29","لماذا تغيّرت النتيجة؟ — تفكيك حسابي دقيق","Why did the result change? — exact accounting decomposition",
+ "قارن سيناريوك الحالي بسيناريو بديل: مساهمات النفط والغاز والتمويل وأثر سقف الصفر تجمع تمامًا إلى تغير المتبقي. تفكيك محاسبي، لا إثبات سببي؛ وصدمة الصرف تحرك عبء الجنيه لا متبقي الدولار.",
+ "Compare your scenario with an alternative: oil, gas, financing and zero-floor contributions sum exactly to the residual change. Accounting, not causal proof; FX moves the EGP burden, not the USD residual.")
+ +scenBanner29()
+ +`<div class="row">${rangeIn("rcOil",T("بديل: صدمة نفط ٪","Alternative: oil shock %"),-20,100,1,60)}
+ ${rangeIn("rcGas",T("بديل: صدمة غاز ٪","Alternative: gas shock %"),-20,120,1,40)}
+ ${rangeIn("rcFin",T("بديل: تمويل (مليار $)","Alternative: financing ($bn)"),0,5,0.1,1)}
+ ${rangeIn("rcMonth",T("بديل: شهر التمويل","Alternative: financing month"),1,6,1,2)}</div>
+ <div id="rcOut" aria-live="polite"></div>`+labFoot("rootcause");
+
+/* ---- حسابات الشاشات ---- */
+const val=id=>{const e=document.getElementById(id);return e?e.value:""};
+const num=id=>{const v=val(id);return v===""?NaN:Number(v)};
+function calcNowcast(){const s=ALL()[val("ncSeries")];if(!s)return;
+ const asOfRaw=val("ncAsof").trim();
+ const asOfBad=asOfRaw&&!EC.validDate(asOfRaw);
+ const r=EC.nowcast(s.history,{asOf:EC.validDate(asOfRaw)?asOfRaw:undefined});
+ lastLab.nowcast={series:s.series_id,...r};
+ $("#ncOut").innerHTML=(asOfBad?`<div class="notice err">${T("تاريخ معرفة غير صالح — استُخدمت أحدث إتاحة بدلًا منه. الصيغة YYYY-MM-DD.","Invalid knowledge date — latest availability used instead. Format YYYY-MM-DD.")}</div>`:"")
+  +(r.abstained
+  ?`<div class="notice err">${T("امتناع: نقاط مؤرخة بالإتاحة أقل من 13 في هذه السلسلة/التاريخ — لا تقدير مختلق.","Abstention: fewer than 13 availability-dated points — no invented estimate.")} (n=${r.n})</div>`
+  :kpiCards([[EC.fmt(r.estimate,2)+" "+esc(s.unit),T("تقدير الفترة التالية","Next-period estimate")+" ("+esc(r.nextPeriod||"-")+")"],
+    [EC.fmt(r.lo,2)+" – "+EC.fmt(r.hi,2),T("نطاق وصفي غير معاير","Descriptive uncalibrated interval")],
+    [EC.fmt(r.lastValue,2)+" "+esc(s.unit),T("آخر قيمة متاحة","Last available")+" ("+esc(r.lastPeriod)+")"],
+    [r.backtest.mae==null?"-":EC.fmt(r.backtest.mae,3),T("MAE خلفي خطوة واحدة","One-step backtest MAE")+" (n="+r.backtest.n+")"]])
+   +`<p class="muted">${T("المنهج: آخر متاح + وسيط آخر 12 تغيرًا","Method: last available + median of last 12 changes")} (${EC.fmt(r.drift,3)}).
+   ${r.stale?T("تنبيه: البيانات قديمة نسبة لخطوة السلسلة.","Warning: data are stale relative to the series step."):""}
+   ${r.degenerate?T("سلسلة شبه ثابتة — النطاق ضيق بلا معنى تنبؤي.","Near-constant series — narrow interval has no predictive meaning."):""}</p>`
+   +lineChart(s.history.slice(-60)))
+  +srcLine(s);}
+function ewSignals(){const find=frag=>Object.values(ALL()).find(s=>s.series_id.includes(frag));
+ const mk=(id,frag,thr,dir)=>{const s=find(frag);return{id,
+  label_ar:s?s.label_ar:id,label_en:s?(s.label_en||s.label_ar):id,
+  value:s&&s.latest?s.latest.value:null,threshold:thr,direction:dir,
+  source:s?s.source:"",period:s&&s.latest?s.latest.period_start:"",
+  history:s?s.history.map(h=>h[1]):[]};};
+ return[mk("dubai_oil","dubai_usd_bbl",num("ewOil"),"above"),
+  mk("reserves_months","reserves_months_of_imports",num("ewRes"),"below"),
+  mk("external_debt","external_debt_stock_pct_gni",num("ewDebt"),"above"),
+  mk("current_account","current_account_pct_gdp",num("ewCa"),"below")];}
+function calcEarlyWarn(){const r=EC.earlyWarning(ewSignals());lastLab.earlywarn=r;
+ const lvl={red:T("أحمر — تجاوز عتبة","Red — breach"),amber:T("أصفر — قرب العتبة","Amber — near threshold"),
+  green:T("أخضر — داخل العتبة","Green — inside threshold"),grey:T("رمادي — لا دليل","Grey — no evidence")};
+ $("#ewOut").innerHTML=kpiCards([[lvl[r.level],T("الحالة العامة بقاعدة معلنة","Overall by declared rule")],
+   [r.counts.red+" / "+r.counts.amber+" / "+r.counts.green,T("أحمر / أصفر / أخضر","Red / amber / green")],
+   [r.evaluated+" / "+r.signals.length,T("إشارات مقيّمة","Signals evaluated")]])
+  +`<div class="tblwrap"><table><tr><th>${T("الإشارة","Signal")}</th><th>${T("القيمة","Value")}</th>
+  <th>${T("العتبة","Threshold")}</th><th>${T("الحالة","Level")}</th><th>${T("الفترة","Period")}</th><th>${T("المصدر","Source")}</th></tr>
+  ${r.signals.map(s=>`<tr><td>${esc(T(s.label_ar,s.label_en))}</td>
+  <td>${s.value==null?"-":EC.fmt(s.value,2)}</td><td>${s.threshold==null||!isFinite(s.threshold)?"-":EC.fmt(s.threshold,2)} (${s.direction==="below"?"<":">"})</td>
+  <td><span class="v29-lvl v29-${s.level}">${lvl[s.level]}</span>${s.percentile!=null?" · P"+s.percentile:""}</td>
+  <td>${esc(s.period||"-")}</td><td class="muted">${esc(s.source)}</td></tr>`).join("")}</table></div>
+  <p class="muted">${T("P = المئوي التاريخي للقيمة داخل تاريخ السلسلة المعروض. العتبات اختيارك، ليست حدودًا رسمية.","P = historical percentile within the shown history. Thresholds are yours, not official limits.")}</p>`;}
+function calcStress(){const oilMax=Number(val("stOilMax"))||60;
+ const oil=[...new Set([0,20,40,oilMax])].sort((a,b)=>a-b);
+ let r;try{r=EC.stressGrid(state.scenario,{oil,gas:[0,40,80],fx:[0,10,30],
+  residualLimit:num("stLimit")});}
+ catch(e){$("#stOut").innerHTML=`<div class="notice err">${T("مدخلات غير صالحة","Invalid inputs")}</div>`;return}
+ lastLab.stress=r;
+ $("#stOut").innerHTML=kpiCards([
+   [EC.fmt(r.worst.residual),T("أسوأ متبقٍ (مليار $ افتراضي)","Worst residual ($bn hypothetical)")],
+   [EC.fmt(r.medianResidual),T("وسيط المتبقي عبر الشبكة","Median residual across grid")],
+   [r.breachCount+" / "+r.combos,T("تركيبات تتجاوز حدك","Combinations breaching your limit")],
+   [EC.fmt(r.best.residual),T("أفضل متبقٍ","Best residual")]])
+  +`<div class="tblwrap"><table><tr><th>${T("نفط٪","Oil%")}</th><th>${T("غاز٪","Gas%")}</th><th>${T("صرف٪","FX%")}</th>
+  <th>${T("فاتورة $","Bill $bn")}</th><th>${T("متبقٍ","Residual")}</th><th>${T("ذروة","Peak")}</th><th>${T("عبء جنيه إضافي","EGP burden Δ")}</th></tr>
+  ${r.rows.slice(0,12).map(x=>`<tr><td>${x.oilShock}</td><td>${x.gasShock}</td><td>${x.fxShock}</td>
+  <td>${EC.fmt(x.billUSD)}</td><td><b>${EC.fmt(x.residual)}</b>${x.breach?" ("+T("تجاوز","breach")+")":""}</td>
+  <td>${EC.fmt(x.peak)}</td><td>${EC.fmt(x.egpBurdenDelta,1)}</td></tr>`).join("")}</table></div>
+  <p class="muted">${T("أعلى 12 تركيبة من","Top 12 of")} ${r.combos}. ${T("لاحظ: تغير الصرف وحده لا يغير المتبقي بالدولار، يغير عبء الجنيه.","Note: FX alone does not move the USD residual, it moves the EGP burden.")}</p>`;}
+function calcTwin(){const r=EC.digitalTwin(state.scenario,
+  {demandCutPct:num("twDemand"),exportBoostBn:num("twExport"),finMonth:Math.round(num("twMonth"))});
+ lastLab.twin=r;
+ $("#twOut").innerHTML=kpiCards([
+   [EC.fmt(r.base.residual)+" ← "+EC.fmt(r.twin.residual),T("المتبقي: أساس ← توأم (مليار $)","Residual: base ← twin ($bn)")],
+   [EC.fmt(r.base.peakAfter)+" ← "+EC.fmt(r.twin.peakAfter),T("الذروة بعد التمويل","Peak after financing")],
+   [EC.fmt(r.delta.residual),T("تغير المتبقي","Residual change")],
+   [EC.fmt(r.twin.billUSD),T("فاتورة طاقة التوأم $","Twin energy bill $bn")]])
+  +`<div class="tblwrap"><table><tr><th>${T("الشهر","Month")}</th><th>${T("الأساس بعد التمويل","Base after financing")}</th><th>${T("التوأم بعد التمويل","Twin after financing")}</th></tr>
+  ${r.rows.map(x=>`<tr><td>${x.month}</td><td>${EC.fmt(x.baseAfter)}</td><td>${EC.fmt(x.twinAfter)}</td></tr>`).join("")}</table></div>
+  <p class="muted">${T("افتراضات: خفض الطلب خطي، تعزيز الصادرات واحد لواحد، بلا رد فعل سلوكي أو سعري.","Assumptions: linear demand cut, one-for-one export boost, no behavioural/price feedback.")}</p>`;}
+function calcPolicy(){const custom={name:T("سياستك","Your policy"),fin:num("poFin"),
+   finMonth:Math.round(num("poMonth")),costRate:num("poCost"),demandCutPct:num("poDemand")};
+ let r;try{r=EC.policySim(state.scenario,[
+   {name:T("الوضع الحالي","Status quo")},
+   {name:T("تمويل مبكر","Early financing"),finMonth:1,costRate:0.05},
+   {name:T("خفض طلب 10٪","Demand cut 10%"),demandCutPct:10,costBn:0.2},
+   {name:T("تعزيز صادرات 0.5","Export boost 0.5"),exportBoostBn:0.5,costBn:0.1},
+   custom]);}
+ catch(e){$("#poOut").innerHTML=`<div class="notice err">${T("مدخلات غير صالحة: راجع المبلغ والشهر والتكلفة وخفض الطلب.","Invalid inputs: check amount, month, cost, demand cut.")}</div>`;return}
+ lastLab.policy=r;
+ $("#poOut").innerHTML=`<div class="notice ${r.choice?"okn":""}">${r.choice
+   ?T("الأفضل بمعايير معلنة: ","Best by declared criteria: ")+"<b>"+esc(r.choice.name)+"</b>"
+   :T("تعادل كامل بلا اختيار صامت: ","Full tie, no silent choice: ")+r.tied.map(x=>esc(x.name)).join("، ")}</div>
+  <div class="tblwrap"><table><tr><th>${T("سياسة","Policy")}</th><th>${T("متبقٍ","Residual")}</th>
+  <th>${T("ذروة بعد التمويل","Peak after")}</th><th>${T("تكلفة","Cost")}</th><th>${T("شهر","Month")}</th><th>${T("مهيمن عليها؟","Dominated?")}</th></tr>
+  ${r.scored.map(s=>`<tr><td>${esc(s.name)}</td><td>${EC.fmt(s.residual)}</td><td>${EC.fmt(s.peakAfter)}</td>
+  <td>${s.costKnown?EC.fmt(s.cost):T("مجهولة","unknown")}</td><td>${s.finMonth}</td><td>${s.dominated?"✓":"—"}</td></tr>`).join("")}</table></div>
+  <p class="muted">${T("تكاليف السياسات الجاهزة افتراضية توضيحية. الترتيب: متبقٍ ثم ذروة ثم تكلفة معلومة ثم توقيت.","Preset policy costs are illustrative hypotheticals. Order: residual, peak, known cost, timing.")}</p>`;}
+function calcReverse(){let r;try{r=EC.reverseSolve(state.scenario,
+  {residualTarget:num("rvRes"),peakTarget:num("rvPeak"),finMonth:Math.round(num("rvMonth"))});}
+ catch(e){$("#rvOut").innerHTML=`<div class="notice err">${T("مدخلات غير صالحة","Invalid inputs")}</div>`;return}
+ lastLab.reverse=r;
+ $("#rvOut").innerHTML=(r.feasible
+  ?kpiCards([[EC.fmt(r.amount),T("أقل تمويل مطلوب (مليار $)","Minimum financing required ($bn)")],
+    [r.maxOilShockPct==null?"-":EC.fmt(r.maxOilShockPct,1)+"%",T("أقصى صدمة نفط لهدف المتبقي","Max oil shock for residual target")],
+    [r.demandCutPctNeeded==null?"-":EC.fmt(r.demandCutPctNeeded,1)+"%",T("خفض طلب بديل لازم","Alternative demand cut needed")],
+    [r.latestMonthForPeak,T("آخر شهر يخفض الذروة","Latest month that cuts the peak")]])
+  :`<div class="notice err">${T("غير مجدٍ بهذا التوقيت: التمويل يصل بعد شهر الذروة","Infeasible at this timing: financing arrives after peak month")} (${r.peakMonth}) ${T("فلا يخفض ذروة سابقة. قدّم الشهر أو ارفع هدف الذروة.","so it cannot reduce a past peak. Move it earlier or raise the peak target.")}</div>
+    <p>${T("للمتبقي وحده يلزم","For the residual alone you need")} <b>${EC.fmt(r.needResidual)}</b> ${T("مليار $.","$bn.")}</p>`)
+  +`<p class="muted">${T("فجوة سيناريوك","Your gap")} ${EC.fmt(r.gap)} · ${T("ذروته","peak")} ${EC.fmt(r.peak)} (${T("شهر","month")} ${r.peakMonth}) · ${T("افتراضي موسوم","labelled hypothetical")}.</p>`;}
+function calcEDA(){const s=ALL()[val("edaSeries")];if(!s)return;
+ const r=EC.autoEDA(s.history);lastLab.eda={series:s.series_id,...r};
+ $("#edaOut").innerHTML=(r.abstained
+  ?`<div class="notice err">${T("امتناع: أقل من 4 نقاط صالحة.","Abstention: fewer than 4 valid points.")} (n=${r.n})</div>`
+  :kpiCards([[r.n,T("نقاط صالحة","Valid points")+" ("+esc(r.first)+" – "+esc(r.last)+")"],
+    [EC.fmt(r.median,2)+" "+esc(s.unit),T("الوسيط","Median")],
+    [r.outlierCount,T("قيم شاذة IQR","IQR outliers")],
+    [r.gapCount,T("فجوات زمنية","Time gaps")],
+    [r.duplicatePeriods,T("فترات مكررة","Duplicate periods")],
+    [EC.fmt(r.slopePerStep,4),T("ميل الاتجاه لكل خطوة (وصفي)","Trend slope per step (descriptive)")]])
+   +lineChart(s.history.slice(-120))
+   +`<p class="muted">mean=${EC.fmt(r.mean,2)} · Q1=${EC.fmt(r.q1,2)} · Q3=${EC.fmt(r.q3,2)} · min=${EC.fmt(r.min,2)} · max=${EC.fmt(r.max,2)} · std=${EC.fmt(r.std,2)}
+   ${r.seasonality?"· "+T("موسمية شهرية وصفية متاحة في تنزيل JSON","descriptive monthly seasonality in the JSON download"):""}</p>`
+   +(r.outliers.length?`<div class="tblwrap"><table><tr><th>${T("فترة شاذة","Outlier period")}</th><th>${T("القيمة","Value")}</th></tr>
+     ${r.outliers.slice(0,12).map(o=>`<tr><td>${esc(o.period)}</td><td>${EC.fmt(o.value,2)}</td></tr>`).join("")}</table></div>`:""))
+  +srcLine(s);}
+function calcAnomaly(){const s=ALL()[val("anSeries")];if(!s)return;
+ let r;try{r=EC.anomalies(s.history,{window:Math.round(num("anWindow")),z:num("anZ")});}
+ catch(e){$("#anOut").innerHTML=`<div class="notice err">${T("نافذة غير صالحة (8–240).","Invalid window (8–240).")}</div>`;return}
+ lastLab.anomaly={series:s.series_id,...r};
+ $("#anOut").innerHTML=(r.abstained
+  ?`<div class="notice err">${T("امتناع: النقاط لا تتجاوز نافذة المقارنة.","Abstention: points do not exceed the trailing window.")} (n=${r.n})</div>`
+  :kpiCards([[r.flagCount,T("نقاط معلّمة شاذة","Flagged anomalies")],
+    [r.evaluated,T("نقاط قُيّمت","Points evaluated")],
+    [r.window,T("نافذة سابقة","Trailing window")]])
+   +(r.flags.length?`<div class="tblwrap"><table><tr><th>${T("الفترة","Period")}</th><th>${T("القيمة","Value")}</th>
+     <th>${T("وسيط النافذة","Window median")}</th><th>${T("انحراف قوي","Robust z")}</th></tr>
+     ${r.flags.slice(-15).map(f=>`<tr><td>${esc(f.period)}</td><td>${EC.fmt(f.value,2)}</td>
+     <td>${EC.fmt(f.median,2)}</td><td>${f.robustZ==null?T("MAD صفر","zero MAD"):EC.fmt(f.robustZ,1)}</td></tr>`).join("")}</table></div>`
+    :`<div class="notice okn">${T("لا نقاط شاذة عند هذا الحد والنافذة.","No anomalies at this threshold and window.")}</div>`)
+   +lineChart(s.history.slice(-120)))
+  +srcLine(s);}
+function calcRootCause(){const alt={...state.scenario,oilShock:num("rcOil"),
+   gasShock:num("rcGas"),fin:num("rcFin"),finMonth:Math.round(num("rcMonth"))};
+ const r=EC.rootCause(state.scenario,alt);lastLab.rootcause=r;
+ const mx=Math.max(...r.parts.map(p=>Math.abs(p.value)),0.001);
+ $("#rcOut").innerHTML=kpiCards([
+   [EC.fmt(r.from.residual)+" ← "+EC.fmt(r.to.residual),T("المتبقي: حالي ← بديل","Residual: current ← alternative")],
+   [EC.fmt(r.totalChange),T("إجمالي التغير (مليار $)","Total change ($bn)")],
+   [EC.fmt(r.unexplained,6),T("غير مفسّر (يجب أن يكون صفرًا)","Unexplained (must be zero)")],
+   [EC.fmt(r.egpBurdenChange,1),T("تغير عبء الجنيه (مليار ج)","EGP burden change (bn EGP)")]])
+  +r.parts.map(p=>`<div class="row barrow"><span class="barlabel">${T(p.label_ar,p.label_en)}</span>
+   <span class="bartrack"><span class="barfill" style="width:${Math.abs(p.value)/mx*100}%;background:${p.value<0?"var(--pos)":"var(--neg)"}"></span></span>
+   <b class="barval">${EC.fmt(p.value)}${p.shareOfMovement!=null?" ("+EC.fmt(p.shareOfMovement*100,0)+"%)":""}</b></div>`).join("")
+  +`<p class="muted">${T("تفكيك محاسبي دقيق المجموع، لا إثبات سببي. توقيت التمويل يغير الذروة لا إجمالي المتبقي.","Exact-sum accounting decomposition, not causal proof. Financing timing moves the peak, not the residual total.")}</p>`;}
+const LAB_CALC={nowcast:calcNowcast,earlywarn:calcEarlyWarn,stress:calcStress,
+ twin:calcTwin,policy:calcPolicy,reverse:calcReverse,eda:calcEDA,
+ anomaly:calcAnomaly,rootcause:calcRootCause};
+const LAB_INPUTS={nowcast:["ncSeries","ncAsof"],earlywarn:["ewOil","ewRes","ewDebt","ewCa"],
+ stress:["stOilMax","stLimit"],twin:["twDemand","twExport","twMonth"],
+ policy:["poFin","poMonth","poCost","poDemand"],reverse:["rvRes","rvPeak","rvMonth"],
+ eda:["edaSeries"],anomaly:["anSeries","anWindow","anZ"],
+ rootcause:["rcOil","rcGas","rcFin","rcMonth"]};
+
+/* V26: مساعد بمصادر — يرث الدرج الجانبي وشاشة المساعد */
+const _prevAnswerV26=answer;
+answer=function(qRaw){
+ const q=String(qRaw||"").trim().toLowerCase();
+ if(/سلسلة مرخصة|كم سلسلة|licensed series|how many series|برنت|brent|أفضل نموذج|best model/.test(q))
+  return _prevAnswerV26(qRaw);
+ const r=EC.sourcedAnswer(qRaw,{series:ALL(),scenarioResult:curR(),
+  snapshot:D.snapshot_id,asOf:D.as_of,lang});
+ if(!r.citations.length)return r.text;
+ return r.text+"\n"+T("المصادر: ","Sources: ")
+  +r.citations.map(c=>c.label+" — "+c.source+" ("+c.period+")").join("؛ ")
+  +" | "+T("لقطة","snapshot")+" "+D.snapshot_id;};
+const _origAssistantView=VIEWS.assistant;
+VIEWS.assistant=()=>_origAssistantView()
+ +`<div class="card"><h3>${T("مساعد بمصادر (V26)","Sourced assistant (V26)")}</h3>
+ <p class="muted">${T("كل إجابة تحمل مصدرها وفترتها ولقطتها، أو امتناعًا صريحًا بلا دليل. اسأل عن سلسلة باسمها، أو الفجوة، أو مصطلح منهج.",
+ "Every answer carries its source, period and snapshot — or an explicit abstention. Ask about a series by name, the gap, or a method term.")}</p>
+ <p>${(lang==="ar"?["ما التقدير الآني؟","اشرح التوأم الرقمي","نفط دبي","هل توجد توقعات معتمدة؟"]
+   :["What is nowcasting?","Explain the digital twin","Dubai oil","Any approved forecasts?"])
+  .map(q=>`<button data-q="${esc(q)}">${esc(q)}</button>`).join(" ")}</p></div>`;
+
+/* ربط بعد كل render + شريط مختبرات في الرئيسية */
+const _renderV29=render;
+render=function(){_renderV29();
+ if(LAB_CALC[view]){const calc=LAB_CALC[view];
+  (LAB_INPUTS[view]||[]).forEach(id=>{const e=document.getElementById(id);
+   if(e){e.oninput=()=>{const v=document.getElementById(id+"V");
+     if(v)v.textContent=e.value;calc()};e.onchange=calc;}});
+  calc();
+  document.querySelectorAll("[data-labdl]").forEach(b=>b.onclick=()=>{
+   download("economic-compass-"+b.dataset.labdl+".json",
+    JSON.stringify({lab:b.dataset.labdl,snapshot:D.snapshot_id,as_of:D.as_of,
+     hypothetical:true,approved_forecasts:0,result:lastLab[b.dataset.labdl]||null},null,2),
+    "application/json;charset=utf-8")});
+  document.querySelectorAll("[data-labreport]").forEach(b=>b.onclick=()=>{
+   const id=b.dataset.labreport;
+   state.reportItems=[...new Set([...(state.reportItems||[]),
+    T("مختبر ","Lab ")+id+" — "+T("نتيجة بحثية/افتراضية، صفر توقعات معتمدة، لقطة ",
+     "research/hypothetical result, zero approved forecasts, snapshot ")+D.snapshot_id])];
+   save();alert(T("أُضيف ملخص المختبر للتقرير","Lab summary added to report"))});}
+ if(view==="assistant")document.querySelectorAll("[data-q]").forEach(b=>{
+  b.onclick=()=>{const inp=$("#asQ");if(inp)inp.value=b.dataset.q;
+   const out=$("#asOut");if(out)out.innerHTML=
+    `<div class="notice">${esc(answer(b.dataset.q))}</div>`};});
+ if(view==="home"&&!document.querySelector(".v29-strip")){
+  const host=document.createElement("section");
+  host.className="card v29-strip";
+  host.innerHTML=`<h3>${T("مختبرات بحثية جديدة — جرّبها بنفسك","New research labs — try them yourself")}</h3>
+   <p class="muted">${T("تقدير آني، إنذار مبكر، ضغط، توأم رقمي، سياسات، حل عكسي، استكشاف تلقائي، شذوذ، وتفكيك أثر — كلها بحثية بامتناع معلن وصفر توقعات معتمدة.",
+   "Nowcasting, early warning, stress, digital twin, policy, reverse solve, auto EDA, anomalies and root-cause decomposition — all research with declared abstention and zero approved forecasts.")}</p>
+   <p>${V29_NAV.map(n=>`<button data-go="${n[0]}">${T(n[1],n[2])}</button>`).join(" ")}
+   <button data-go="assistant">${T("مساعد بمصادر","Sourced assistant")}</button></p>`;
+  const main=$("#main");if(main&&main.appendChild)main.appendChild(host);
+  host.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));}};
 }
+
+/* ================= V30–V39 — واجهة المختبرات البحثية =================
+   عشر شاشات: أخبار محلية موثقة بلا عناوين مختلقة، تفسير دقيق، مراقبة
+   نموذج، بحث آلي موثق، أقران، خريطة محافظات تخطيطية بلا حدود مرخصة،
+   قطاعات، إمداد/تجارة، غذاء/طاقة/مياه، عمالة/أجور — فجوات معلنة. */
+if(typeof document!=="undefined"){
+const V39_NAV=[
+ ["news","ذكاء الأخبار","News intelligence"],
+ ["explain","تفسير النموذج","Explainable AI"],
+ ["monitor","مراقبة النموذج","Model monitoring"],
+ ["research","بحث آلي موثق","Automated research"],
+ ["peers","مقارنة الأقران","Peer comparison"],
+ ["govmap","خريطة المحافظات","Governorates map"],
+ ["sectors","القطاعات","Sectors"],
+ ["trade","الإمداد والتجارة","Supply & trade"],
+ ["few","غذاء وطاقة ومياه","Food, energy & water"],
+ ["labor","العمالة والأجور","Labor & wages"]];
+V39_NAV.forEach(n=>{if(!NAV.some(x=>x[0]===n[0]))NAV.push(n)});
+NAVGROUPS.push(["مختبرات V30–V39","Labs V30–V39",V39_NAV.map(n=>n[0])]);
+Object.assign(V19_ICONS,{
+ news:"M4 5h13v14H6a2 2 0 0 1-2-2zM17 8h3v9a2 2 0 0 1-2 2M7 9h7M7 13h7M7 17h4",
+ explain:"M12 3v3M12 18v3M3 12h3M18 12h3M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+ monitor:"M3 12h4l3-8 4 16 3-8h4",
+ research:"M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3M8 8h6M8 11h6",
+ peers:"M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 3M17 6h3a3 3 0 0 1-3 3",
+ govmap:"M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14",
+ sectors:"M12 3a9 9 0 1 0 9 9h-9zM14 2a9 9 0 0 1 8 8h-8z",
+ trade:"M3 7h11v9H3zM14 10h4l3 3v3h-7zM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+ few:"M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z",
+ labor:"M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 7h18v13H3zM3 13h18"});
+const lastLab39={};
+const govValues39={};
+const seriesOpts39=sel=>Object.values(ALL())
+ .map(s=>`<option value="${esc(s.series_id)}" ${s.series_id===sel?"selected":""}>${esc(sLabel(s))}${s.personal?" ("+T("شخصي","personal")+")":""}</option>`).join("");
+const labHead39=(ver,ar,en,descAr,descEn)=>`<h2>${T(ar,en)} <span class="tag res">${ver} · ${T("بحثي","Research")}</span></h2>
+ <div class="card"><p>${T(descAr,descEn)}</p>
+ <p class="herowarn" role="note">${T("صفر توقعات معتمدة — لا اعتماد تشغيلي/حكومي. الأرقام الافتراضية والمدخلة موسومة وليست حكومية فعلية، والفجوات معلنة بلا اختلاق.",
+ "Zero approved forecasts — no operational/government approval. Hypothetical/user-entered figures are labelled; gaps are declared, never invented.")}</p>`;
+const labFoot39=id=>`<p><button data-labdl39="${id}">${T("تنزيل النتيجة JSON","Download result JSON")}</button>
+ <button data-labreport39="${id}">${T("أضف ملخصًا للتقرير","Add summary to report")}</button></p></div>`;
+const kpi39=items=>`<div class="grid">${items.map(x=>
+ `<div class="card"><div class="kpi">${x[0]}</div><div class="muted">${x[1]}</div></div>`).join("")}</div>`;
+const src39=s=>s?`<p class="muted">${T("المصدر","Source")}: ${esc(s.source)} | ${T("الترخيص","Licence")}: ${esc(s.licence||"-")} | ${T("أحدث فترة","Latest period")}: ${esc(s.latest?s.latest.period_start:"-")} | ${T("متاح","Available")}: ${esc(s.latest?s.latest.available_date:"-")}</p>`:"";
+const numIn39=(id,label,val,step="any")=>`<div><label for="${id}">${label}</label><input id="${id}" type="number" step="${step}" value="${val}"></div>`;
+const find39=frag=>Object.values(ALL()).find(s=>s.series_id.includes(frag));
+const DUBAI39="add2__energy__wb_pinksheet_price_components_monthly__series_dubai_usd_bbl__value";
+
+/* V30 */
+VIEWS.news=()=>labHead39("V30","ذكاء الأخبار — حجم انتباه موثق، بلا عناوين مختلقة","News intelligence — sourced attention volume, no invented headlines",
+ "سلاسل حجم أخبار GDELT المحلية في اللقطة فقط، بمصدرها وترخيصها وفترتها: أحدث قيمة، وسيط آخر 30 يومًا، وانحراف قوي. اللقطة لا تحمل عناوين ولا درجات مشاعر — فلا تُختلق؛ حجم الأخبار مؤشر انتباه لا إثبات حدث.",
+ "Local GDELT news-volume series in the snapshot only, with source, licence and period: latest value, trailing-30 median, robust deviation. The snapshot carries no headlines or sentiment — none are invented; volume is an attention proxy, not event proof.")
+ +`<div class="row"><div style="flex:3"><label for="niKw">${T("تصفية بكلمة (اختياري)","Filter by keyword (optional)")}</label><input id="niKw" type="text" value="" placeholder="${T("دولار / ذهب / gold","dollar / gold")}"></div></div>
+ <div id="niOut" aria-live="polite"></div>`+labFoot39("news");
+/* V31 */
+VIEWS.explain=()=>labHead39("V31","تفسير النموذج — لماذا قال الرقم ما قاله؟","Explainable AI — why did the model say that?",
+ "تفكيك خطي دقيق لنموذج ريدج على إبطاءات التغير: مساهمة كل إبطاء + الثابت تجمع تمامًا إلى التغير المتوقع، مع مقابل افتراضي (ماذا لو كان التغير صفرًا). ليس SHAP ولا إثباتًا سببيًا، وبحثي بلا اعتماد.",
+ "Exact linear decomposition of a ridge model on lagged changes: each lag contribution plus the intercept sums exactly to the predicted change, with zero-change counterfactuals. Not SHAP, not causal proof, research only.")
+ +`<div class="row"><div style="flex:3"><label for="xiSeries">${T("السلسلة","Series")}</label><select id="xiSeries">${seriesOpts39(DUBAI39)}</select></div></div>
+ <div id="xiOut" aria-live="polite"></div>`+labFoot39("explain");
+/* V32 */
+VIEWS.monitor=()=>labHead39("V32","مراقبة النموذج — هل تدهور الأداء؟","Model monitoring — has performance degraded?",
+ "خطأ خطوة واحدة لقاعدة الانجراف البحثية مقابل آخر قيمة (M0)، ومقارنة نصفي الفترة بعتبات معلنة (أصفر فوق 1.2×، أحمر فوق 1.5×)، مع فجوات وحداثة البيانات. بلا تبديل تلقائي وبلا نموذج معتمد.",
+ "One-step error of the research drift rule vs last value (M0), first/second-half comparison with declared thresholds (amber above 1.2x, red above 1.5x), plus gaps and freshness. No auto-switching, no approved model.")
+ +`<div class="row"><div style="flex:3"><label for="mmSeries">${T("السلسلة","Series")}</label><select id="mmSeries">${seriesOpts39(DUBAI39)}</select></div></div>
+ <div id="mmOut" aria-live="polite"></div>`+labFoot39("monitor");
+/* V33 */
+VIEWS.research=()=>labHead39("V33","بحث آلي موثق — موجز من اللقطة المحلية فقط","Automated research — a brief from the local snapshot only",
+ "يرتب السلاسل المرخصة المحلية بانحرافها القوي عن وسيطها السابق، وكل ادعاء يحمل مصدره وفترته وترخيصه. لا بحث ويب حي ولا حقائق مختلقة؛ الترتيب ترتيب انتباه لا إثبات أهمية.",
+ "Ranks local licensed series by robust deviation from their trailing median; every claim carries source, period and licence. No live web research, no invented facts; ranking is attention order, not importance proof.")
+ +`<div class="row"><div style="flex:3"><label for="arKw">${T("كلمة بحث (اختياري)","Keyword (optional)")}</label><input id="arKw" type="text" value="" placeholder="${T("نفط / دين / oil / debt","oil / debt")}"></div></div>
+ <div id="arOut" aria-live="polite"></div>`+labFoot39("research");
+/* V34 */
+VIEWS.peers=()=>labHead39("V34","مقارنة الأقران — مصر بين الناشئين حيث توجد بيانات","Peer comparison — Egypt among emerging peers where data exist",
+ "ترتيب داخل الأقران المعروضين فقط من سلاسل البنك الدولي المرخصة، بوحدة وفترة معلنة لكل مؤشر. مؤشر بأقل من 3 أقران يمتنع، وغياب مصر عن مؤشر يُعلن ولا يُملأ.",
+ "Rank within shown peers only, from licensed World Bank series, with unit and period declared per indicator. Indicators with fewer than 3 peers abstain; Egypt's absence is declared, never filled.")
+ +`<div id="prOut" aria-live="polite"></div>`+labFoot39("peers");
+/* V35 */
+VIEWS.govmap=()=>labHead39("V35","خريطة المحافظات — بلاطات تخطيطية بلا حدود مرخصة","Governorates map — schematic tiles, no licensed boundaries",
+ "27 محافظة كبلاطات لموضع نسبي تقريبي فقط: ليست حدودًا جغرافية، ولا توجد حدود مرخصة ولا قيم رسمية للمحافظات في اللقطة المحلية. أدخل قيمة بنفسك لتلوين بلاطة — تُوسم مدخلة من المستخدم لا رسمية.",
+ "27 governorates as tiles for approximate relative position only: not geographic boundaries; no licensed boundaries and no official governorate values in the local snapshot. Enter a value yourself to colour a tile — labelled user-entered, not official.")
+ +`<div class="row"><div style="flex:2"><label for="gvGov">${T("المحافظة","Governorate")}</label><select id="gvGov">${EC.GOVERNORATES.map(g=>`<option value="${g.id}">${T(g.label_ar,g.label_en)}</option>`).join("")}</select></div>
+ ${numIn39("gvVal",T("قيمتك (مدخلة، غير رسمية)","Your value (user-entered, unofficial)"),"")}
+ <div><button data-gvclear="1">${T("مسح القيم المدخلة","Clear entered values")}</button></div></div>
+ <div id="gvOut" aria-live="polite"></div>`+labFoot39("govmap");
+/* V36 */
+VIEWS.sectors=()=>labHead39("V36","القطاعات — تغطية واتجاه بلا مؤشر مختلق","Sectors — coverage and direction, no invented composite",
+ "لكل قطاع مؤشراته المرخصة المحلية: أحدث فترة، تغير مقابل 12 خطوة سابقة، وحالة تغطية (مغطى/قديم/فجوة). لا درجة قطاع مركبة بأوزان مختلقة، والقطاعات الناقصة معلنة.",
+ "Each sector shows its local licensed indicators: latest period, change vs 12 steps ago, coverage state (covered/stale/gap). No composite sector score with invented weights; missing sectors are declared.")
+ +`<div id="seOut" aria-live="polite"></div>`+labFoot39("sectors");
+/* V37 */
+VIEWS.trade=()=>labHead39("V37","الإمداد والتجارة — تعرض واردات الوقود","Supply & trade — fuel-import exposure",
+ "حساب افتراضي معلن الافتراضات من أحدث قيم مرخصة (حصة واردات الوقود، الاحتياطي بالأشهر، الحساب الجاري): صدمة سعر وقود بكميات ثابتة وواردات أخرى ثابتة. لا مصفوفة تجارة سلعية ولا جدول مدخلات-مخرجات في اللقطة — فجوة معلنة.",
+ "Declared-assumption hypothetical from latest licensed values (fuel import share, reserves in months, current account): fuel price shock with constant volumes and other imports. No commodity trade matrix or input-output table in the snapshot — declared gap.")
+ +`<div class="row"><div><label for="trShock">${T("صدمة سعر الوقود ٪","Fuel price shock %")}: <b id="trShockV">50</b></label><input id="trShock" type="range" min="-50" max="200" step="5" value="50"></div></div>
+ <div id="trOut" aria-live="polite"></div>`+labFoot39("trade");
+/* V38 */
+VIEWS.few=()=>labHead39("V38","غذاء وطاقة ومياه — الموثق والفجوة","Food, energy & water — sourced parts and the gap",
+ "غذاء: سعر عدس التجزئة WFP بتغيره السنوي الدقيق إن وُجدت نقطة قبل عام. طاقة: حصة الغاز من توليد الكهرباء Ember بفترتين متوائمتين. مياه: لا سلسلة مياه مرخصة في اللقطة المحلية — فجوة معلنة بلا قيمة مختلقة.",
+ "Food: WFP retail lentil price with exact year-ago change when that point exists. Energy: gas share of Ember electricity generation on aligned periods. Water: no licensed water series in the local snapshot — declared gap, no invented value.")
+ +`<div id="fewOut" aria-live="polite"></div>`+labFoot39("few");
+/* V39 */
+VIEWS.labor=()=>labHead39("V39","العمالة والأجور — تشغيل موثق وأجر مدخل موسوم","Labor & wages — sourced employment, labelled entered wages",
+ "التشغيل من ILOSTAT بمصدره وفترته وتغيره. لا سلسلة أجور مرخصة في اللقطة: أدخل أجرًا حاليًا وسابقًا وتضخمًا بنفسك لحساب التغير الاسمي والحقيقي — موسوم مدخلًا من المستخدم لا رسميًا، وبدونه فجوة معلنة.",
+ "Employment from ILOSTAT with source, period and change. No licensed wage series in the snapshot: enter current/previous wage and inflation yourself for nominal/real change — labelled user-entered, not official; without it, a declared gap.")
+ +`<div class="row">${numIn39("lbWageNow",T("أجر حالي (مدخل منك)","Current wage (your entry)"),"")}
+ ${numIn39("lbWagePrev",T("أجر سابق (مدخل منك)","Previous wage (your entry)"),"")}
+ ${numIn39("lbInfl",T("تضخم الفترة ٪ (مدخل منك)","Period inflation % (your entry)"),"")}</div>
+ <div id="lbOut" aria-live="polite"></div>`+labFoot39("labor");
+
+/* ---- حسابات الشاشات ---- */
+const val39=id=>{const e=document.getElementById(id);return e?e.value:""};
+const num39=id=>{const v=val39(id);return v===""?NaN:Number(v)};
+function calcNews(){const items=Object.values(ALL()).filter(s=>s.series_id.includes("gdelt"));
+ const r=EC.newsIntel(items,{keyword:val39("niKw")});lastLab39.news=r;
+ $("#niOut").innerHTML=(r.abstained
+  ?`<div class="notice err">${T("امتناع: لا سلسلة حجم أخبار موثقة تطابق التصفية — لا عنوان مختلق.","Abstention: no sourced news-volume series matches — no invented headline.")}</div>`
+  :kpi39([[r.evaluated,T("سلاسل حجم أخبار موثقة","Sourced news-volume series")],
+    [r.spikes,T("قفزات انتباه (|z|≥3.5)","Attention spikes (|z|≥3.5)")],
+    [0,T("عناوين في اللقطة (فجوة معلنة)","Headlines in snapshot (declared gap)")]])
+   +`<div class="tblwrap"><table><tr><th>${T("السلسلة","Series")}</th><th>${T("أحدث قيمة","Latest")}</th><th>${T("الفترة","Period")}</th><th>${T("وسيط 30 سابقًا","Prev-30 median")}</th><th>z</th><th>${T("المصدر والترخيص","Source & licence")}</th></tr>
+   ${r.rows.map(x=>`<tr><td>${esc(T(x.label_ar,x.label_en))}</td>
+   <td>${x.latest?EC.fmt(x.latest.value,3)+" "+esc(x.unit):"-"}${x.zeroLatest?" ("+T("صفر مسجل، ليس مفقودًا","recorded zero, not missing")+")":""}</td>
+   <td>${esc(x.latest?x.latest.period_start:"-")}</td>
+   <td>${x.medianPrev30==null?"-":EC.fmt(x.medianPrev30,3)}</td>
+   <td>${x.robustZ==null?"-":EC.fmt(x.robustZ,1)}${x.spike?" ("+T("قفزة","spike")+")":""}</td>
+   <td class="muted">${esc(x.source)} | ${esc(x.licence)}</td></tr>`).join("")}</table></div>
+   <p class="muted">${T("حجم الأخبار مؤشر انتباه لا إثبات حدث ولا مشاعر. لا عناوين في اللقطة المحلية.","News volume is an attention proxy, not event proof or sentiment. No headlines in the local snapshot.")}</p>`
+   +(items[0]?lineChart(items[0].history.slice(-90)):""));}
+function calcExplain(){const s=ALL()[val39("xiSeries")];if(!s)return;
+ const r=EC.explainRidge(s.history);lastLab39.explain={series:s.series_id,...r};
+ $("#xiOut").innerHTML=(r.abstained
+  ?`<div class="notice err">${T("امتناع: نقاط غير كافية لتفسير ريدج.","Abstention: insufficient points for ridge explanation.")} (n=${r.n})</div>`
+  :kpi39([[EC.fmt(r.prediction,2)+" "+esc(s.unit),T("تنبؤ بحثي خطوة واحدة (غير معتمد)","One-step research prediction (unapproved)")],
+    [EC.fmt(r.lastValue,2),T("آخر قيمة","Last value")+" ("+esc(r.lastPeriod)+")"],
+    [EC.fmt(r.predictedChange,3),T("التغير المتوقع المفكك","Decomposed predicted change")],
+    [EC.fmt(r.unexplained,9),T("غير مفسّر (يجب أن يكون صفرًا)","Unexplained (must be zero)")]])
+   +r.parts.map(p=>`<div class="row barrow"><span class="barlabel">${T(p.label_ar,p.label_en)}</span>
+    <span class="bartrack"><span class="barfill" style="width:${p.shareOfMovement==null?0:p.shareOfMovement*100}%;background:${p.contribution<0?"var(--neg)":"var(--chart2)"}"></span></span>
+    <b class="barval">${EC.fmt(p.contribution,3)}${p.shareOfMovement!=null?" ("+EC.fmt(p.shareOfMovement*100,0)+"%)":""}</b></div>`).join("")
+   +`<p class="muted">${T("الثابت","Intercept")} ${EC.fmt(r.intercept,3)} · ${T("معاملات الإبطاء","Lag coefficients")}: ${r.parts.map(p=>EC.fmt(p.coefficient,3)).join("، ")}.
+   ${T("تفكيك خطي دقيق، ليس SHAP ولا سببية. المقابل الافتراضي بصفر تغير في تنزيل JSON.","Exact linear decomposition, not SHAP or causality. Zero-change counterfactuals in the JSON download.")}</p>`
+   +lineChart(s.history.slice(-60)))+src39(s);}
+function calcMonitor(){const s=ALL()[val39("mmSeries")];if(!s)return;
+ const r=EC.modelMonitor(s.history,{asOf:D.as_of});lastLab39.monitor={series:s.series_id,...r};
+ const lvl={red:T("أحمر — خطأ تضاعف تقريبًا","Red — error roughly doubled"),amber:T("أصفر — تدهور معلن","Amber — declared degradation"),
+  green:T("أخضر — أداء مستقر بالعتبة","Green — stable by threshold"),grey:T("رمادي — لا دليل","Grey — no evidence")};
+ $("#mmOut").innerHTML=(r.abstained
+  ?`<div class="notice err">${T("امتناع: أقل من 25 نقطة للمراقبة.","Abstention: fewer than 25 points for monitoring.")} (n=${r.n})</div>`
+  :kpi39([[lvl[r.status],T("حالة المراقبة بعتبات معلنة","Monitoring status, declared thresholds")],
+    [EC.fmt(r.maeDrift,3),T("MAE قاعدة الانجراف","Drift-rule MAE")],
+    [EC.fmt(r.maeM0,3),T("MAE آخر قيمة M0","Last-value M0 MAE")],
+    [r.errorRatioInfinite?"∞×":r.errorRatio==null?"-":EC.fmt(r.errorRatio,2)+"×",T("نسبة خطأ النصف الثاني/الأول","Second/first-half error ratio")],
+    [r.gapCount,T("فجوات زمنية","Time gaps")],
+    [r.driftBeatsM0?T("نعم","Yes"):T("لا","No"),T("الانجراف يتفوق على M0؟","Drift beats M0?")]])
+   +`<p class="muted">${T("نقاط مقيّمة","Evaluated points")} ${r.evaluated} · ${T("انحياز متوسط (تنبؤ−فعلي)","Mean bias (pred−actual)")} ${EC.fmt(r.biasMean,3)} ·
+   ${T("أحدث فترة","Latest period")} ${esc(r.lastPeriod)}${r.stale?" · "+T("تنبيه: بيانات قديمة نسبة لخطوة السلسلة","Warning: stale vs series step"):""}.
+   ${T("مراقبة قاعدة بحثية، بلا تبديل تلقائي وبلا اعتماد.","Monitoring a research rule; no auto-switching, no approval.")}</p>`
+   +lineChart(s.history.slice(-90)))+src39(s);}
+function calcResearch(){const r=EC.autoResearch(Object.values(ALL()),{keyword:val39("arKw")});
+ lastLab39.research=r;
+ $("#arOut").innerHTML=(r.abstained
+  ?`<div class="notice err">${T("امتناع: لا سلسلة موثقة محلية تطابق الكلمة — لا حقيقة مختلقة.","Abstention: no local sourced series matches — no invented fact.")}</div>`
+  :kpi39([[r.claimCount,T("ادعاءات موثقة في الموجز","Sourced claims in brief")],
+    [r.considered,T("سلاسل موثقة نُظرت","Sourced series considered")]])
+   +`<div class="tblwrap"><table><tr><th>${T("الادعاء (سلسلة)","Claim (series)")}</th><th>${T("القيمة","Value")}</th><th>${T("الفترة","Period")}</th><th>z</th><th>${T("المصدر والترخيص","Source & licence")}</th></tr>
+   ${r.claims.map(c=>`<tr><td>${esc(T(c.label_ar,c.label_en))}</td>
+   <td>${EC.fmt(c.value,2)} ${esc(c.unit)}</td><td>${esc(c.period_start)}</td>
+   <td>${c.robustZ==null?"-":EC.fmt(c.robustZ,1)}</td>
+   <td class="muted">${esc(c.source)} | ${esc(c.licence)}</td></tr>`).join("")}</table></div>
+   <p class="muted">${T("موجز محلي فقط، بلا بحث ويب حي. الترتيب بانحراف قوي = ترتيب انتباه لا إثبات أهمية.","Local-only brief, no live web research. Robust-deviation order is attention order, not importance proof.")}</p>`);}
+const PEER_COUNTRIES39={EGY:["مصر","Egypt"],TUR:["تركيا","Türkiye"],ZAF:["جنوب أفريقيا","South Africa"],IDN:["إندونيسيا","Indonesia"],PAK:["باكستان","Pakistan"]};
+const PEER_IND39={inflation_cpi_annual_pct:["تضخم أسعار المستهلك سنوي ٪","CPI inflation, annual %"],
+ real_interest_rate_pct:["سعر الفائدة الحقيقي ٪","Real interest rate %"],
+ broad_money_pct_gdp:["النقود الواسعة ٪ الناتج","Broad money % GDP"],
+ total_reserves_incl_gold_usd:["إجمالي الاحتياطي شامل الذهب $","Total reserves incl. gold USD"],
+ reserves_months_of_imports:["الاحتياطي شهور واردات","Reserves, months of imports"],
+ remittances_received_pct_gdp:["تحويلات واردة ٪ الناتج","Remittances % GDP"],
+ fdi_net_inflows_pct_gdp:["استثمار أجنبي مباشر ٪ الناتج","FDI inflows % GDP"],
+ current_account_pct_gdp:["الحساب الجاري ٪ الناتج","Current account % GDP"],
+ short_term_debt_pct_reserves:["دين قصير الأجل ٪ الاحتياطي","Short-term debt % reserves"],
+ total_debt_service_pct_exports:["خدمة الدين ٪ الصادرات","Debt service % exports"],
+ external_debt_stock_pct_gni:["الدين الخارجي ٪ الدخل القومي","External debt % GNI"],
+ fuel_imports_pct_merchandise_imports:["واردات الوقود ٪ واردات السلع","Fuel imports % merchandise imports"],
+ wgi_political_stability_est:["استقرار سياسي WGI","WGI political stability"]};
+function peerRows39(){const rows=[];
+ Object.values(ALL()).forEach(s=>{const m=/iso3_([a-z]{3})__series_(.+?)__value/.exec(s.series_id);
+  if(!m||!s.latest)return;const cc=m[1].toUpperCase(),ind=m[2];
+  const cn=PEER_COUNTRIES39[cc]||[cc,cc],il=PEER_IND39[ind]||[ind,ind];
+  rows.push({country:cc,label_ar:cn[0],label_en:cn[1],indicator:ind,
+   indicator_ar:il[0],indicator_en:il[1],value:s.latest.value,
+   unit:s.unit,period:s.latest.period_start,source:s.source,licence:s.licence});});
+ return rows;}
+function calcPeers(){const r=EC.peerCompare(peerRows39());lastLab39.peers=r;
+ const usable=r.indicators.filter(x=>x.comparable);
+ const abst=r.indicators.filter(x=>!x.comparable);
+ $("#prOut").innerHTML=kpi39([[r.usableCount,T("مؤشرات قابلة للمقارنة (≥3 أقران)","Comparable indicators (≥3 peers)")],
+   [r.indicators.length,T("مؤشرات أقران في اللقطة","Peer indicators in snapshot")],
+   [r.egyptPresent?T("حاضرة في بعضها","Present in some"):T("غائبة","Absent"),T("مصر في مؤشرات الأقران","Egypt in peer indicators")]])
+  +usable.map(x=>`<h3>${T(x.label_ar,x.label_en)} (${esc(x.units[0]||"")})</h3>
+   <div class="tblwrap"><table><tr><th>#</th><th>${T("الدولة","Country")}</th><th>${T("القيمة","Value")}</th><th>${T("الفترة","Period")}</th><th>${T("المصدر","Source")}</th></tr>
+   ${x.peers.map(p=>`<tr><td>${p.rank}</td><td>${esc(T(p.label_ar,p.label_en))}${p.isEgypt?" ("+T("مصر","Egypt")+")":""}</td>
+   <td>${EC.fmt(p.value,2)}</td><td>${esc(p.period)}</td><td class="muted">${esc(p.source)}</td></tr>`).join("")}</table></div>
+   <p class="muted">${T("وسيط الأقران","Peer median")} ${EC.fmt(x.median,2)}${x.egypt?" · "+T("فجوة مصر عن الوسيط","Egypt gap to median")+" "+EC.fmt(x.egyptGapToMedian,2)
+    :" · "+T("مصر غائبة عن هذا المؤشر في اللقطة — فجوة معلنة لا تُملأ","Egypt absent from this indicator in the snapshot — declared gap, not filled")}
+   ${x.periodMismatch?" · "+T("تنبيه: فترات مختلفة بين الأقران","Warning: peer periods differ"):""}</p>`).join("")
+  +(abst.length?`<p class="muted">${T("مؤشرات ممتنعة/غير قابلة للمقارنة (أقل من 3 أقران أو وحدة مختلطة)","Abstained/non-comparable indicators (<3 peers or mixed units)")}: ${abst.map(x=>esc(T(x.label_ar,x.label_en))+" ("+x.peerCount+")").join("، ")}</p>`:"");}
+let lastGov39=null;
+function calcGovmap(){const gov=val39("gvGov");
+ if(gov!==lastGov39){lastGov39=gov;const e=document.getElementById("gvVal");
+  if(e)e.value=govValues39[gov]!=null?govValues39[gov]:"";}
+ const v=num39("gvVal");
+ if(gov&&isFinite(v))govValues39[gov]=v;
+ const r=EC.governorateMap(govValues39);lastLab39.govmap=r;
+ const maxRow=Math.max(...r.tiles.map(t=>t.row)),maxCol=Math.max(...r.tiles.map(t=>t.col));
+ $("#gvOut").innerHTML=kpi39([[r.governorateCount,T("محافظة (بلاطات تخطيطية)","Governorates (schematic tiles)")],
+   [r.withData,T("بقيم مدخلة منك","With your entered values")],
+   [r.noData,T("بلا بيانات في اللقطة","No data in snapshot")],
+   [T("لا","No"),T("حدود مرخصة؟","Licensed boundaries?")]])
+  +`<div class="govgrid" role="img" aria-label="${T("خريطة بلاطات تخطيطية للمحافظات، ليست حدودًا جغرافية","Schematic governorate tile map, not geographic boundaries")}"
+   style="grid-template-columns:repeat(${maxCol+1},minmax(64px,1fr))">
+   ${r.tiles.map(t=>`<div class="govtile ${t.hasData?"gov-b"+t.bucket:"gov-nodata"}"
+     style="grid-row:${t.row+1};grid-column:${t.col+1}" title="${esc(T(t.label_ar,t.label_en))}">
+     <b>${T(t.label_ar,t.label_en)}</b><span>${t.hasData?EC.fmt(t.value,2):T("لا بيانات","no data")}</span></div>`).join("")}</div>
+  <p class="muted">${T("موضع نسبي تقريبي فقط — ليست حدودًا جغرافية ولا خريطة رسمية. القيم الملونة مدخلة من المستخدم وغير رسمية؛ الرمادي = لا بيانات في اللقطة.",
+   "Approximate relative position only — not geographic boundaries or an official map. Coloured values are user-entered and unofficial; grey = no data in snapshot.")}</p>`;}
+function sectorDefs39(){const pick=frags=>frags.map(f=>find39(f)).filter(Boolean);
+ return[
+  {id:"energy",label_ar:"الطاقة",label_en:"Energy",
+   indicators:pick(["ember_electricity_monthly_peers__iso3_egy__source_type_gas","ember_electricity_monthly_peers__iso3_egy__source_type_total","fuel_imports_pct","dubai_usd_bbl","lng_japan"]),
+   gaps:[T("إنتاج نفط/غاز مصري مرخص حديث غير موجود في اللقطة","No recent licensed Egyptian oil/gas production in snapshot")]},
+  {id:"food",label_ar:"الغذاء والزراعة",label_en:"Food & agriculture",
+   indicators:pick(["prices_wfp_egypt"]),
+   gaps:[T("ناتج زراعي ومخزون قمح مرخصان غير موجودين في اللقطة","No licensed agricultural output or wheat stocks in snapshot")]},
+  {id:"transport",label_ar:"النقل والسياحة (بدائل موسومة)",label_en:"Transport & tourism (labelled proxies)",
+   indicators:pick(["bts_t100","flights_worldbank"]),
+   gaps:[T("إيرادات سياحة وقناة سويس رسمية محجوبة/غير مرخصة هنا","Official tourism/Suez receipts blocked or unlicensed here")]},
+  {id:"external",label_ar:"القطاع الخارجي",label_en:"External sector",
+   indicators:pick(["remittances_received","fdi_net_inflows","current_account_pct","reserves_months_of_imports"]),
+   gaps:[]},
+  {id:"debt",label_ar:"الدين",label_en:"Debt",
+   indicators:pick(["external_debt_stock","short_term_debt","total_debt_service"]),
+   gaps:[T("تقويم استحقاقات دين مرخص غير موجود في اللقطة","No licensed debt maturity calendar in snapshot")]},
+  {id:"labor",label_ar:"العمالة",label_en:"Labor",
+   indicators:pick(["labour_ilostat"]),
+   gaps:[T("أجور وبطالة تفصيلية مرخصة غير موجودة في اللقطة","No licensed detailed wages/unemployment in snapshot")]},
+  {id:"governance",label_ar:"الحوكمة",label_en:"Governance",
+   indicators:pick(["wgi_political_stability"]),
+   gaps:[]}];}
+function calcSectors(){const r=EC.sectorDashboard(sectorDefs39(),{asOf:D.as_of});
+ lastLab39.sectors=r;
+ const cov={covered:T("مغطى","Covered"),stale:T("قديم","Stale"),gap:T("فجوة","Gap")};
+ $("#seOut").innerHTML=kpi39([[r.covered+" / "+r.sectorCount,T("قطاعات مغطاة","Covered sectors")],
+   [r.stale,T("قطاعات قديمة البيانات","Stale sectors")],
+   [r.gapSectors,T("قطاعات بلا مؤشر","Sectors with no indicator")]])
+  +`<div class="tblwrap"><table><tr><th>${T("القطاع","Sector")}</th><th>${T("التغطية","Coverage")}</th><th>${T("مؤشرات","Indicators")}</th><th>${T("أحدث فترة","Latest period")}</th><th>${T("أمثلة باتجاهها","Examples with direction")}</th><th>${T("فجوات معلنة","Declared gaps")}</th></tr>
+  ${r.sectors.map(x=>`<tr><td><b>${T(x.label_ar,x.label_en)}</b></td>
+   <td><span class="v29-lvl ${x.coverage==="covered"?"v29-green":x.coverage==="stale"?"v29-amber":"v29-grey"}">${cov[x.coverage]}</span></td>
+   <td>${x.indicatorCount}</td><td>${esc(x.latestPeriod||"-")}</td>
+   <td>${x.indicators.slice(0,3).map(i=>esc(T(i.label_ar,i.label_en))+": "+(i.latest?EC.fmt(i.latest.value,2):"-")
+     +(i.changePct==null?"":" ("+(i.changePct>=0?"+":"")+EC.fmt(i.changePct,1)+"%)")).join("<br>")}</td>
+   <td class="muted">${x.gaps.map(esc).join("؛ ")||"-"}</td></tr>`).join("")}</table></div>
+  <p class="muted">${T("تغطية واتجاه فقط — لا درجة قطاع مركبة بأوزان مختلقة. التغير مقابل 12 خطوة سابقة حيث توفرت.","Coverage and direction only — no composite sector score. Change vs 12 steps ago where available.")}</p>`;}
+function calcTrade(){const fuel=find39("fuel_imports_pct"),res=find39("reserves_months_of_imports"),
+ ca=find39("current_account_pct");
+ const r=EC.tradeExposure({fuelImportSharePct:fuel&&fuel.latest?fuel.latest.value:NaN,
+  reservesMonths:res&&res.latest?res.latest.value:NaN,
+  currentAccountPctGdp:ca&&ca.latest?ca.latest.value:null,
+  fuelPriceShockPct:num39("trShock"),
+  sources:{fuel:fuel?fuel.source:"",reserves:res?res.source:""}});
+ lastLab39.trade=r;
+ $("#trOut").innerHTML=(r.abstained
+  ?`<div class="notice err">${T("امتناع: حصة واردات وقود أو احتياطي مرخص مفقود في اللقطة.","Abstention: licensed fuel share or reserves missing in snapshot.")}</div>`
+  :kpi39([[EC.fmt(r.fuelImportSharePct,1)+"% ← "+EC.fmt(r.newFuelSharePct,1)+"%",T("حصة واردات الوقود: حالي ← بعد الصدمة","Fuel import share: now ← after shock")],
+    [EC.fmt(r.reservesMonths,2)+" ← "+EC.fmt(r.stressedReservesMonths,2),T("الاحتياطي شهور واردات: حالي ← مضغوط","Reserves months: now ← stressed")],
+    [(r.totalImportBillChangePct>=0?"+":"")+EC.fmt(r.totalImportBillChangePct,1)+"%",T("تغير فاتورة الواردات الكلية","Total import bill change")],
+    [r.currentAccountPctGdp==null?"-":EC.fmt(r.currentAccountPctGdp,2)+"%",T("الحساب الجاري ٪ الناتج (أحدث مرخص)","Current account % GDP (latest licensed)")]])
+   +`<p class="muted">${T("افتراضات معلنة: كميات وقود ثابتة، واردات أخرى ثابتة بالدولار، مخزون احتياطي ثابت، بلا إحلال أو رد سياسة. افتراضي، ليس توقع تجارة.",
+     "Declared assumptions: constant fuel volumes, other imports constant in USD, constant reserves stock, no substitution/policy response. Hypothetical, not a trade forecast.")}</p>`)
+  +src39(fuel)+src39(res);}
+function calcFew(){const r=EC.foodEnergyWater({foodSeries:find39("prices_wfp_egypt"),
+  gasSeries:find39("source_type_gas"),totalGenerationSeries:find39("source_type_total")});
+ lastLab39.few=r;
+ $("#fewOut").innerHTML=kpi39([
+   [r.food?EC.fmt(r.food.latest.value,2)+" "+esc(r.food.unit):T("فجوة","Gap"),
+    T("غذاء: عدس تجزئة WFP","Food: WFP retail lentils")+(r.food?" ("+esc(r.food.latest.period_start)+")":"")],
+   [r.food&&r.food.yoyPct!=null?(r.food.yoyPct>=0?"+":"")+EC.fmt(r.food.yoyPct,1)+"%":T("لا نقطة قبل عام","No year-ago point"),
+    T("تغير الغذاء السنوي الدقيق","Exact food year-ago change")],
+   [r.energy?EC.fmt(r.energy.gasSharePct,1)+"%":T("فجوة","Gap"),
+    T("طاقة: حصة الغاز من التوليد","Energy: gas share of generation")+(r.energy?" ("+esc(r.energy.period_start)+")":"")],
+   [T("فجوة معلنة","Declared gap"),T("مياه: لا سلسلة مرخصة في اللقطة","Water: no licensed series in snapshot")]])
+  +`<p class="muted">${r.food?esc(r.food.source)+" | "+esc(r.food.licence)+". ":""}
+   ${r.energy?esc(r.energy.source)+" | "+esc(r.energy.licence)+". ":""}
+   ${T("المياه بلا قيمة مختلقة حتى تتوفر سلسلة مرخصة بمصدرها.","Water carries no invented value until a licensed sourced series exists.")}</p>`;}
+function calcLabor(){const emp=find39("labour_ilostat");
+ const r=EC.laborWages({employmentSeries:emp,wageNow:num39("lbWageNow"),
+  wagePrev:num39("lbWagePrev"),inflationPct:num39("lbInfl")});
+ lastLab39.labor=r;
+ $("#lbOut").innerHTML=kpi39([
+   [r.employment?EC.fmt(r.employment.latest.value,0)+" "+esc(r.employment.unit):T("فجوة","Gap"),
+    T("تشغيل ILOSTAT","ILOSTAT employment")+(r.employment?" ("+esc(r.employment.latest.period_start)+")":"")],
+   [r.employment&&r.employment.changeVsYearAgoPct!=null?(r.employment.changeVsYearAgoPct>=0?"+":"")+EC.fmt(r.employment.changeVsYearAgoPct,2)+"%":"-",
+    T("تغير التشغيل مقابل 4 أرباع سابقة","Employment change vs 4 quarters ago")],
+   [r.wages?(r.wages.nominalChangePct>=0?"+":"")+EC.fmt(r.wages.nominalChangePct,1)+"%":T("فجوة أجور","Wage gap"),
+    T("تغير أجر اسمي (مدخل منك)","Nominal wage change (your entry)")],
+   [r.wages&&r.wages.realChangePct!=null?(r.wages.realChangePct>=0?"+":"")+EC.fmt(r.wages.realChangePct,1)+"%":"-",
+    T("تغير أجر حقيقي (مدخل منك)","Real wage change (your entry)")]])
+  +`<p class="muted">${r.employment?esc(r.employment.source)+" | "+esc(r.employment.licence)+". ":""}
+   ${r.wageGap?T("لا سلسلة أجور مرخصة في اللقطة — أدخل قيمك أو تبقى فجوة معلنة.","No licensed wage series in the snapshot — enter your values or it stays a declared gap.")
+    :T("الأجور مدخلة من المستخدم وغير رسمية.","Wages are user-entered and unofficial.")}</p>`
+  +(emp?lineChart(emp.history.slice(-40)):"");}
+const LAB39_CALC={news:calcNews,explain:calcExplain,monitor:calcMonitor,
+ research:calcResearch,peers:calcPeers,govmap:calcGovmap,sectors:calcSectors,
+ trade:calcTrade,few:calcFew,labor:calcLabor};
+const LAB39_INPUTS={news:["niKw"],explain:["xiSeries"],monitor:["mmSeries"],
+ research:["arKw"],peers:[],govmap:["gvGov","gvVal"],sectors:[],
+ trade:["trShock"],few:[],labor:["lbWageNow","lbWagePrev","lbInfl"]};
+
+/* ربط بعد كل render + شريط مختبرات V30–V39 في الرئيسية */
+const _renderV39=render;
+render=function(){_renderV39();
+ if(LAB39_CALC[view]){const calc=LAB39_CALC[view];
+  (LAB39_INPUTS[view]||[]).forEach(id=>{const e=document.getElementById(id);
+   if(e){e.oninput=()=>{const v=document.getElementById(id+"V");
+     if(v)v.textContent=e.value;calc()};e.onchange=calc;}});
+  calc();
+  document.querySelectorAll("[data-labdl39]").forEach(b=>b.onclick=()=>{
+   download("economic-compass-"+b.dataset.labdl39+".json",
+    JSON.stringify({lab:b.dataset.labdl39,snapshot:D.snapshot_id,as_of:D.as_of,
+     hypothetical:true,approved_forecasts:0,result:lastLab39[b.dataset.labdl39]||null},null,2),
+    "application/json;charset=utf-8")});
+  document.querySelectorAll("[data-labreport39]").forEach(b=>b.onclick=()=>{
+   const id=b.dataset.labreport39;
+   state.reportItems=[...new Set([...(state.reportItems||[]),
+    T("مختبر ","Lab ")+id+" — "+T("نتيجة بحثية/افتراضية، صفر توقعات معتمدة، لقطة ",
+     "research/hypothetical result, zero approved forecasts, snapshot ")+D.snapshot_id])];
+   save();alert(T("أُضيف ملخص المختبر للتقرير","Lab summary added to report"))});
+  document.querySelectorAll("[data-gvclear]").forEach(b=>b.onclick=()=>{
+   Object.keys(govValues39).forEach(k=>delete govValues39[k]);
+   const e=document.getElementById("gvVal");if(e)e.value="";calcGovmap();});}
+ if(view==="home"&&!document.querySelector(".v39-strip")){
+  const host=document.createElement("section");
+  host.className="card v39-strip";
+  host.innerHTML=`<h3>${T("مختبرات V30–V39 — أخبار وتفسير وأقران وقطاعات","Labs V30–V39 — news, explanation, peers, sectors")}</h3>
+   <p class="muted">${T("ذكاء أخبار محلي موثق بلا عناوين مختلقة، تفسير نموذج دقيق، مراقبة أداء، بحث آلي موثق، مقارنة أقران، خريطة محافظات تخطيطية بلا حدود مرخصة، قطاعات، إمداد وتجارة، غذاء وطاقة ومياه، وعمالة وأجور — فجوات معلنة وصفر توقعات معتمدة.",
+   "Local sourced news intelligence with no invented headlines, exact model explanation, performance monitoring, sourced auto-research, peer comparison, schematic governorates map with no licensed boundaries, sectors, supply & trade, food/energy/water, labor & wages — declared gaps, zero approved forecasts.")}</p>
+   <p>${V39_NAV.map(n=>`<button data-go="${n[0]}">${T(n[1],n[2])}</button>`).join(" ")}</p>`;
+  const main=$("#main");if(main&&main.appendChild)main.appendChild(host);
+  host.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));}};
+}
+/* ================= V40–V49 — واجهة الدين والمخاطر والمخرجات ================= */
+const V49_NAV=[
+ ["debt","استدامة الدين","Debt sustainability"],
+ ["fdi","الاستثمار الأجنبي المباشر","Foreign direct investment"],
+ ["georisk","مخاطر جيوسياسية ومناخية","Geopolitics & climate risk"],
+ ["builder","منشئ التقارير بالسحب","Drag-drop report builder"],
+ ["offline","تقرير تفاعلي دون اتصال","Offline interactive report"],
+ ["pptchart","رسم PowerPoint قابل للتحرير","Editable PowerPoint chart"],
+ ["excelpq","Excel بصيغ وPower Query","Excel formulas & Power Query"],
+ ["powerbi","حزمة Power BI","Power BI pack"],
+ ["exports48","تصدير Parquet وSDMX وJSON","Parquet, SDMX & JSON export"],
+ ["bilingual","تقرير ثنائي اللغة","Bilingual report"]];
+V49_NAV.forEach(n=>{if(!NAV.some(x=>x[0]===n[0]))NAV.push(n)});
+NAVGROUPS.push(["مختبرات V40–V49","Labs V40–V49",V49_NAV.map(n=>n[0])]);
+Object.assign(V19_ICONS,{
+ debt:"M4 20V10M10 20V4M16 20v-6M22 20H2",
+ fdi:"M12 3v18M7 8c0-2 10-2 10 0s-10 2-10 4 10 2 10 4-10 2-10 0",
+ georisk:"M12 3l9 16H3zM12 10v4M12 17v.5",
+ builder:"M4 6h16M4 12h10M4 18h13M18 15l3 3-3 3",
+ offline:"M6 3h9l5 5v13H6zM9 13h6M9 17h4",
+ pptchart:"M4 20V10M10 20V4M16 20v-8M22 20H2",
+ excelpq:"M4 4h16v16H4zM4 10h16M10 4v16",
+ powerbi:"M5 20V12M12 20V4M19 20v-6",
+ exports48:"M12 4v11M7 11l5 5 5-5M4 20h16",
+ bilingual:"M4 6h9M8 4v2c0 4-2 7-5 9M6 9c1 3 4 6 7 7M13 20l4-9 4 9M14.5 16h5"});
+const lastLab49={};
+const find49=frag=>Object.values(ALL()).find(s=>s.series_id.includes(frag));
+const rows49=()=>Object.values(ALL()).filter(s=>s.latest&&isFinite(s.latest.value))
+ .map(s=>({id:s.series_id,label_ar:s.label_ar,label_en:s.label_en||"",
+  value:s.latest.value,unit:s.unit,period_start:s.latest.period_start,
+  source:s.source,licence:s.licence||""}));
+const ctx49=()=>({snapshot:D.snapshot_id,as_of:D.as_of,lang,
+ fx:EC.scenarioResult(state).fx,items:state.reportItems||[],rows:rows49()});
+const head49=(ver,ar,en,dAr,dEn)=>`<h2>${T(ar,en)} <span class="tag res">${ver} · ${T("بحثي","Research")}</span></h2>
+ <div class="card"><p>${T(dAr,dEn)}</p>
+ <p class="herowarn" role="note">${T("صفر توقعات معتمدة — لا اعتماد تشغيلي/حكومي. الافتراضي والمدخل موسوم، والفجوات معلنة بلا اختلاق.",
+ "Zero approved forecasts — no operational/government approval. Hypothetical/user-entered figures are labelled; gaps are declared, never invented.")}</p>`;
+const foot49=id=>`<p><button data-labdl49="${id}">${T("تنزيل النتيجة JSON","Download result JSON")}</button>
+ <button data-labreport49="${id}">${T("أضف ملخصًا للتقرير","Add summary to report")}</button></p></div>`;
+const in49=(id,label,def)=>`<div><label for="${id}">${label}</label><input id="${id}" type="number" step="any" value="${esc((state.v49Inputs||{})[id]??def)}"></div>`;
+const val49=id=>{const e=document.getElementById(id);return e?e.value:""};
+const num49=id=>{const v=val49(id);return v===""?NaN:Number(v)};
+const kpi49=items=>`<div class="grid">${items.map(x=>
+ `<div class="card"><div class="kpi">${x[0]}</div><div class="muted">${x[1]}</div></div>`).join("")}</div>`;
+const tbl49=(head,rows)=>`<div class="tblwrap"><table><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr>${rows.join("")}</table></div>`;
+const gaps49=list=>`<p class="muted"><b>${T("فجوات معلنة","Declared gaps")}:</b> ${list.map(esc).join(" · ")}</p>`;
+
+/* V40 */ VIEWS.debt=()=>head49("V40","استدامة الدين — مؤشرات موثقة ومسار افتراضي",
+ "Debt sustainability — sourced indicators, hypothetical path",
+ "مؤشرات دين خارجي وخدمة دين واحتياطي مرخصة من البنك الدولي بعتبات بحثية توضيحية معلنة (ليست DSA رسميًا)، ومسار دين افتراضي بمعادلة معلنة من مدخلاتك الموسومة. لا تفصيل آجال/عملات/دائنين في اللقطة.",
+ "Licensed World Bank external-debt, debt-service and reserves indicators with declared illustrative research thresholds (not an official DSA), plus a hypothetical debt path by a declared equation from your labelled inputs. No maturity/currency/creditor breakdown in the snapshot.")
+ +`<div class="row">${in49("dbD0",T("دين ابتدائي ٪ من الناتج (مدخل افتراضي)","Initial debt % of GDP (hypothetical entry)"),90)}
+ ${in49("dbR",T("فائدة فعلية ٪ (مدخل)","Effective interest % (entry)"),10)}
+ ${in49("dbG",T("نمو اسمي ٪ (مدخل)","Nominal growth % (entry)"),5)}
+ ${in49("dbPb",T("رصيد أولي ٪ من الناتج (مدخل)","Primary balance % of GDP (entry)"),2)}
+ ${in49("dbYears",T("سنوات المسار","Path years"),10)}</div>
+ <div id="dbOut" aria-live="polite"></div>`+foot49("debt");
+/* V41 */ VIEWS.fdi=()=>head49("V41","الاستثمار الأجنبي المباشر — تدفق موثق وسياقه",
+ "FDI — sourced inflow and its context",
+ "صافي تدفق الاستثمار الأجنبي المباشر ٪ من الناتج (بنك دولي) بمتوسطاته ومداه وسياق التحويلات والحساب الجاري بفترات معلنة، وصدمة افتراضية بالنقاط المئوية من مدخلك. لا تفصيل قطاعي أو بلد مصدر في اللقطة.",
+ "Net FDI inflows % of GDP (World Bank) with averages, range, and remittances/current-account context on declared periods, plus a hypothetical percentage-point shock from your entry. No sector or source-country breakdown in the snapshot.")
+ +`<div class="row">${in49("fdShock",T("صدمة افتراضية (نقطة مئوية)","Hypothetical shock (percentage points)"),-2)}</div>
+ <div id="fdOut" aria-live="polite"></div>`+foot49("fdi");
+/* V42 */ VIEWS.georisk=()=>head49("V42","مخاطر جيوسياسية ومناخية — إشارات منفصلة",
+ "Geopolitics & climate risk — separate signals",
+ "استقرار سياسي WGI موثق، وانتباه أخبار GDELT (حجم لا إثبات حدث)، ومناخ مدخل منك موسوم أو فجوة معلنة — لا سلسلة مناخ مرخصة في اللقطة. إشارات بعتبات معلنة منفصلة، بلا درجة مركبة بأوزان مختلقة.",
+ "Sourced WGI political stability, GDELT news attention (volume, not event proof), and user-entered labelled climate values or a declared gap — no licensed climate series in the snapshot. Separate declared-band signals, no composite score with invented weights.")
+ +`<div class="row">${in49("grHeat",T("شذوذ حرارة °م (مدخل منك، اختياري)","Heat anomaly °C (your entry, optional)"),"")}
+ ${in49("grRain",T("تغير أمطار ٪ (مدخل منك، اختياري)","Rainfall change % (your entry, optional)"),"")}
+ ${in49("grNile",T("تغير تدفق النيل ٪ (مدخل منك، اختياري)","Nile flow change % (your entry, optional)"),"")}</div>
+ <div id="grOut" aria-live="polite"></div>`+foot49("georisk");
+/* V43 */ VIEWS.builder=()=>head49("V43","منشئ التقارير — اسحب الكتل ورتّبها",
+ "Report builder — drag and order blocks",
+ "اسحب الكتل لإعادة ترتيبها أو استخدم أزرار الصعود والنزول (متاحة بلوحة المفاتيح)، وأضف أو احذف كتلًا، ثم نزّل التقرير Markdown أو HTML. الترتيب يُحفظ محليًا في متصفحك.",
+ "Drag blocks to reorder or use up/down buttons (keyboard accessible), add or remove blocks, then download the report as Markdown or HTML. Order is saved locally in your browser.")
+ +`<div id="bdOut" aria-live="polite"></div>
+ <p><button data-dl49="builder-md">${T("تنزيل Markdown","Download Markdown")}</button>
+ <button data-dl49="builder-html">${T("تنزيل HTML","Download HTML")}</button>
+ <button data-bdreset="1">${T("إعادة تعيين الكتل","Reset blocks")}</button></p>`+foot49("builder");
+/* V44 */ VIEWS.offline=()=>head49("V44","تقرير تفاعلي دون اتصال — ملف واحد",
+ "Offline interactive report — single file",
+ "ملف HTML واحد مضمّن الأسلوب والبرمجة والبيانات: تصفية وفرز وأعمدة، يعمل دون اتصال وبلا أي مرجع خارجي (لا روابط ولا خطوط ولا مكتبات).",
+ "A single HTML file with inline style, script and data: filter, sort and bars, working offline with no external references (no links, fonts or libraries).")
+ +`<div id="ofOut" aria-live="polite"></div>
+ <p><button data-dl49="offline-html">${T("تنزيل التقرير دون اتصال HTML","Download offline report HTML")}</button></p>`+foot49("offline");
+/* V45 */ VIEWS.pptchart=()=>head49("V45","رسم PowerPoint أصلي قابل للتحرير",
+ "Native editable PowerPoint chart",
+ "ملف PPTX برسم أصلي (جزء رسم + مصنف Excel مضمن): في PowerPoint انقر يمينًا على الرسم ثم «تحرير البيانات» لتعديل الأرقام. لم يُفتح في PowerPoint فعلي هنا — البنية مختبرة آليًا فقط، وهذا معلن.",
+ "A PPTX with a native chart (chart part + embedded Excel workbook): in PowerPoint right-click the chart and choose Edit Data to change numbers. Not opened in real PowerPoint here — structure machine-tested only, declared.")
+ +`<div id="ppOut" aria-live="polite"></div>
+ <p><button data-dl49="pptx-chart">${T("تنزيل PPTX برسم قابل للتحرير","Download PPTX with editable chart")}</button></p>`+foot49("pptchart");
+/* V46 */ VIEWS.excelpq=()=>head49("V46","Excel بصيغ حية وتعليمات Power Query",
+ "Excel with live formulas & Power Query instructions",
+ "مصنف XLSX بخلايا صيغ حية (SUM/AVERAGE/MAX/MIN وحصة كل صف — عدّل القيم فتتحدث)، وورقة كود Power Query (M) وورقة تعليمات عربي/إنجليزي. لم يُفتح في Excel فعلي هنا — البنية مختبرة آليًا.",
+ "An XLSX workbook with live formula cells (SUM/AVERAGE/MAX/MIN and row share — edit values and they recalculate), a Power Query (M) code sheet and Arabic/English instructions. Not opened in real Excel here — structure machine-tested.")
+ +`<div id="xlOut" aria-live="polite"></div>
+ <p><button data-dl49="xlsx-formulas">${T("تنزيل XLSX بالصيغ الحية","Download XLSX with live formulas")}</button>
+ <button data-dl49="pq-m">${T("تنزيل كود Power Query (.pq)","Download Power Query code (.pq)")}</button></p>`+foot49("excelpq");
+/* V47 */ VIEWS.powerbi=()=>head49("V47","حزمة Power BI — ملفات استيراد وتعليمات",
+ "Power BI pack — import files & instructions",
+ "حزمة استيراد: CSV وكود Power Query (M) ومقاييس DAX وسمة JSON وتعليمات خطوة بخطوة. ليست ملف PBIX/PBIT ولا موصّلًا حيًا — لا اتصال بخادم ولا تحديث تلقائي، وهذا معلن صراحة.",
+ "An import pack: CSV, Power Query (M) code, DAX measures, theme JSON and step-by-step instructions. Not a PBIX/PBIT file and not a live connector — no server connection, no auto-refresh, declared explicitly.")
+ +`<div id="pbOut" aria-live="polite"></div>
+ <p>${["economic-compass-powerbi.csv","economic-compass-powerquery.pq",
+  "economic-compass-measures.dax","economic-compass-theme.json",
+  "POWERBI-INSTRUCTIONS-AR-EN.txt"].map(f=>
+  `<button data-dl49="pbi:${f}">${f}</button>`).join(" ")}</p>`+foot49("powerbi");
+/* V48 */ VIEWS.exports48=()=>head49("V48","تصدير Parquet وSDMX وJSON من المتصفح",
+ "Parquet, SDMX & JSON export from the browser",
+ "Parquet بمجموعة فرعية دنيا معلنة (أعمدة نص/عدد مطلوبة، ترميز PLAIN، بلا ضغط ولا قيم خالية — قُرئ بـpyarrow أثناء التطوير)، وSDMX-JSON بأسلوب SDMX غير موثق بسجل رسمي، وJSON كامل بالمصادر. كلها تولّد محليًا.",
+ "Parquet in a declared minimal subset (required string/double columns, PLAIN encoding, no compression or nulls — read back with pyarrow during development), SDMX-JSON in SDMX style not validated in an official registry, and full JSON with sources. All generated locally.")
+ +`<div id="exOut" aria-live="polite"></div>
+ <p><button data-dl49="parquet">${T("تنزيل Parquet","Download Parquet")}</button>
+ <button data-dl49="sdmx">${T("تنزيل SDMX-JSON","Download SDMX-JSON")}</button>
+ <button data-dl49="json48">${T("تنزيل JSON","Download JSON")}</button></p>`+foot49("exports48");
+/* V49 */ VIEWS.bilingual=()=>head49("V49","تقرير ثنائي اللغة — أرقام متطابقة مفحوصة",
+ "Bilingual report — machine-checked identical figures",
+ "نفس أرقام السيناريو الافتراضي بالعربية والإنجليزية جنبًا إلى جنب، مع فحص آلي لتطابق كل رقم بين اللغتين قبل التنزيل Markdown أو HTML.",
+ "The same hypothetical scenario figures in Arabic and English side by side, with a machine check that every number matches across both languages before Markdown or HTML download.")
+ +`<div id="biOut" aria-live="polite"></div>
+ <p><button data-dl49="bilingual-md">${T("تنزيل Markdown ثنائي اللغة","Download bilingual Markdown")}</button>
+ <button data-dl49="bilingual-html">${T("تنزيل HTML ثنائي اللغة","Download bilingual HTML")}</button></p>`+foot49("bilingual");
+
+/* ---- حسابات الشاشات ---- */
+function calcDebt(){const r=EC.debtSustainability({
+  externalDebtSeries:find49("external_debt_stock_pct_gni"),
+  debtServiceSeries:find49("total_debt_service_pct_exports"),
+  shortTermSeries:find49("short_term_debt_pct_reserves"),
+  reservesSeries:find49("reserves_months_of_imports"),
+  debt0PctGdp:num49("dbD0"),interestPct:num49("dbR"),growthPct:num49("dbG"),
+  primaryBalancePct:num49("dbPb"),years:Math.round(num49("dbYears"))||10});
+ lastLab49.debt=r;
+ const indRows=Object.values(r.indicators).filter(Boolean).map(s=>
+  `<tr><td>${esc(T(s.label_ar,s.label_en))}</td><td>${EC.fmt(s.latest.value,2)} ${esc(s.unit)}</td><td>${esc(s.latest.period_start)}</td><td class="muted">${esc(s.source)} | ${esc(s.licence)}</td></tr>`);
+ $("#dbOut").innerHTML=kpi49([
+   [r.sourcedIndicators,T("مؤشرات دين موثقة","Sourced debt indicators")],
+   [r.redFlags+" / "+r.amberFlags,T("أعلام حمراء / صفراء (عتبات بحثية معلنة)","Red / amber flags (declared research thresholds)")],
+   [r.pbStar==null?"-":EC.fmt(r.pbStar,2)+" %",T("رصيد أولي مثبّت للدين (افتراضي)","Debt-stabilizing primary balance (hypothetical)")],
+   [r.path?EC.fmt(r.path[r.path.length-1].debtPctGdp,1)+" %":"-",
+    T("دين نهاية المسار الافتراضي ٪ من الناتج","End-of-path hypothetical debt % of GDP")]])
+  +tbl49([T("المؤشر","Indicator"),T("أحدث قيمة","Latest"),T("الفترة","Period"),T("المصدر والترخيص","Source & licence")],indRows)
+  +(r.flags.length?tbl49([T("العلم","Flag"),T("القيمة","Value"),T("المستوى","Level")],
+    r.flags.map(f=>`<tr><td>${esc(f.key)}</td><td>${EC.fmt(f.value,2)}</td><td>${esc(f.level)}</td></tr>`)):"")
+  +(r.path?`<p class="muted">${T("مسار افتراضي بمعادلة معلنة من مدخلاتك الموسومة — ليس توقعًا ولا DSA رسميًا. الاتجاه:","Hypothetical path by declared equation from your labelled inputs — not a forecast or official DSA. Direction:")} ${esc(r.verdict)}</p>`
+   +tbl49([T("السنة","Year"),T("الدين ٪ من الناتج (افتراضي)","Debt % of GDP (hypothetical)")],
+    r.path.map(p=>`<tr><td>${p.year}</td><td>${EC.fmt(p.debtPctGdp,2)}</td></tr>`)):"")
+  +gaps49(r.gaps);}
+function calcFdi(){const r=EC.fdiAnalysis({
+  fdiSeries:find49("fdi_net_inflows_pct_gdp"),
+  remittancesSeries:find49("remittances_received_pct_gdp"),
+  currentAccountSeries:find49("current_account_pct_gdp"),
+  shockPp:num49("fdShock")});
+ lastLab49.fdi=r;
+ $("#fdOut").innerHTML=r.abstained
+  ?`<div class="notice err">${T("امتناع: لا سلسلة استثمار أجنبي موثقة.","Abstention: no sourced FDI series.")}</div>`
+  :kpi49([[EC.fmt(r.fdi.latest.value,2)+" %",T("أحدث تدفق ٪ من الناتج","Latest inflow % of GDP")+" ("+esc(r.fdi.latest.period_start)+")"],
+   [EC.fmt(r.fdi.avg5,2)+" %",T("متوسط آخر 5 سنوات","Last-5-year average")],
+   [EC.fmt(r.fdi.avg10,2)+" %",T("متوسط آخر 10 سنوات","Last-10-year average")],
+   [r.shock?EC.fmt(r.shock.stressedPctGdp,2)+" %":"-",T("بعد صدمتك الافتراضية","After your hypothetical shock")]])
+  +`<p class="muted">${T("المصدر","Source")}: ${esc(r.fdi.source)} | ${esc(r.fdi.licence)} | ${T("تحويلات","Remittances")} ${r.context.remittancesPctGdp==null?"-":EC.fmt(r.context.remittancesPctGdp,2)+" % ("+esc(r.context.remittancesPeriod)+")"} | ${T("حساب جارٍ","Current account")} ${r.context.currentAccountPctGdp==null?"-":EC.fmt(r.context.currentAccountPctGdp,2)+" % ("+esc(r.context.currentAccountPeriod)+")"}</p>`
+  +(find49("fdi_net_inflows_pct_gdp")?lineChart(find49("fdi_net_inflows_pct_gdp").history.slice(-30)):"")
+  +gaps49(r.gaps);}
+function calcGeorisk(){const clim={};
+ const h=num49("grHeat"),rn=num49("grRain"),nl=num49("grNile");
+ if(isFinite(h))clim.heatAnomalyC=h;if(isFinite(rn))clim.rainfallChangePct=rn;
+ if(isFinite(nl))clim.nileFlowChangePct=nl;
+ const r=EC.geoClimateRisk({
+  wgiSeries:find49("wgi_political_stability_est"),
+  newsSeries:Object.values(ALL()).filter(s=>s.series_id.includes("gdelt")),
+  climate:clim});
+ lastLab49.georisk=r;
+ $("#grOut").innerHTML=r.abstained
+  ?`<div class="notice err">${T("امتناع: لا إشارة موثقة ولا مدخل مناخ.","Abstention: no sourced signal and no climate entry.")}</div>`
+  :kpi49([[r.counts.red+" / "+r.counts.amber+" / "+r.counts.green,
+    T("إشارات حمراء / صفراء / خضراء (منفصلة، بلا درجة مركبة)","Red / amber / green signals (separate, no composite)")],
+   [r.climateGap?T("فجوة معلنة","Declared gap"):r.climateEntered,
+    T("مناخ: مدخلاتك الموسومة أو فجوة","Climate: your labelled entries or gap")]])
+  +tbl49([T("الإشارة","Signal"),T("القيمة","Value"),T("المستوى","Level"),T("الأساس والمصدر","Basis & source")],
+   r.signals.map(s=>`<tr><td>${esc(s.id)}</td><td>${EC.fmt(s.value,2)}</td><td>${esc(s.level)}</td><td class="muted">${esc(s.basis)} | ${esc(s.source)}${s.period?" | "+esc(s.period):""}</td></tr>`))
+  +gaps49(r.gaps);}
+function calcBuilder(){const op=EC.reportBuilderOp(state.reportBlocks,{});
+ const rep=EC.renderBuiltReport(state.reportBlocks,ctx49(),"md");
+ lastLab49.builder={blocks:op.blocks,ok:rep.ok};
+ const name=id=>{const b=EC.REPORT_BLOCKS.find(x=>x.id===id);return T(b.ar,b.en)};
+ $("#bdOut").innerHTML=(op.abstained
+  ?`<div class="notice err">${T("امتناع: لا كتل مختارة — أضف كتلة واحدة على الأقل.","Abstention: no blocks selected — add at least one.")}</div>`:"")
+  +`<ol class="blocklist">${op.blocks.map((id,i)=>
+   `<li draggable="true" data-block="${id}"><b>${esc(name(id))}</b>
+    <button data-bdup="${id}" aria-label="${T("صعود","Move up")} ${esc(name(id))}">↑</button>
+    <button data-bddown="${id}" aria-label="${T("نزول","Move down")} ${esc(name(id))}">↓</button>
+    <button data-bdrm="${id}">${T("حذف","Remove")}</button></li>`).join("")}</ol>`
+  +(op.available.length?`<p>${T("كتل متاحة للإضافة","Blocks available to add")}: ${op.available.map(b=>
+   `<button data-bdadd="${b.id}">+ ${esc(T(b.ar,b.en))}</button>`).join(" ")}</p>`:"")
+  +`<h3>${T("معاينة التقرير","Report preview")}</h3><pre class="preview">${esc(rep.text)}</pre>`;
+ bindBuilder();}
+function bindBuilder(){
+ const apply=op=>{state.reportBlocks=EC.reportBuilderOp(state.reportBlocks,op).blocks;save();calcBuilder()};
+ document.querySelectorAll("[data-bdup]").forEach(b=>b.onclick=()=>apply({type:"move",id:b.dataset.bdup,dir:"up"}));
+ document.querySelectorAll("[data-bddown]").forEach(b=>b.onclick=()=>apply({type:"move",id:b.dataset.bddown,dir:"down"}));
+ document.querySelectorAll("[data-bdrm]").forEach(b=>b.onclick=()=>apply({type:"remove",id:b.dataset.bdrm}));
+ document.querySelectorAll("[data-bdadd]").forEach(b=>b.onclick=()=>apply({type:"add",id:b.dataset.bdadd}));
+ document.querySelectorAll("[data-bdreset]").forEach(b=>b.onclick=()=>apply({type:"reset"}));
+ let dragId=null;
+ document.querySelectorAll("[data-block]").forEach(li=>{
+  li.ondragstart=e=>{dragId=li.dataset.block;
+   if(e.dataTransfer)e.dataTransfer.setData("text/plain",dragId)};
+  li.ondragover=e=>{if(e.preventDefault)e.preventDefault()};
+  li.ondrop=e=>{if(e.preventDefault)e.preventDefault();
+   const to=state.reportBlocks.indexOf(li.dataset.block);
+   if(dragId&&to>=0)apply({type:"move",id:dragId,to});};});}
+function calcOffline(){const r=EC.offlineReport(rows49(),ctx49());
+ lastLab49.offline={ok:r.ok,rows:r.rows,externalRefs:r.externalRefs,note:r.note};
+ $("#ofOut").innerHTML=kpi49([[r.rows,T("صفوف مؤشرات مرخصة مضمنة","Embedded licensed indicator rows")],
+  [r.externalRefs?T("يوجد — عيب","Present — defect"):T("صفر","Zero"),
+   T("مراجع خارجية في الملف","External references in file")]])
+  +`<p class="muted">${T("داخل الملف: تصفية بالبحث، فرز بالقيمة، أعمدة نسبية، مصدر وترخيص كل صف — يعمل بلا إنترنت تمامًا.","Inside the file: search filter, value sort, relative bars, source and licence per row — fully offline.")}</p>`;}
+function calcPpt(){const rows=rows49().slice(0,12);
+ const r=EC.pptxEditableChart(rows,ctx49());
+ lastLab49.pptchart={ok:r.ok,rows:r.rows,editableChart:r.editableChart,gaps:r.gaps};
+ $("#ppOut").innerHTML=kpi49([[r.rows,T("أعمدة في الرسم القابل للتحرير","Columns in the editable chart")],
+  [T("نعم","Yes"),T("رسم أصلي + مصنف مضمن (تحرير البيانات)","Native chart + embedded workbook (Edit Data)")]])
+  +tbl49([T("الفئة","Category"),T("القيمة","Value")],
+   rows.map(x=>`<tr><td>${esc(T(x.label_ar,x.label_en))}</td><td>${EC.fmt(x.value,2)} ${esc(x.unit)}</td></tr>`))
+  +gaps49(r.gaps);}
+function calcExcel(){const rows=rows49();
+ const r=EC.excelFormulas(rows,ctx49());
+ lastLab49.excelpq={ok:r.ok,rows:r.rows,liveFormulas:r.liveFormulas,
+  formulas:r.formulas,gaps:r.gaps};
+ $("#xlOut").innerHTML=kpi49([[r.rows,T("صفوف بيانات بصيغ حية","Data rows with live formulas")],
+  [esc(r.formulas.join(" · ")),T("صيغ حية في المصنف","Live formulas in workbook")]])
+  +`<pre class="preview">${esc(r.instructions)}</pre>`+gaps49(r.gaps);}
+function calcPowerbi(){const r=EC.powerBIPack(rows49(),ctx49());
+ lastLab49.powerbi={ok:r.ok,rows:r.rows,liveConnector:r.liveConnector,
+  pbix:r.pbix,gaps:r.gaps,files:Object.keys(r.files||{})};
+ $("#pbOut").innerHTML=kpi49([[r.rows,T("صفوف في حزمة الاستيراد","Rows in import pack")],
+  [T("لا — معلن","No — declared"),T("موصّل حي أو PBIX؟","Live connector or PBIX?")]])
+  +`<pre class="preview">${esc(r.instructions)}</pre>`+gaps49(r.gaps);}
+function calcExports(){const rows=rows49();
+ const pq=EC.parquetExport([{name:"label",type:"string"},{name:"value",type:"double"},
+  {name:"unit",type:"string"},{name:"period_start",type:"string"}],
+  rows.map(r=>[r.label_en||r.label_ar,r.value,r.unit,r.period_start]));
+ const sd=EC.sdmxJson(rows,ctx49()),js=EC.jsonExport(rows,ctx49());
+ lastLab49.exports48={parquet:{ok:pq.ok,rows:pq.rows,bytes:pq.bytes?pq.bytes.length:0,gaps:pq.gaps},
+  sdmx:{ok:sd.ok,rows:sd.rows,gaps:sd.gaps},json:{ok:js.ok,rows:js.rows}};
+ $("#exOut").innerHTML=kpi49([[pq.rows+" / "+(pq.bytes?pq.bytes.length:0)+" B",
+   T("صفوف Parquet / حجم الملف","Parquet rows / file size")],
+  [sd.rows,T("سلاسل في SDMX-JSON","Series in SDMX-JSON")],
+  [js.rows,T("صفوف JSON بالمصادر","JSON rows with sources")]])
+  +gaps49([...pq.gaps,...sd.gaps]);}
+function calcBilingual(){const r=EC.bilingualReport(ctx49());
+ lastLab49.bilingual={ok:r.ok,parity:r.parity,note:r.note};
+ $("#biOut").innerHTML=kpi49([[r.parity&&r.parity.ok?T("متطابقة ✓","Identical ✓"):T("غير متطابقة","Mismatch"),
+   T("فحص تطابق الأرقام عربي/إنجليزي","Arabic/English numeric parity check")],
+  [r.parity?r.parity.numbersAr.length:0,T("أرقام مفحوصة في كل لغة","Numbers checked per language")]])
+  +`<pre class="preview">${esc(r.md)}</pre>`;}
+const LAB49_CALC={debt:calcDebt,fdi:calcFdi,georisk:calcGeorisk,
+ builder:calcBuilder,offline:calcOffline,pptchart:calcPpt,
+ excelpq:calcExcel,powerbi:calcPowerbi,exports48:calcExports,
+ bilingual:calcBilingual};
+const LAB49_INPUTS={debt:["dbD0","dbR","dbG","dbPb","dbYears"],fdi:["fdShock"],
+ georisk:["grHeat","grRain","grNile"]};
+function dl49(kind){const rows=rows49(),ctx=ctx49();
+ const bin=(name,bytes,type)=>download(name,bytes,type);
+ if(kind==="builder-md")download("economic-compass-built-report.md",
+  EC.renderBuiltReport(state.reportBlocks,ctx,"md").text,"text/markdown;charset=utf-8");
+ else if(kind==="builder-html")download("economic-compass-built-report.html",
+  EC.renderBuiltReport(state.reportBlocks,ctx,"html").text,"text/html;charset=utf-8");
+ else if(kind==="offline-html")download("economic-compass-offline-report.html",
+  EC.offlineReport(rows,ctx).html,"text/html;charset=utf-8");
+ else if(kind==="pptx-chart")bin("economic-compass-editable-chart.pptx",
+  EC.pptxEditableChart(rows.slice(0,12),ctx).bytes,
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation");
+ else if(kind==="xlsx-formulas")bin("economic-compass-formulas.xlsx",
+  EC.excelFormulas(rows,ctx).bytes,
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+ else if(kind==="pq-m")download("economic-compass-powerquery.pq",
+  EC.powerQueryM(ctx),"text/plain;charset=utf-8");
+ else if(kind.startsWith("pbi:")){const f=kind.slice(4);
+  const pack=EC.powerBIPack(rows,ctx);
+  if(pack.files&&pack.files[f])download(f,pack.files[f],"text/plain;charset=utf-8");}
+ else if(kind==="parquet")bin("economic-compass.parquet",
+  EC.parquetExport([{name:"label",type:"string"},{name:"value",type:"double"},
+   {name:"unit",type:"string"},{name:"period_start",type:"string"}],
+   rows.map(r=>[r.label_en||r.label_ar,r.value,r.unit,r.period_start])).bytes,
+  "application/octet-stream");
+ else if(kind==="sdmx")download("economic-compass.sdmx.json",
+  EC.sdmxJson(rows,ctx).text,"application/json;charset=utf-8");
+ else if(kind==="json48")download("economic-compass-export.json",
+  EC.jsonExport(rows,ctx).text,"application/json;charset=utf-8");
+ else if(kind==="bilingual-md")download("economic-compass-bilingual.md",
+  EC.bilingualReport(ctx).md,"text/markdown;charset=utf-8");
+ else if(kind==="bilingual-html")download("economic-compass-bilingual.html",
+  EC.bilingualReport(ctx).html,"text/html;charset=utf-8");}
+
+const _renderV49=render;
+render=function(){_renderV49();
+ if(LAB49_CALC[view]){const calc=LAB49_CALC[view];
+  (LAB49_INPUTS[view]||[]).forEach(id=>{const e=document.getElementById(id);
+   if(e){e.oninput=()=>{state.v49Inputs=state.v49Inputs||{};
+     state.v49Inputs[id]=e.value;save();calc()};e.onchange=calc;}});
+  calc();
+  document.querySelectorAll("[data-dl49]").forEach(b=>
+   b.onclick=()=>dl49(b.dataset.dl49));
+  document.querySelectorAll("[data-labdl49]").forEach(b=>b.onclick=()=>
+   download("economic-compass-"+b.dataset.labdl49+".json",
+    JSON.stringify({lab:b.dataset.labdl49,snapshot:D.snapshot_id,as_of:D.as_of,
+     hypothetical:true,approved_forecasts:0,
+     result:lastLab49[b.dataset.labdl49]||null},null,2),
+    "application/json;charset=utf-8"));
+  document.querySelectorAll("[data-labreport49]").forEach(b=>b.onclick=()=>{
+   const id=b.dataset.labreport49;
+   state.reportItems=[...new Set([...(state.reportItems||[]),
+    T("مختبر ","Lab ")+id+" — "+T("نتيجة بحثية/افتراضية، صفر توقعات معتمدة، لقطة ",
+     "research/hypothetical result, zero approved forecasts, snapshot ")+D.snapshot_id])];
+   save();alert(T("أُضيف ملخص المختبر للتقرير","Lab summary added to report"))});}
+ if(view==="home"&&!document.querySelector(".v49-strip")){
+  const host=document.createElement("section");
+  host.className="card v49-strip";
+  host.innerHTML=`<h3>${T("مختبرات V40–V49 — دين واستثمار ومخاطر ومخرجات احترافية","Labs V40–V49 — debt, FDI, risk & professional outputs")}</h3>
+   <p class="muted">${T("استدامة دين بمسار افتراضي معلن، استثمار أجنبي موثق، مخاطر جيوسياسية ومناخية بإشارات منفصلة، منشئ تقارير بالسحب، تقرير دون اتصال، رسم PowerPoint قابل للتحرير، Excel بصيغ حية وPower Query، حزمة Power BI بلا موصّل حي مدّعى، تصدير Parquet وSDMX وJSON، وتقرير ثنائي اللغة بأرقام مفحوصة — فجوات معلنة وصفر توقعات معتمدة.",
+   "Debt sustainability with a declared hypothetical path, sourced FDI, separate geopolitics/climate signals, drag-drop report builder, offline report, editable PowerPoint chart, Excel live formulas and Power Query, a Power BI pack with no claimed live connector, Parquet/SDMX/JSON export, and a parity-checked bilingual report — declared gaps, zero approved forecasts.")}</p>
+   <p>${V49_NAV.map(n=>`<button data-go="${n[0]}">${T(n[1],n[2])}</button>`).join(" ")}</p>`;
+  const main=$("#main");if(main&&main.appendChild)main.appendChild(host);
+  host.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));}};
+
+
+/* ================= V50–V59 — واجهة المؤسسي المحلي ================= */
+const V59_NAV=[
+ ["verify50","QR وبصمة تحقق","QR & verification fingerprint"],
+ ["schedule51","تقارير دورية محلية","Periodic reports (local)"],
+ ["archive52","أرشيف التقارير","Report archive"],
+ ["apidocs53","وثائق API وOpenAPI","API docs & OpenAPI"],
+ ["workspaces54","مساحات عمل محلية","Local workspaces"],
+ ["collab55","تعليقات ومراجعة محلية","Local comments & review"],
+ ["approval56","سير اعتماد محلي","Local approval workflow"],
+ ["health57","صحة وأداء محلي","Local health & performance"],
+ ["recovery58","استرداد عند فشل التحديث","Update-failure recovery"],
+ ["fallback59","مصادر بديلة","Fallback sources"]];
+V59_NAV.forEach(n=>{if(!NAV.some(x=>x[0]===n[0]))NAV.push(n)});
+NAVGROUPS.push(["مختبرات V50–V59","Labs V50–V59",V59_NAV.map(n=>n[0])]);
+Object.assign(V19_ICONS,{
+ verify50:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 14v.5M14 20h.5M18 18h2v2h-2z",
+ schedule51:"M5 5h14v15H5zM5 10h14M9 3v4M15 3v4M12 13v3l2 2",
+ archive52:"M4 5h16v4H4zM6 9v10h12V9M10 13h4",
+ apidocs53:"M8 6l-5 6 5 6M16 6l5 6-5 6",
+ workspaces54:"M4 7h7v13H4zM13 4h7v16h-7z",
+ collab55:"M4 5h16v11H9l-5 4zM8 9h8M8 12h5",
+ approval56:"M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM9 12l2 2 4-4",
+ health57:"M3 12h5l2-6 4 12 2-6h5",
+ recovery58:"M20 12a8 8 0 1 1-2-5M20 3v5h-5",
+ fallback59:"M4 6h11M11 3l4 3-4 3M20 18H9M13 15l-4 3 4 3"});
+const lastLab59={};
+const in59=(id,label,def,type="text")=>`<div><label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc((state.v59Inputs||{})[id]??def)}"></div>`;
+const sel59=(id,label,opts,def)=>`<div><label for="${id}">${label}</label><select id="${id}">${opts.map(o=>`<option value="${o[0]}"${String((state.v59Inputs||{})[id]??def)===String(o[0])?" selected":""}>${o[1]}</option>`).join("")}</select></div>`;
+const val59=id=>{const e=document.getElementById(id);return e?e.value:""};
+const foot59=id=>`<p><button data-labdl59="${id}">${T("تنزيل النتيجة JSON","Download result JSON")}</button>
+ <button data-labreport59="${id}">${T("أضف ملخصًا للتقرير","Add summary to report")}</button></p></div>`;
+const nowISO59=()=>new Date().toISOString();
+
+VIEWS.verify50=()=>head49("V50","QR وبصمة تحقق SHA-256 للتقرير",
+ "Report QR & SHA-256 verification fingerprint",
+ "رمز QR يولّد محليًا (إصدارات 1–6، تصحيح M) يحمل لقطة التقرير وبصمته، وبصمة SHA-256 تثبت عدم تغير الأرقام. هذه بصمة سلامة لا توقيع رقمي بسلطة — لا مفتاح خاص ولا جهة اعتماد، وأي شخص يستطيع إعادة حسابها. لم يُمسح الرمز بجهاز فعلي هنا؛ بنيته مختبرة آليًا بفك ترميزها ومتلازمة ريد-سولومون صفر.",
+ "A locally generated QR code (versions 1-6, ECC M) carrying the report snapshot and fingerprint, plus a SHA-256 fingerprint proving figures are unchanged. This is an integrity fingerprint, not an authoritative digital signature — no private key, no authority, anyone can recompute it. Not scanned with a physical device here; structure machine-tested by decoding and zero Reed-Solomon syndrome.")
+ +`<div id="vfOut" aria-live="polite"></div>
+ <div class="row">${in59("vfHash",T("الصق بصمة للتحقق منها","Paste a fingerprint to verify"),"")}</div>
+ <div id="vfCheck" aria-live="polite"></div>
+ <p><button data-dl59="qr-svg">${T("تنزيل QR بصيغة SVG","Download QR SVG")}</button>
+ <button data-dl59="fingerprint">${T("تنزيل البصمة JSON","Download fingerprint JSON")}</button></p>`
+ +foot59("verify50");
+VIEWS.schedule51=()=>head49("V51","تقارير دورية بجدول محلي",
+ "Periodic reports on a local schedule",
+ "جدول يومي/أسبوعي/شهري يُفحص عند فتح الصفحة فقط: لا تشغيل خلفي عند إغلاق المتصفح، لا بريد، لا خادم. عند الاستحقاق يُنشأ التقرير ويُحفظ في الأرشيف المحلي بضغطة منك.",
+ "A daily/weekly/monthly schedule checked only when the page is open: no background run when the browser is closed, no email, no server. When due, the report is created and saved to the local archive by your click.")
+ +`<div class="row">${in59("scTitle",T("عنوان الجدول","Schedule title"),T("تقرير أسبوعي","Weekly report"))}
+ ${sel59("scFreq",T("التكرار","Frequency"),[["daily",T("يومي","Daily")],["weekly",T("أسبوعي","Weekly")],["monthly",T("شهري","Monthly")]],"weekly")}
+ ${sel59("scWeekday",T("يوم الأسبوع (للأسبوعي)","Weekday (weekly)"),[[1,T("الاثنين","Monday")],[2,T("الثلاثاء","Tuesday")],[3,T("الأربعاء","Wednesday")],[4,T("الخميس","Thursday")],[5,T("الجمعة","Friday")],[6,T("السبت","Saturday")],[0,T("الأحد","Sunday")]],1)}
+ ${in59("scDay",T("يوم الشهر 1–28 (للشهري)","Day of month 1-28 (monthly)"),1,"number")}
+ ${in59("scTime",T("الوقت المحلي HH:MM","Local time HH:MM"),"09:00")}</div>
+ <p><button data-act59="sched-add">${T("أضف جدولًا","Add schedule")}</button></p>
+ <div id="scOut" aria-live="polite"></div>`+foot59("schedule51");
+VIEWS.archive52=()=>head49("V52","أرشيف تقارير محلي — بحث ومقارنة",
+ "Local report archive — search & compare",
+ "احفظ تقارير السيناريو الافتراضي في متصفحك، ابحث فيها، وقارن تقريرين رقمًا برقم وبصمة ببصمة. الأرشيف محلي فقط — لا مزامنة ولا خادم، وتصدير مساحة العمل يحفظه.",
+ "Save hypothetical scenario reports in your browser, search them, and compare two reports figure by figure and fingerprint by fingerprint. The archive is local only — no sync, no server; workspace export preserves it.")
+ +`<div class="row">${in59("arTitle",T("عنوان التقرير للحفظ","Report title to save"),T("تقرير سيناريو","Scenario report"))}
+ ${in59("arQuery",T("بحث في الأرشيف","Search archive"),"")}</div>
+ <p><button data-act59="archive-save">${T("احفظ التقرير الحالي في الأرشيف","Save current report to archive")}</button></p>
+ <div id="arOut" aria-live="polite"></div>`+foot59("archive52");
+VIEWS.apidocs53=()=>head49("V53","وثائق API وOpenAPI ثابتة",
+ "Static API docs & OpenAPI",
+ "مواصفة OpenAPI 3.1 تصف بصدق ما يوجد فعلًا: ملفا بيانات ثابتان فقط، ومحركات V20–V70 محلية بالمتصفح أو Python — ليست نقاط HTTP. لا خادم API حي ولا مصادقة ولا كتابة عن بعد في هذه النسخة الثابتة.",
+ "An OpenAPI 3.1 specification honestly describing what exists: two static data files only, with V20-V70 engines local in the browser or Python — not HTTP endpoints. No live API server, authentication or remote writes in this static demo.")
+ +`<div id="apOut" aria-live="polite"></div>
+ <p><button data-dl59="openapi">${T("تنزيل openapi.json","Download openapi.json")}</button>
+ <button data-dl59="apidocs-md">${T("تنزيل الوثائق Markdown","Download docs Markdown")}</button></p>`
+ +foot59("apidocs53");
+VIEWS.workspaces54=()=>head49("V54","مساحات عمل محلية متعددة",
+ "Multiple local workspaces",
+ "احفظ سيناريوهات وعناصر تقارير بأسماء مختلفة في متصفحك وبدّل بينها، مع تصدير واستيراد JSON يدويًا. لا حسابات ولا مشاركة ولا مزامنة — الهوية غير موثقة لأنها محلية بالكامل.",
+ "Save named scenarios and report items in your browser and switch between them, with manual JSON export/import. No accounts, sharing or sync — identity is unverified because it is entirely local.")
+ +`<div class="row">${in59("wsName",T("اسم مساحة العمل","Workspace name"),T("مساحة عمل 1","Workspace 1"))}</div>
+ <p><button data-act59="ws-save">${T("احفظ الحالة الحالية كمساحة عمل","Save current state as workspace")}</button>
+ <button data-dl59="ws-export">${T("تصدير مساحة العمل JSON","Export workspace JSON")}</button></p>
+ <div class="row"><div><label for="wsImport">${T("استيراد: الصق JSON مساحة عمل","Import: paste workspace JSON")}</label><textarea id="wsImport" rows="3"></textarea></div></div>
+ <p><button data-act59="ws-import">${T("استورد الملصق","Import pasted JSON")}</button></p>
+ <div id="wsOut" aria-live="polite"></div>`+foot59("workspaces54");
+VIEWS.collab55=()=>head49("V55","تعليقات ومراجعة محلية",
+ "Local comments & review",
+ "تعليقات مراجعة بأسماء مدخلة محليًا (غير موثقة الهوية)، فتح/حسم، وتصدير واستيراد JSON لتبادلها يدويًا مع فريقك. لا تعاون لحظي ولا مزامنة ولا خادم — من يملك الملف يملك التعليقات.",
+ "Review comments with locally entered names (identity unverified), open/resolve, and JSON export/import to exchange manually with your team. No realtime collaboration, sync or server — whoever holds the file holds the comments.")
+ +`<div class="row">${in59("cmAuthor",T("اسم المراجع (مدخل محلي)","Reviewer name (local entry)"),"")}
+ ${in59("cmTarget",T("الهدف (قسم/تقرير)","Target (section/report)"),"")}
+ ${in59("cmText",T("نص التعليق","Comment text"),"")}</div>
+ <p><button data-act59="cm-add">${T("أضف تعليقًا","Add comment")}</button>
+ <button data-dl59="cm-export">${T("تصدير التعليقات JSON","Export comments JSON")}</button></p>
+ <div class="row"><div><label for="cmImport">${T("استيراد تعليقات: الصق JSON","Import comments: paste JSON")}</label><textarea id="cmImport" rows="3"></textarea></div></div>
+ <p><button data-act59="cm-import">${T("استورد التعليقات","Import comments")}</button></p>
+ <div id="cmOut" aria-live="polite"></div>`+foot59("collab55");
+VIEWS.approval56=()=>head49("V56","سير اعتماد محلي بسجل مختوم بالبصمات",
+ "Local approval workflow with hash-chained log",
+ "مسودة ← قيد المراجعة ← اعتماد محلي/رفض محلي، بسجل تاريخي مترابط ببصمات SHA-256 يكشف أي تعديل لاحق. اسم المعتمد مدخل محلي غير موثق الهوية، و«الاعتماد المحلي» ليس اعتمادًا حكوميًا أو تشغيليًا، وصفر توقعات معتمدة دائمًا.",
+ "Draft to in-review to local approval/rejection, with a SHA-256 hash-chained history revealing later tampering. The approver name is a locally entered unverified label, and local approval is not government or operational approval; zero approved forecasts always.")
+ +`<div class="row">${in59("apTitle",T("عنوان المستند","Document title"),T("تقرير سيناريو افتراضي","Hypothetical scenario report"))}
+ ${in59("apActor",T("اسم المنفذ (مدخل محلي)","Actor name (local entry)"),"")}
+ ${in59("apNote",T("ملاحظة الخطوة","Step note"),"")}</div>
+ <div id="apvOut" aria-live="polite"></div>`+foot59("approval56");
+VIEWS.health57=()=>head49("V57","مراقبة صحة وأداء محلية",
+ "Local health & performance monitoring",
+ "فحوص منفصلة معلنة: عدد السلاسل، تغطية التراخيص، عمر اللقطة، حجم التخزين المحلي، زمن المحرك على جهازك، وأخطاء محلية حديثة — بلا درجة مركبة مختلقة، وبلا ادعاء مراقبة خادم أو SLA.",
+ "Separate declared checks: series count, licence coverage, snapshot age, local storage size, engine timing on your device, and recent local errors — no invented composite score, no claimed server monitoring or SLA.")
+ +`<div id="hlOut" aria-live="polite"></div>`+foot59("health57");
+VIEWS.recovery58=()=>head49("V58","استرداد تلقائي عند فشل التحديث",
+ "Auto recovery on update failure",
+ "عند فشل تحديث اللقطة: إعادة محاولة بتراجع أسي معلن (حتى 60 ثانية)، ثم استعادة آخر نسخة محلية سليمة، أو امتناع معلن والإبقاء على اللقطة الحالية موسومة بتاريخها — بلا استبدال صامت وبلا خادم.",
+ "On snapshot update failure: retry with declared exponential backoff (capped 60s), then restore the last good local backup, or abstain and keep the current snapshot labelled with its date — no silent substitution, no server.")
+ +`<div class="row">${in59("rcFailures",T("عدد مرات فشل متتالية (محاكاة/سجل)","Consecutive failures (simulation/log)"),0,"number")}</div>
+ <p><button data-act59="rc-backup">${T("احفظ نسخة احتياطية محلية الآن","Save local backup now")}</button>
+ <button data-act59="rc-restore">${T("استعد النسخة الاحتياطية","Restore backup")}</button>
+ <button data-act59="rc-simulate">${T("حاكِ فشل تحديث","Simulate update failure")}</button></p>
+ <div id="rcOut" aria-live="polite"></div>`+foot59("recovery58");
+VIEWS.fallback59=()=>head49("V59","مصادر بديلة عند تعذر الأساسي",
+ "Fallback sources when the primary is unavailable",
+ "سلسلة مصادر معلنة لكل مجموعة ترخيص من لقطة البيانات، بترتيب أولوية وترخيص محفوظ. النسخة الثابتة لا تجلب البديل حيًا: عند تعذر الكل تمتنع وتبقي اللقطة المحلية موسومة بتاريخ معرفتها — لا استبدال صامت أبدًا.",
+ "A declared source chain per licence group from the data snapshot, in priority order with licence preserved. The static demo does not fetch fallbacks live: if all are unavailable it abstains and keeps the local snapshot labelled with its as-of date — never silent substitution.")
+ +`<div id="fbOut" aria-live="polite"></div>`+foot59("fallback59");
+
+/* ---- حسابات شاشات V50–V59 ---- */
+function calcVerify(){const r=EC.reportFingerprint(ctx49());
+ lastLab59.verify50=r.ok?{hash:r.hash,payload:r.payload,
+  qrVersion:r.qr.version,signatureAuthority:false,gaps:r.gaps}:r;
+ $("#vfOut").innerHTML=r.ok&&!r.qr.ok
+  ?`<div class="notice err">${T("امتناع QR: الحمولة أطول من 106 بايت لإصدارات 1–6 — البصمة نفسها صالحة أدناه.","QR abstention: payload over 106 bytes for versions 1-6 — the fingerprint itself is valid below.")}</div>
+   <p class="muted">SHA-256: <code>${esc(r.hash)}</code></p>`
+  :r.ok
+  ?kpi49([[r.qr.version+" / M",T("إصدار QR / تصحيح خطأ","QR version / ECC")],
+    [T("لا — بصمة سلامة فقط","No — integrity fingerprint only"),
+     T("سلطة توقيع رقمي؟","Digital signature authority?")]])
+   +`<div class="qrbox">${r.qr.svg}</div>
+   <p class="muted">${T("الحمولة","Payload")}: <code>${esc(r.payload)}</code></p>
+   <p class="muted">SHA-256: <code>${esc(r.hash)}</code></p>`
+   +gaps49(r.gaps)
+  :`<div class="notice err">${T("امتناع: أرقام سيناريو غير منتهية.","Abstention: non-finite scenario figures.")}</div>`;
+ const pasted=val59("vfHash").trim();
+ const chk=pasted?EC.verifyFingerprint(ctx49(),pasted):null;
+ $("#vfCheck").innerHTML=chk
+  ?`<p class="${chk.ok?"okmsg":"notice err"}">${chk.ok
+    ?T("✓ البصمة مطابقة — التقرير لم يتغير.","✓ Fingerprint matches — report unchanged.")
+    :T("✗ البصمة غير مطابقة — التقرير تغير أو البصمة خاطئة.","✗ Fingerprint mismatch — report changed or wrong fingerprint.")}</p>`:"";}
+function calcSchedule(){const list=state.schedules||[];
+ const now=nowISO59();
+ const rows=list.map(s=>{const due=EC.scheduleDue(s,now);
+  const nx=EC.scheduleNext(s,now);
+  return{s,due,nx};});
+ lastLab59.schedule51={schedules:list.map(s=>s.id),
+  dueNow:rows.filter(r=>r.due.due).map(r=>r.s.id),
+  note:"local_schedule_checked_on_page_open_only"};
+ $("#scOut").innerHTML=(rows.some(r=>r.due.due)
+   ?`<div class="notice">${T("تقارير مستحقة الآن (فحص عند فتح الصفحة):","Reports due now (checked on page open):")} ${rows.filter(r=>r.due.due).map(r=>esc(r.s.title)).join("، ")}</div>`:"")
+  +(list.length?tbl49([T("الجدول","Schedule"),T("التكرار","Frequency"),
+     T("التالي","Next"),T("الحالة","Status"),""],
+    rows.map(r=>`<tr><td>${esc(r.s.title)}</td><td>${esc(r.s.freq)} ${esc(r.s.time)}</td>
+     <td>${esc(r.nx.ok?r.nx.next.slice(0,16).replace("T"," "):"-")}</td>
+     <td>${r.s.enabled?(r.due.due?T("مستحق","Due"):T("مفعّل","Enabled")):T("موقوف","Disabled")}</td>
+     <td><button data-schedrun="${esc(r.s.id)}">${T("أنشئ التقرير الآن","Generate report now")}</button>
+     <button data-schedtoggle="${esc(r.s.id)}">${r.s.enabled?T("إيقاف","Disable"):T("تفعيل","Enable")}</button>
+     <button data-schedrm="${esc(r.s.id)}">${T("حذف","Remove")}</button></td></tr>`))
+   :`<p class="muted">${T("لا جداول بعد — أضف جدولًا أعلاه.","No schedules yet — add one above.")}</p>`)
+  +gaps49(["runs_only_when_page_open_no_background_no_email_no_server"]);
+ bind59();}
+function calcArchive(){const q=val59("arQuery");
+ const r=EC.archiveSearch(state.reportArchive||[],q);
+ const list=r.hits;
+ lastLab59.archive52={total:r.total,hits:list.length};
+ const opts=list.map(x=>`<option value="${esc(x.id)}">${esc(x.title)} (${esc(x.at.slice(0,10))})</option>`).join("");
+ $("#arOut").innerHTML=kpi49([[r.total,T("تقارير في الأرشيف المحلي","Reports in local archive")],
+   [list.length,T("نتائج البحث","Search hits")]])
+  +(list.length?tbl49([T("العنوان","Title"),T("التاريخ","Date"),
+     T("الفجوة","Gap"),T("المتبقي","Residual"),T("البصمة","Fingerprint"),""],
+    list.map(x=>`<tr><td>${esc(x.title)}</td><td>${esc(x.at.slice(0,10))}</td>
+     <td>${EC.fmt(x.gap)}</td><td>${EC.fmt(x.residual)}</td>
+     <td><code>${esc((x.hash||"").slice(0,12))}</code></td>
+     <td><button data-archrm="${esc(x.id)}">${T("حذف","Remove")}</button></td></tr>`))
+   :`<p class="muted">${T("لا تقارير مطابقة — احفظ التقرير الحالي أولًا.","No matching reports — save the current report first.")}</p>`)
+  +(list.length>=2?`<div class="row"><div><label for="arA">${T("قارن: الأول","Compare: first")}</label><select id="arA">${opts}</select></div>
+    <div><label for="arB">${T("الثاني","Second")}</label><select id="arB">${opts}</select></div></div>
+    <div id="arCmp" aria-live="polite"></div>`:"");
+ const cmp=()=>{const a=(state.reportArchive||[]).find(x=>x.id===val59("arA"));
+  const b=(state.reportArchive||[]).find(x=>x.id===val59("arB"));
+  const el=document.getElementById("arCmp");if(!el)return;
+  const c=EC.archiveCompare(a,b);
+  lastLab59.archive52.compare=c;
+  el.innerHTML=c.ok?`<p class="muted">${T("فرق الفجوة","Gap difference")}: ${EC.fmt(c.gapDiff)} · ${T("فرق المتبقي","Residual difference")}: ${EC.fmt(c.residualDiff)} · ${T("فرق الذروة","Peak difference")}: ${c.peakDiff==null?"-":EC.fmt(c.peakDiff)} · ${T("نفس اللقطة","Same snapshot")}: ${c.sameSnapshot?T("نعم","Yes"):T("لا","No")} · ${T("نفس البصمة","Same fingerprint")}: ${c.sameHash?T("نعم","Yes"):T("لا","No")}</p>`
+   :`<p class="muted">${T("اختر تقريرين للمقارنة.","Choose two reports to compare.")}</p>`;};
+ ["arA","arB"].forEach(id=>{const e=document.getElementById(id);
+  if(e)e.onchange=cmp;});
+ if(list.length>=2)cmp();
+ bind59();}
+function calcApiDocs(){const r=EC.openApiStatic(ctx49());
+ lastLab59.apidocs53={openapi:r.openapi.openapi,liveApi:false,
+  paths:Object.keys(r.openapi.paths),gaps:r.gaps};
+ $("#apOut").innerHTML=kpi49([[r.openapi.openapi,"OpenAPI"],
+   [Object.keys(r.openapi.paths).length,T("موارد ثابتة حقيقية","Real static resources")],
+   [T("لا — معلن","No — declared"),T("خادم API حي؟","Live API server?")]])
+  +tbl49([T("المسار","Path"),T("الوصف","Summary")],
+   Object.entries(r.openapi.paths).map(([p,v])=>
+    `<tr><td><code>GET ${esc(p)}</code></td><td>${esc(v.get.summary)}</td></tr>`))
+  +`<pre class="preview">${esc(r.markdown)}</pre>`+gaps49(r.gaps);}
+function calcWorkspaces(){const list=state.workspaces||[];
+ lastLab59.workspaces54={workspaces:list.map(w=>w.name)};
+ $("#wsOut").innerHTML=list.length?tbl49(
+   [T("مساحة العمل","Workspace"),T("حُفظت","Saved"),
+    T("صدمة نفط ٪","Oil shock %"),""],
+   list.map(w=>`<tr><td>${esc(w.name)}</td><td>${esc(w.at.slice(0,10))}</td>
+    <td>${EC.fmt(w.scenario.oilShock,1)}</td>
+    <td><button data-wsload="${esc(w.id)}">${T("تحميل","Load")}</button>
+    <button data-wsrm="${esc(w.id)}">${T("حذف","Delete")}</button></td></tr>`))
+  :`<p class="muted">${T("لا مساحات عمل محفوظة بعد.","No saved workspaces yet.")}</p>`;
+ bind59();}
+function calcCollab(){const r=EC.commentOp(state.comments||[],{});
+ lastLab59.collab55=r.summary;
+ $("#cmOut").innerHTML=kpi49([[r.summary.total,T("تعليقات محلية","Local comments")],
+   [r.summary.open+" / "+r.summary.resolved,T("مفتوحة / محسومة","Open / resolved")]])
+  +((state.comments||[]).length?tbl49(
+    [T("المراجع","Reviewer"),T("التعليق","Comment"),T("الحالة","Status"),""],
+    (state.comments||[]).map(c=>`<tr><td>${esc(c.author)}</td>
+     <td>${esc(c.text)}${c.target?` <span class="muted">(${esc(c.target)})</span>`:""}</td>
+     <td>${c.status==="resolved"?T("محسوم","Resolved"):T("مفتوح","Open")}</td>
+     <td><button data-cmtoggle="${esc(c.id)}">${c.status==="resolved"?T("إعادة فتح","Reopen"):T("حسم","Resolve")}</button>
+     <button data-cmrm="${esc(c.id)}">${T("حذف","Delete")}</button></td></tr>`))
+   :`<p class="muted">${T("لا تعليقات بعد.","No comments yet.")}</p>`)
+  +gaps49(["local_comments_manual_export_import_no_realtime_sync",
+   "identity_unverified_local_labels_only"]);
+ bind59();}
+function calcApproval(){const st=state.approval||{status:"draft",history:[]};
+ const verify=EC.approvalOp(st,{type:"verify"});
+ lastLab59.approval56={status:st.status,entries:(st.history||[]).length,
+  chainOk:verify.ok,officialApproval:false,approvedForecasts:0};
+ const allowed=EC.APPROVAL_FLOW[st.status]||[];
+ const label=s=>({draft:T("مسودة","Draft"),in_review:T("قيد المراجعة","In review"),
+  approved_local:T("اعتماد محلي","Local approval"),
+  rejected_local:T("رفض محلي","Local rejection")}[s]||s);
+ $("#apvOut").innerHTML=kpi49([[label(st.status),T("الحالة الحالية","Current status")],
+   [verify.ok?T("سليمة ✓","Intact ✓"):T("مكسورة ✗","Broken ✗"),
+    T("سلسلة بصمات السجل","History hash chain")],
+   [T("لا — محلي فقط","No — local only"),T("اعتماد رسمي؟","Official approval?")]])
+  +`<p>${allowed.map(to=>`<button data-apvto="${to}">${T("انتقل إلى","Move to")}: ${label(to)}</button>`).join(" ")}</p>`
+  +((st.history||[]).length?tbl49([T("الوقت","Time"),T("المنفذ","Actor"),
+     T("الخطوة","Step"),T("ملاحظة","Note"),T("بصمة","Hash")],
+    st.history.map(h=>`<tr><td>${esc(h.at.slice(0,16).replace("T"," "))}</td>
+     <td>${esc(h.actor)}</td><td>${label(h.action)}</td>
+     <td>${esc(h.note)}</td><td><code>${esc(h.hash.slice(0,12))}</code></td></tr>`))
+   :`<p class="muted">${T("لا خطوات بعد — ابدأ بإرسال المسودة للمراجعة.","No steps yet — send the draft to review.")}</p>`)
+  +gaps49(["local_workflow_record_actor_label_unverified",
+   "approved_local_is_not_government_or_operational_approval"]);
+ bind59();}
+function calcHealth(){const series=Object.values(D.series||{});
+ const licPct=series.length?series.filter(s=>s.licence).length/series.length*100:null;
+ const ageDays=D.as_of?Math.round((Date.now()
+  -Date.parse(D.as_of+"T00:00:00Z"))/86400000):null;
+ let storageBytes=null;
+ try{storageBytes=JSON.stringify(state).length}catch(e){}
+ let engineMs=null;
+ try{const t0=performance.now();
+  for(let i=0;i<200;i++)EC.fxRef(2,5);
+  engineMs=(performance.now()-t0)/200;}catch(e){}
+ const recentErrors=(state.recoveryLog||[]).filter(x=>!x.ok).length;
+ const r=EC.healthCheck({seriesCount:series.length,
+  licenceCoveragePct:licPct,snapshotAgeDays:ageDays,storageBytes,
+  engineMs,recentErrors});
+ lastLab59.health57={counts:r.counts,checks:r.checks,compositeScore:null};
+ $("#hlOut").innerHTML=kpi49([[r.counts.pass+" / "+r.counts.warn+" / "+r.counts.fail,
+    T("فحوص ناجحة / تحذير / فاشلة (منفصلة)","Pass / warn / fail checks (separate)")],
+   [ageDays==null?"-":ageDays,T("عمر اللقطة بالأيام","Snapshot age (days)")],
+   [engineMs==null?"-":engineMs.toFixed(2)+" ms",
+    T("زمن محرك السيولة على جهازك","Liquidity engine time on your device")]])
+  +tbl49([T("الفحص","Check"),T("المستوى","Level"),T("التفصيل","Detail")],
+   r.checks.map(c=>`<tr><td>${esc(c.id)}</td><td>${esc(c.level)}</td>
+    <td>${esc(c.detail)}</td></tr>`))
+  +gaps49(r.gaps);}
+function calcRecovery(){const failures=Math.max(0,Math.round(
+  Number(val59("rcFailures"))||0));
+ let hasBackup=false;
+ try{hasBackup=!!localStorage.getItem(LS+"backup")}catch(e){}
+ const plan=EC.recoveryPlan({failures,hasBackup});
+ lastLab59.recovery58={failures,hasBackup,action:plan.action,
+  delayMs:plan.delayMs||null};
+ $("#rcOut").innerHTML=kpi49([[esc(plan.action),T("إجراء الاسترداد","Recovery action")],
+   [plan.delayMs?plan.delayMs+" ms":"-",
+    T("انتظار قبل إعادة المحاولة","Wait before retry")],
+   [hasBackup?T("موجودة","Present"):T("غير موجودة","Absent"),
+    T("نسخة احتياطية محلية","Local backup")]])
+  +(plan.schedule?`<p class="muted">${T("جدول التراجع الأسي المعلن (مللي ثانية)","Declared exponential backoff schedule (ms)")}: ${plan.schedule.join(" ← ")}</p>`:"")
+  +((state.recoveryLog||[]).length?tbl49([T("الوقت","Time"),
+     T("الحدث","Event"),T("التفصيل","Detail"),T("ناجح","OK")],
+    (state.recoveryLog||[]).slice(-10).map(x=>`<tr><td>${esc(x.at.slice(0,16).replace("T"," "))}</td>
+     <td>${esc(x.event)}</td><td>${esc(x.detail)}</td>
+     <td>${x.ok?T("نعم","Yes"):T("لا","No")}</td></tr>`)):"")
+  +gaps49(["recovery_restores_local_backup_not_server_data",
+   "no_silent_substitution_snapshot_stays_labelled"]);
+ bind59();}
+function calcFallback(){const chains=EC.fallbackChainsFromSources(D.sources||[]);
+ const results=chains.map(ch=>({ch,r:EC.fallbackSelect(ch,
+  state.sourceStatus||{})}));
+ lastLab59.fallback59={chains:chains.length,
+  chosen:results.map(x=>x.r.ok?x.r.chosen.name:null),
+  abstained:results.filter(x=>!x.r.ok).length};
+ $("#fbOut").innerHTML=kpi49([[chains.length,T("سلاسل مصادر معلنة","Declared source chains")],
+   [results.filter(x=>x.r.ok&&x.r.usedFallback).length,
+    T("سلاسل على مصدر بديل","Chains on a fallback source")],
+   [results.filter(x=>!x.r.ok).length,
+    T("سلاسل ممتنعة (حالة مجهولة/تعذر)","Abstaining chains (unknown/unavailable)")]])
+  +tbl49([T("مجموعة الترخيص","Licence group"),T("السلسلة بالترتيب","Chain in order"),
+    T("المختار","Chosen")],
+   results.map(({ch,r})=>`<tr><td>${esc(ch.label)}</td>
+    <td>${ch.sources.map(s=>esc(s.name)+" ("+esc(s.role)+")").join(" ← ")}</td>
+    <td>${r.ok?esc(r.chosen.name):T("امتناع معلن","Declared abstention")}</td></tr>`))
+  +`<h3>${T("حالة المصادر (إدخالك المحلي)","Source status (your local entry)")}</h3>`
+  +tbl49([T("المصدر","Source"),T("الحالة","Status")],
+   [...new Set((D.sources||[]).map(s=>s.source))].map(name=>{
+    const cur=(state.sourceStatus||{})[name]||"unknown";
+    return`<tr><td>${esc(name)}</td><td><select data-srcstatus="${esc(name)}">
+     ${[["unknown",T("مجهولة","Unknown")],["available",T("متاح","Available")],
+       ["unavailable",T("متعذر","Unavailable")]].map(o=>
+       `<option value="${o[0]}"${cur===o[0]?" selected":""}>${o[1]}</option>`).join("")}
+     </select></td></tr>`;}))
+  +gaps49(["static_demo_does_not_fetch_fallback_live",
+   "last_resort_is_labelled_snapshot_with_as_of_date",
+   "unknown_status_not_assumed_available"]);
+ bind59();}
+const LAB59_CALC={verify50:calcVerify,schedule51:calcSchedule,
+ archive52:calcArchive,apidocs53:calcApiDocs,workspaces54:calcWorkspaces,
+ collab55:calcCollab,approval56:calcApproval,health57:calcHealth,
+ recovery58:calcRecovery,fallback59:calcFallback};
+const LAB59_INPUTS={verify50:["vfHash"],
+ schedule51:["scTitle","scFreq","scWeekday","scDay","scTime"],
+ archive52:["arTitle","arQuery"],workspaces54:["wsName"],
+ collab55:["cmAuthor","cmTarget","cmText"],
+ approval56:["apTitle","apActor","apNote"],recovery58:["rcFailures"]};
+function logRecovery59(event,detail,ok){
+ state.recoveryLog=[...(state.recoveryLog||[]),
+  {at:nowISO59(),event,detail,ok:!!ok}].slice(-100);save();}
+function bind59(){
+ const on=(sel,fn)=>document.querySelectorAll(sel).forEach(b=>
+  b.onclick=()=>fn(b));
+ on("[data-schedrm]",b=>{state.schedules=EC.scheduleOp(
+   state.schedules,{type:"remove",id:b.dataset.schedrm}).list;
+  save();calcSchedule();});
+ on("[data-schedtoggle]",b=>{state.schedules=EC.scheduleOp(
+   state.schedules,{type:"toggle",id:b.dataset.schedtoggle}).list;
+  save();calcSchedule();});
+ on("[data-schedrun]",b=>{const s=(state.schedules||[])
+   .find(x=>x.id===b.dataset.schedrun);
+  const fx=ctx49().fx,fp=EC.reportFingerprint(ctx49());
+  state.reportArchive=EC.archiveOp(state.reportArchive,{type:"add",
+   entry:{title:(s?s.title:"")+" — "+nowISO59().slice(0,10),
+    at:nowISO59(),snapshot:D.snapshot_id,hash:fp.ok?fp.hash:"",
+    gap:fx.gap,residual:fx.residual,peak:fx.peak,
+    items:state.reportItems||[]}}).list;
+  state.schedules=EC.scheduleOp(state.schedules,
+   {type:"markRun",id:b.dataset.schedrun,at:nowISO59()}).list;
+  save();calcSchedule();
+  alert(T("أُنشئ التقرير وحُفظ في الأرشيف المحلي","Report generated and saved to local archive"));});
+ on("[data-archrm]",b=>{state.reportArchive=EC.archiveOp(
+   state.reportArchive,{type:"remove",id:b.dataset.archrm}).list;
+  save();calcArchive();});
+ on("[data-wsload]",b=>{const r=EC.workspaceOp(state.workspaces,
+   {type:"load",id:b.dataset.wsload});
+  if(r.ok){state.scenario=r.scenario;state.reportItems=r.reportItems;
+   save();calcWorkspaces();
+   alert(T("حُمّلت مساحة العمل","Workspace loaded"));}});
+ on("[data-wsrm]",b=>{state.workspaces=EC.workspaceOp(state.workspaces,
+   {type:"delete",id:b.dataset.wsrm}).list;save();calcWorkspaces();});
+ on("[data-cmtoggle]",b=>{const c=(state.comments||[])
+   .find(x=>x.id===b.dataset.cmtoggle);
+  state.comments=EC.commentOp(state.comments,
+   {type:c&&c.status==="resolved"?"reopen":"resolve",
+    id:b.dataset.cmtoggle}).list;save();calcCollab();});
+ on("[data-cmrm]",b=>{state.comments=EC.commentOp(state.comments,
+   {type:"delete",id:b.dataset.cmrm}).list;save();calcCollab();});
+ on("[data-apvto]",b=>{const r=EC.approvalOp(state.approval,
+   {to:b.dataset.apvto,actor:val59("apActor"),note:val59("apNote"),
+    title:val59("apTitle"),at:nowISO59()});
+  if(r.ok){state.approval=r.state;save();calcApproval();}
+  else alert(T("خطوة مرفوضة: ","Step refused: ")+r.reason);});
+ document.querySelectorAll("[data-srcstatus]").forEach(sel=>{
+  sel.onchange=()=>{state.sourceStatus=state.sourceStatus||{};
+   state.sourceStatus[sel.dataset.srcstatus]=sel.value;
+   save();calcFallback();};});}
+function act59(kind){
+ if(kind==="sched-add"){const r=EC.scheduleOp(state.schedules,
+   {type:"add",title:val59("scTitle"),freq:val59("scFreq"),
+    weekday:Number(val59("scWeekday")),day:Number(val59("scDay")),
+    time:val59("scTime"),at:nowISO59()});
+  if(r.ok){state.schedules=r.list;save();calcSchedule();}
+  else alert(T("جدول مرفوض: ","Schedule refused: ")+r.reason);}
+ else if(kind==="archive-save"){const fx=ctx49().fx;
+  const fp=EC.reportFingerprint(ctx49());
+  const r=EC.archiveOp(state.reportArchive,{type:"add",entry:{
+   title:val59("arTitle")||T("تقرير سيناريو","Scenario report"),
+   at:nowISO59(),snapshot:D.snapshot_id,hash:fp.ok?fp.hash:"",
+   gap:fx.gap,residual:fx.residual,peak:fx.peak,
+   items:state.reportItems||[]}});
+  if(r.ok){state.reportArchive=r.list;save();calcArchive();}
+  else alert(T("حفظ مرفوض: ","Save refused: ")+r.reason);}
+ else if(kind==="ws-save"){const r=EC.workspaceOp(state.workspaces,
+   {type:"save",name:val59("wsName"),at:nowISO59(),
+    scenario:state.scenario,reportItems:state.reportItems||[]});
+  if(r.ok){state.workspaces=r.list;save();calcWorkspaces();}
+  else alert(T("حفظ مرفوض: ","Save refused: ")+r.reason);}
+ else if(kind==="ws-import"){const txt=val59("wsImport");
+  const ws=EC.parseWorkspace(txt);
+  if(ws){state=ws.state;save();calcWorkspaces();
+   alert(T("استُوردت مساحة العمل","Workspace imported"));}
+  else alert(T("JSON غير معروف — لم تتغير الحالة","Unrecognized JSON — state unchanged"));}
+ else if(kind==="cm-add"){const r=EC.commentOp(state.comments,
+   {type:"add",author:val59("cmAuthor"),target:val59("cmTarget"),
+    text:val59("cmText"),at:nowISO59()});
+  if(r.ok){state.comments=r.list;save();calcCollab();}
+  else alert(T("تعليق مرفوض: ","Comment refused: ")+r.reason);}
+ else if(kind==="cm-import"){let parsed=null;
+  try{parsed=JSON.parse(val59("cmImport"))}catch(e){}
+  const arr=Array.isArray(parsed)?parsed
+   :(parsed&&Array.isArray(parsed.comments)?parsed.comments:null);
+  if(arr){const r=EC.commentOp(state.comments,
+    {type:"import",comments:arr});
+   state.comments=r.list;save();calcCollab();}
+  else alert(T("JSON تعليقات غير معروف","Unrecognized comments JSON"));}
+ else if(kind==="rc-backup"){try{
+   localStorage.setItem(LS+"backup",
+    EC.workspaceExport(state,{at:nowISO59(),lang}));
+   logRecovery59("backup_saved",D.snapshot_id,true);
+  }catch(e){logRecovery59("backup_failed",String(e&&e.name||e),false);}
+  calcRecovery();}
+ else if(kind==="rc-restore"){let txt="";
+  try{txt=localStorage.getItem(LS+"backup")||""}catch(e){}
+  const r=EC.recoveryRestore(txt);
+  if(r.ok){state=r.state;save();
+   logRecovery59("backup_restored",D.snapshot_id,true);}
+  else logRecovery59("restore_refused",r.reason,false);
+  calcRecovery();}
+ else if(kind==="rc-simulate"){
+  const cur=Math.max(0,Math.round(Number(val59("rcFailures"))||0))+1;
+  state.v59Inputs=state.v59Inputs||{};
+  state.v59Inputs.rcFailures=String(cur);save();
+  const e=document.getElementById("rcFailures");if(e)e.value=String(cur);
+  logRecovery59("update_failure_simulated","attempt "+cur,false);
+  calcRecovery();}}
+function dl59(kind){const ctx=ctx49();
+ if(kind==="qr-svg"){const r=EC.reportFingerprint(ctx);
+  if(r.ok)download("economic-compass-report-qr.svg",r.qr.svg,
+   "image/svg+xml;charset=utf-8");}
+ else if(kind==="fingerprint"){const r=EC.reportFingerprint(ctx);
+  download("economic-compass-fingerprint.json",JSON.stringify(
+   {snapshot:D.snapshot_id,as_of:D.as_of,hypothetical:true,
+    approved_forecasts:0,hash:r.hash,payload:r.payload,
+    signature_authority:false,gaps:r.gaps},null,2),
+   "application/json;charset=utf-8");}
+ else if(kind==="openapi")download("openapi.json",
+  EC.openApiStatic(ctx).json,"application/json;charset=utf-8");
+ else if(kind==="apidocs-md")download("API-DOCS-AR-EN.md",
+  EC.openApiStatic(ctx).markdown,"text/markdown;charset=utf-8");
+ else if(kind==="ws-export")download("economic-compass-workspace.json",
+  EC.workspaceExport(state,{at:nowISO59(),lang}),
+  "application/json;charset=utf-8");
+ else if(kind==="cm-export")download("economic-compass-comments.json",
+  JSON.stringify({schema:"economic-compass-comments/1",
+   exported_at:nowISO59(),identity_verified:false,
+   comments:state.comments||[]},null,2),
+  "application/json;charset=utf-8");}
+
+const _renderV59=render;
+render=function(){_renderV59();
+ if(LAB59_CALC[view]){const calc=LAB59_CALC[view];
+  (LAB59_INPUTS[view]||[]).forEach(id=>{const e=document.getElementById(id);
+   if(e){const persist=()=>{state.v59Inputs=state.v59Inputs||{};
+     state.v59Inputs[id]=e.value;save();calc();};
+    e.oninput=persist;e.onchange=persist;}});
+  calc();
+  document.querySelectorAll("[data-dl59]").forEach(b=>
+   b.onclick=()=>dl59(b.dataset.dl59));
+  document.querySelectorAll("[data-act59]").forEach(b=>
+   b.onclick=()=>act59(b.dataset.act59));
+  document.querySelectorAll("[data-labdl59]").forEach(b=>b.onclick=()=>
+   download("economic-compass-"+b.dataset.labdl59+".json",
+    JSON.stringify({lab:b.dataset.labdl59,snapshot:D.snapshot_id,
+     as_of:D.as_of,hypothetical:true,approved_forecasts:0,
+     result:lastLab59[b.dataset.labdl59]||null},null,2),
+    "application/json;charset=utf-8"));
+  document.querySelectorAll("[data-labreport59]").forEach(b=>b.onclick=()=>{
+   const id=b.dataset.labreport59;
+   state.reportItems=[...new Set([...(state.reportItems||[]),
+    T("مختبر ","Lab ")+id+" — "+T("نتيجة محلية/افتراضية، صفر توقعات معتمدة، لقطة ",
+     "local/hypothetical result, zero approved forecasts, snapshot ")
+    +D.snapshot_id])];
+   save();alert(T("أُضيف ملخص المختبر للتقرير","Lab summary added to report"))});}
+ if(view==="home"&&!document.querySelector(".v59-strip")){
+  const host=document.createElement("section");
+  host.className="card v59-strip";
+  host.innerHTML=`<h3>${T("مختبرات V50–V59 — مؤسسي محلي ثابت","Labs V50–V59 — local institutional (static)")}</h3>
+   <p class="muted">${T("QR وبصمة تحقق SHA-256 (سلامة لا سلطة توقيع)، تقارير دورية بجدول محلي عند فتح الصفحة، أرشيف بحث ومقارنة، OpenAPI ثابت بلا خادم حي، مساحات عمل وتعليقات واعتماد محلية بهوية غير موثقة، صحة محلية بفحوص منفصلة، استرداد بتراجع أسي ونسخة احتياطية، ومصادر بديلة بامتناع معلن — صفر توقعات معتمدة.",
+   "QR with SHA-256 integrity fingerprint (not signature authority), periodic reports on a local page-open schedule, searchable comparable archive, static OpenAPI with no live server, local workspaces/comments/approval with unverified identity, separate local health checks, backoff recovery with backup, and fallback sources with declared abstention — zero approved forecasts.")}</p>
+   <p>${V59_NAV.map(n=>`<button data-go="${n[0]}">${T(n[1],n[2])}</button>`).join(" ")}</p>`;
+  const main=$("#main");if(main&&main.appendChild)main.appendChild(host);
+  host.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));}};
+/* ================= V60–V64 — واجهة التشغيل المحلي الصادق ================= */
+const V64_NAV=[
+ ["load60","حمل وضغط — محاكاة محلية","Load & stress — local simulation"],
+ ["disaster61","تعافٍ واستمرارية محلية","Disaster recovery (local)"],
+ ["mobile62","جوال PWA وإشعارات محلية","Mobile PWA & local notifications"],
+ ["onprem63","حزمة نشر داخلي","On-premise deployment pack"],
+ ["quality64","تدقيق جودة وأمن وخصوصية","Quality/security/privacy audit"]];
+V64_NAV.forEach(n=>{if(!NAV.some(x=>x[0]===n[0]))NAV.push(n)});
+NAVGROUPS.push(["مختبرات V60–V64","Labs V60–V64",V64_NAV.map(n=>n[0])]);
+Object.assign(V19_ICONS,{
+ load60:"M4 20V10M10 20V4M16 20v-8M22 20H2",
+ disaster61:"M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM12 8v5M12 16.5v.5",
+ mobile62:"M7 3h10v18H7zM11 18h2",
+ onprem63:"M4 5h16v6H4zM4 13h16v6H4zM7 8h.5M7 16h.5",
+ quality64:"M9 12l2 2 4-5M5 21h14M6 3h12v18H6z"});
+const lastLab64={};
+const in64=(id,label,def,type="number")=>`<div><label for="${id}">${label}</label><input id="${id}" type="${type}" step="any" value="${esc((state.v64Inputs||{})[id]??def)}"></div>`;
+const sel64=(id,label,opts,def)=>`<div><label for="${id}">${label}</label><select id="${id}">${opts.map(o=>`<option value="${o[0]}"${String((state.v64Inputs||{})[id]??def)===String(o[0])?" selected":""}>${o[1]}</option>`).join("")}</select></div>`;
+const val64=id=>{const e=document.getElementById(id);return e?e.value:""};
+const num64=id=>{const v=val64(id);return v===""?null:Number(v)};
+const foot64=id=>`<p><button data-labdl64="${id}">${T("تنزيل النتيجة JSON","Download result JSON")}</button>
+ <button data-labreport64="${id}">${T("أضف ملخصًا للتقرير","Add summary to report")}</button></p></div>`;
+const nowISO64=()=>new Date().toISOString();
+let deferredInstall64=null;
+if(typeof window!=="undefined"&&window.addEventListener)
+ window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault();deferredInstall64=e;});
+if(typeof navigator!=="undefined"&&"serviceWorker" in navigator
+ &&typeof location!=="undefined"&&/^https?:$/.test(location.protocol||""))
+ navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+VIEWS.load60=()=>head49("V60","اختبار حمل وضغط — محاكاة محلية فقط",
+ "Load & stress test — local simulation only",
+ "محاكاة حسابية محلية بافتراضات معلنة (مستخدمون افتراضيون، زمن خدمة، زمن تفكير، خانات متوازية) تقدّر الإشباع وطول الطابور بنموذج تقريبي معلن. ليست اختبار حمل على خادم: صفر مستخدمين حقيقيين اختُبروا، وقدرة الاستضافة الثابتة والشبكة غير مقاسة هنا.",
+ "A local arithmetic simulation with declared assumptions (hypothetical users, service time, think time, parallel slots) estimating saturation and queue growth with a declared approximation. This is not a server load test: zero real users were tested, and static-hosting/network capacity is not measured here.")
+ +`<div class="row">${in64("ldUsers",T("مستخدمون افتراضيون متزامنون","Hypothetical concurrent users"),1000)}
+ ${in64("ldRpu",T("طلبات لكل مستخدم","Requests per user"),20)}
+ ${in64("ldService",T("زمن خدمة الطلب (مللي ثانية)","Service time per request (ms)"),5)}
+ ${in64("ldThink",T("زمن التفكير بين الطلبات (مللي ثانية)","Think time between requests (ms)"),1000)}
+ ${in64("ldWorkers",T("خانات خدمة متوازية (نموذج معلن)","Parallel service slots (declared model)"),8)}</div>
+ <p><button data-act64="ld-measure">${T("قِس زمن المحرك على جهازي واملأه","Measure engine time on my device and fill it")}</button></p>
+ <div id="ldOut" aria-live="polite"></div>`+foot64("load60");
+VIEWS.disaster61=()=>head49("V61","تعافٍ من الكوارث واستمرارية — خطة وحزمة محلية",
+ "Disaster recovery & continuity — local plan and bundle",
+ "فحوص منفصلة مقابل RPO/RTO تعلنهما أنت، وحزمة نسخ احتياطي محلية ببصمة SHA-256 تنزّلها وتتحقق منها وتستعيدها. لا تخزين خارجي مقدّم هنا، والاستعادة يجب أن تُدرَّب على بنية المشغّل — لا اعتماد استمرارية أعمال مدّعى.",
+ "Separate checks against RPO/RTO targets you declare, plus a local backup bundle with a SHA-256 fingerprint you download, verify and restore. No offsite storage is provided here, and restore must be drilled on the operator's infrastructure — no business-continuity approval is claimed.")
+ +`<div class="row">${in64("drAge",T("عمر آخر نسخة احتياطية (ساعات)","Last backup age (hours)"),12)}
+ ${in64("drCopies",T("عدد النسخ","Backup copies"),3)}
+ ${sel64("drOffsite",T("نسخة خارج الموقع/غير متصلة؟","Offsite/offline copy?"),[["yes",T("نعم","Yes")],["no",T("لا","No")]],"yes")}
+ ${in64("drTested",T("آخر تدريب استعادة (قبل أيام)","Last restore drill (days ago)"),30)}
+ ${in64("drRestoreMin",T("زمن الاستعادة المقاس (دقائق)","Measured restore time (minutes)"),60)}
+ ${in64("drRpo",T("هدف RPO (ساعات)","RPO target (hours)"),24)}
+ ${in64("drRto",T("هدف RTO (ساعات)","RTO target (hours)"),4)}</div>
+ <p><button data-dl64="dr-bundle">${T("تنزيل حزمة النسخ الاحتياطي JSON","Download backup bundle JSON")}</button>
+ <button data-dl64="dr-plan">${T("تنزيل خطة التعافي Markdown","Download recovery plan Markdown")}</button></p>
+ <div class="row"><div><label for="drPaste">${T("تحقق/استعادة: الصق حزمة نسخ احتياطي","Verify/restore: paste a backup bundle")}</label><textarea id="drPaste" rows="3"></textarea></div></div>
+ <p><button data-act64="dr-verify">${T("تحقق من البصمة","Verify fingerprint")}</button>
+ <button data-act64="dr-restore">${T("استعد الحالة من الحزمة","Restore state from bundle")}</button></p>
+ <div id="drOut" aria-live="polite"></div>`+foot64("disaster61");
+VIEWS.mobile62=()=>head49("V62","جوال PWA وإشعارات محلية — لا تطبيق أصلي",
+ "Mobile PWA & local notifications — no native app",
+ "تطبيق ويب تقدمي قابل للتثبيت من المتصفح (بيان + عامل خدمة شبكة-أولًا) وإشعارات محلية تظهر بضغطة من صفحة مفتوحة فقط. لا تطبيق أصلي ولا متجر تطبيقات، لا خادم دفع، ولا توصيل خلفي عند إغلاق المتصفح.",
+ "An installable progressive web app from the browser (manifest + network-first service worker) and local notifications shown by your click from an open page only. No native app or app store build, no push server, and no background delivery when the browser is closed.")
+ +`<div class="row">${in64("ntTitle",T("عنوان الإشعار المحلي","Local notification title"),T("بوصلة الاقتصاد","Economic Compass"),"text")}
+ ${in64("ntBody",T("نص الإشعار المحلي","Local notification body"),T("إشعار محلي تجريبي — صفر توقعات معتمدة","Local test notification — zero approved forecasts"),"text")}</div>
+ <p><button data-act64="nt-permission">${T("اطلب إذن الإشعارات","Request notification permission")}</button>
+ <button data-act64="nt-show">${T("أظهر إشعارًا محليًا الآن","Show a local notification now")}</button>
+ <button data-act64="pwa-install">${T("ثبّت التطبيق (إن عرض المتصفح)","Install app (if the browser offers it)")}</button></p>
+ <div id="mbOut" aria-live="polite"></div>`+foot64("mobile62");
+VIEWS.onprem63=()=>head49("V63","حزمة نشر داخلي On-Premise — ملفات مولدة",
+ "On-premise deployment package — generated files",
+ "ملفات Docker/nginx ثابتة مولدة محليًا (حاوية قراءة فقط، ترويسات أمن، فحص صحة، سكربت تحقق، وثائق عربية) تنزّلها وتنشرها على بنيتك. الحزمة لم تُنشر ولم تُختبر على بنية مشغّل هنا، وTLS والمصادقة مسؤولية المشغّل بوكيل عكسي — لا اعتماد تشغيلي/حكومي.",
+ "Locally generated static Docker/nginx files (read-only container, security headers, health check, verify script, Arabic docs) to download and deploy on your infrastructure. The package was not deployed or tested on operator infrastructure here, and TLS/authentication are the operator's reverse-proxy responsibility — no operational/government approval.")
+ +`<div class="row">${in64("opPort",T("منفذ المضيف","Host port"),8080)}
+ ${in64("opHost",T("اسم المضيف للتحقق","Host name for verification"),"localhost","text")}</div>
+ <div id="opOut" aria-live="polite"></div>`+foot64("onprem63");
+VIEWS.quality64=()=>head49("V64","تدقيق جودة وأمن وخصوصية مستقل — أدلة معلنة",
+ "Independent quality/security/privacy audit — declared evidence",
+ "فحوص منفصلة (جودة/أمن/خصوصية) على أدلة تقيسها الصفحة أو تدخلها من تشغيل الاختبارات، مع تقرير Markdown قابل للتنزيل، وحزمة اختبار مستقلة في المستودع (tests/run-quality-audit.js). هذا تدقيق أدلة معلنة: لا اختبار اختراق ولا شهادة أمن أو خصوصية مدّعاة، وبلا درجة مركبة مختلقة.",
+ "Separate quality/security/privacy checks over evidence the page measures or you enter from test runs, with a downloadable Markdown report and an independent test suite in the repository (tests/run-quality-audit.js). This is a declared-evidence audit: no penetration test or security/privacy certification is claimed, and no composite score is invented.")
+ +`<div class="row">${in64("qaRun",T("عدد اختبارات المحركات (من تشغيلك)","Engine tests count (from your run)"),"")}
+ ${in64("qaDom",T("عدد اختبارات الشاشات DOM","DOM smoke tests count"),"")}
+ ${in64("qaPy",T("عدد دوال اختبار Python","Python test functions count"),"")}</div>
+ <p><button data-dl64="qa-report">${T("تنزيل تقرير التدقيق Markdown","Download audit report Markdown")}</button></p>
+ <div id="qaOut" aria-live="polite"></div>`+foot64("quality64");
+
+/* ---- حسابات شاشات V60–V64 ---- */
+const tbl64Checks=checks=>tbl49([T("الفحص","Check"),T("المستوى","Level"),
+ T("التفصيل","Detail")],checks.map(c=>`<tr><td>${esc(c.id)}</td>
+ <td>${esc(c.level)}</td><td>${esc(c.detail)}</td></tr>`));
+function calcLoad(){const r=EC.loadStressSimulation({
+ users:num64("ldUsers"),requestsPerUser:num64("ldRpu"),
+ serviceMs:num64("ldService"),thinkMs:num64("ldThink"),
+ workers:num64("ldWorkers")});
+ lastLab64.load60=r;
+ $("#ldOut").innerHTML=r.ok?kpi49([
+  [EC.fmt(r.offeredRps,1)+" / "+EC.fmt(r.capacityRps,1),
+   T("طلب/ثانية معروض / سعة النموذج","Offered / model capacity (req/s)")],
+  [EC.fmt(r.utilization*100,1)+"٪",
+   T("استغلال النموذج المعلن","Declared-model utilization")],
+  [r.saturated?T("مشبع — الطابور ينمو","Saturated — queue grows")
+    :EC.fmt(r.estResponseMs,1)+" ms",
+   T("زمن استجابة تقديري (تقريب معلن)","Estimated response (declared approximation)")],
+  [T("لا — محاكاة فقط","No — simulation only"),
+   T("اختُبر مستخدمون حقيقيون على خادم؟","Real users tested on a server?")]])
+  +`<p class="muted">${T("الحكم","Verdict")}: <code>${esc(r.verdict)}</code> · `
+  +`${T("إجمالي الطلبات","Total requests")}: ${r.totalRequests} · `
+  +`${T("زمن الإكمال التقديري","Estimated completion")}: ${EC.fmt(r.completionSec,1)}s</p>`
+  +gaps49(r.gaps)
+  :`<div class="notice err">${T("امتناع: مدخلات خارج النطاق المعلن.","Abstention: inputs outside the declared range.")}</div>`;
+ bind64();}
+function calcDisaster(){const r=EC.disasterRecoveryPlan({
+ backupAgeHours:num64("drAge"),copies:num64("drCopies"),
+ offsiteCopy:val64("drOffsite")==="yes",
+ restoreTestedDaysAgo:num64("drTested"),
+ restoreMinutes:num64("drRestoreMin"),
+ rpoHours:num64("drRpo")??undefined,rtoHours:num64("drRto")??undefined});
+ lastLab64.disaster61=r.ok?{counts:r.counts,checks:r.checks,
+  compositeScore:null}:r;
+ $("#drOut").innerHTML=r.ok?kpi49([
+  [r.counts.pass+" / "+r.counts.warn+" / "+r.counts.fail,
+   T("فحوص ناجحة / تحذير / فاشلة (منفصلة)","Pass / warn / fail checks (separate)")],
+  [T("لا — خطة محلية","No — local plan"),
+   T("اعتماد استمرارية أعمال؟","Business-continuity approval?")]])
+  +tbl64Checks(r.checks)+gaps49(r.gaps)
+  :`<div class="notice err">${T("امتناع: أهداف RPO/RTO يجب أن تكون موجبة.","Abstention: RPO/RTO targets must be positive.")}</div>`;
+ bind64();}
+function pwaEvidence64(){
+ const hasManifest=!!document.querySelector('link[rel="manifest"]');
+ const swSupported=typeof navigator!=="undefined"
+  &&"serviceWorker" in navigator;
+ const swControlled=swSupported&&!!navigator.serviceWorker.controller;
+ const perm=typeof Notification!=="undefined"
+  ?Notification.permission:"unsupported";
+ let standalone=false;
+ try{standalone=!!(window.matchMedia
+  &&window.matchMedia("(display-mode: standalone)").matches)}catch(e){}
+ return{hasManifest,serviceWorker:swControlled?"registered"
+   :swSupported?"supported":"unsupported",
+  secureContext:typeof window!=="undefined"
+   &&window.isSecureContext===true,
+  hasIcons:true,displayStandalone:standalone,
+  notificationPermission:perm,
+  online:typeof navigator!=="undefined"?navigator.onLine!==false:false};}
+function calcMobile(){const ev=pwaEvidence64();
+ const r=EC.pwaReadiness(ev);
+ lastLab64.mobile62={counts:r.counts,checks:r.checks,
+  nativeApp:false,pushServer:false,evidence:ev};
+ $("#mbOut").innerHTML=kpi49([
+  [r.counts.pass+" / "+r.counts.warn+" / "+r.counts.fail,
+   T("فحوص PWA ناجحة / تحذير / فاشلة (منفصلة)","PWA pass / warn / fail checks (separate)")],
+  [T("لا — PWA فقط","No — PWA only"),T("تطبيق أصلي؟","Native app?")],
+  [T("لا — محلي فقط","No — local only"),T("خادم دفع خلفي؟","Push server?")]])
+  +tbl64Checks(r.checks)+gaps49(r.gaps);
+ bind64();}
+function calcOnPrem(){const r=EC.onPremPack({port:num64("opPort")??undefined,
+ host:val64("opHost"),snapshot:D.snapshot_id});
+ lastLab64.onprem63=r.ok?{port:r.port,host:r.host,files:r.fileNames,
+  deployed:false}:r;
+ $("#opOut").innerHTML=r.ok?kpi49([
+  [r.fileNames.length,T("ملفات حزمة مولدة","Generated package files")],
+  [T("لا — ملفات فقط","No — files only"),
+   T("نُشرت أو اختُبرت على بنية مشغّل؟","Deployed/tested on operator infrastructure?")]])
+  +tbl49([T("الملف","File"),""],r.fileNames.map(f=>
+   `<tr><td><code>${esc(f)}</code></td>
+    <td><button data-dl64="onprem:${esc(f)}">${T("تنزيل","Download")}</button></td></tr>`))
+  +`<p><button data-dl64="onprem-bundle">${T("تنزيل الحزمة كاملة JSON","Download whole package JSON")}</button></p>`
+  +`<pre class="preview">${esc(r.files["deploy/README-AR.md"])}</pre>`
+  +gaps49(r.gaps)
+  :`<div class="notice err">${T("امتناع: منفذ خارج 1–65535.","Abstention: port outside 1-65535.")}</div>`;
+ bind64();}
+function qualityEvidence64(){
+ const series=Object.values(D.series||{});
+ const licPct=series.length
+  ?series.filter(s=>s.licence).length/series.length*100:null;
+ const ageDays=D.as_of?Math.round((Date.now()
+  -Date.parse(D.as_of+"T00:00:00Z"))/86400000):null;
+ let extScripts=null;
+ try{if(document.scripts)extScripts=[...document.scripts]
+  .filter(s=>s.src&&!s.src.startsWith(location.origin)).length}catch(e){}
+ return{snapshot:D.snapshot_id,as_of:D.as_of,
+  approvedForecasts:(D.counters||{}).approved_forecasts,
+  licenceCoveragePct:licPct,seriesCount:series.length,
+  hypotheticalLabelled:true,snapshotAgeDays:ageDays,
+  testsRun:num64("qaRun"),testsDom:num64("qaDom"),
+  testsPython:num64("qaPy"),
+  cspPresent:!!document.querySelector(
+   'meta[http-equiv="Content-Security-Policy"]'),
+  externalScripts:extScripts,secretsFound:null,evalUsed:null,
+  secureContext:typeof window!=="undefined"
+   &&window.isSecureContext===true,
+  localDataOnly:true,noTrackingDeclared:true};}
+function calcQuality(){const r=EC.qualityAudit(qualityEvidence64());
+ lastLab64.quality64={counts:r.counts,byCategory:r.byCategory,
+  checks:r.checks,compositeScore:null,certificationClaimed:false};
+ $("#qaOut").innerHTML=kpi49([
+  [r.counts.pass+" / "+r.counts.warn+" / "+r.counts.fail,
+   T("فحوص ناجحة / تحذير / فاشلة (منفصلة)","Pass / warn / fail checks (separate)")],
+  [T("لا — تدقيق أدلة","No — evidence audit"),
+   T("شهادة أمن/خصوصية؟","Security/privacy certification?")]])
+  +tbl49([T("الفئة","Category"),T("الفحص","Check"),T("المستوى","Level"),
+    T("التفصيل","Detail")],
+   r.checks.map(c=>`<tr><td>${esc(c.category)}</td><td>${esc(c.id)}</td>
+    <td>${esc(c.level)}</td><td>${esc(c.detail)}</td></tr>`))
+  +gaps49(r.gaps);
+ bind64();}
+const LAB64_CALC={load60:calcLoad,disaster61:calcDisaster,
+ mobile62:calcMobile,onprem63:calcOnPrem,quality64:calcQuality};
+const LAB64_INPUTS={load60:["ldUsers","ldRpu","ldService","ldThink","ldWorkers"],
+ disaster61:["drAge","drCopies","drOffsite","drTested","drRestoreMin","drRpo","drRto"],
+ mobile62:["ntTitle","ntBody"],onprem63:["opPort","opHost"],
+ quality64:["qaRun","qaDom","qaPy"]};
+function bind64(){
+ document.querySelectorAll("[data-act64]").forEach(b=>
+  b.onclick=()=>act64(b.dataset.act64));
+ document.querySelectorAll("[data-dl64]").forEach(b=>
+  b.onclick=()=>dl64(b.dataset.dl64));}
+function act64(kind){
+ if(kind==="ld-measure"){let ms=null;
+  try{const t0=performance.now();
+   for(let i=0;i<200;i++)EC.fxRef(2,5);
+   ms=Math.max(0.01,(performance.now()-t0)/200);}catch(e){}
+  if(ms!=null){state.v64Inputs=state.v64Inputs||{};
+   state.v64Inputs.ldService=String(Math.round(ms*1000)/1000);save();
+   const e=document.getElementById("ldService");
+   if(e)e.value=state.v64Inputs.ldService;calcLoad();}
+  else alert(T("تعذر قياس زمن المحرك هنا","Engine timing unavailable here"));}
+ else if(kind==="dr-verify"||kind==="dr-restore"){
+  const r=EC.drBackupVerify(val64("drPaste"));
+  if(kind==="dr-restore"&&r.ok&&r.state){
+   state=EC.sanitizeState(r.state);save();calcDisaster();
+   alert(T("استُعيدت الحالة من حزمة سليمة البصمة",
+    "State restored from a fingerprint-valid bundle"));}
+  else alert(r.ok?T("✓ بصمة الحزمة سليمة — لم تتغير الحالة",
+     "✓ Bundle fingerprint valid — state unchanged")
+    :T("✗ حزمة مرفوضة: ","✗ Bundle refused: ")+r.reason);}
+ else if(kind==="nt-permission"){
+  if(typeof Notification==="undefined")
+   alert(T("الإشعارات غير مدعومة في هذا المتصفح",
+    "Notifications unsupported in this browser"));
+  else Notification.requestPermission().then(()=>calcMobile())
+   .catch(()=>calcMobile());}
+ else if(kind==="nt-show"){
+  const perm=typeof Notification!=="undefined"
+   ?Notification.permission:"unsupported";
+  const r=EC.notificationPlan({permission:perm,
+   title:val64("ntTitle"),body:val64("ntBody")});
+  if(!r.ok)alert(T("امتناع إشعار: ","Notification abstention: ")+r.reason);
+  else try{new Notification(r.notification.title,
+    {body:r.notification.body,tag:r.notification.tag});}
+   catch(e){alert(r.notification.title+"\n"+r.notification.body);}}
+ else if(kind==="pwa-install"){
+  if(deferredInstall64){deferredInstall64.prompt();
+   deferredInstall64.userChoice.then(()=>{deferredInstall64=null;
+    calcMobile();});}
+  else alert(T("المتصفح لم يعرض التثبيت الآن — جرّب قائمة المتصفح «تثبيت التطبيق» على HTTPS",
+   "The browser is not offering install now — try the browser menu Install app over HTTPS"));}}
+function dl64(kind){
+ if(kind==="dr-bundle"){const r=EC.drBackupBundle(state,
+   {at:nowISO64(),snapshot:D.snapshot_id,as_of:D.as_of});
+  if(r.ok)download("economic-compass-dr-backup.json",r.text,
+   "application/json;charset=utf-8");}
+ else if(kind==="dr-plan"){const r=lastLab64.disaster61;
+  const plan=EC.disasterRecoveryPlan({
+   backupAgeHours:num64("drAge"),copies:num64("drCopies"),
+   offsiteCopy:val64("drOffsite")==="yes",
+   restoreTestedDaysAgo:num64("drTested"),
+   restoreMinutes:num64("drRestoreMin"),
+   rpoHours:num64("drRpo")??undefined,rtoHours:num64("drRto")??undefined});
+  if(plan.ok)download("DR-PLAN-AR.md",plan.planMarkdown,
+   "text/markdown;charset=utf-8");}
+ else if(kind==="qa-report"){
+  const r=EC.qualityAudit(qualityEvidence64());
+  download("QUALITY-AUDIT-AR-EN.md",r.reportMarkdown,
+   "text/markdown;charset=utf-8");}
+ else if(kind==="onprem-bundle"){
+  const r=EC.onPremPack({port:num64("opPort")??undefined,
+   host:val64("opHost"),snapshot:D.snapshot_id});
+  if(r.ok)download("economic-compass-onprem-package.json",
+   JSON.stringify({schema:"economic-compass-onprem/1",
+    snapshot:D.snapshot_id,as_of:D.as_of,hypothetical:true,
+    approved_forecasts:0,deployed:false,files:r.files},null,2),
+   "application/json;charset=utf-8");}
+ else if(kind.startsWith("onprem:")){
+  const name=kind.slice("onprem:".length);
+  const r=EC.onPremPack({port:num64("opPort")??undefined,
+   host:val64("opHost"),snapshot:D.snapshot_id});
+  if(r.ok&&r.files[name])download(name.split("/").pop(),r.files[name],
+   "text/plain;charset=utf-8");}}
+const _renderV64=render;
+render=function(){_renderV64();
+ if(LAB64_CALC[view]){const calc=LAB64_CALC[view];
+  (LAB64_INPUTS[view]||[]).forEach(id=>{const e=document.getElementById(id);
+   if(e){const persist=()=>{state.v64Inputs=state.v64Inputs||{};
+     state.v64Inputs[id]=e.value;save();calc();};
+    e.oninput=persist;e.onchange=persist;}});
+  calc();bind64();
+  document.querySelectorAll("[data-labdl64]").forEach(b=>b.onclick=()=>
+   download("economic-compass-"+b.dataset.labdl64+".json",
+    JSON.stringify({lab:b.dataset.labdl64,snapshot:D.snapshot_id,
+     as_of:D.as_of,hypothetical:true,approved_forecasts:0,
+     result:lastLab64[b.dataset.labdl64]||null},null,2),
+    "application/json;charset=utf-8"));
+  document.querySelectorAll("[data-labreport64]").forEach(b=>b.onclick=()=>{
+   const id=b.dataset.labreport64;
+   state.reportItems=[...new Set([...(state.reportItems||[]),
+    T("مختبر ","Lab ")+id+" — "+T("نتيجة محلية/افتراضية، صفر توقعات معتمدة، لقطة ",
+     "local/hypothetical result, zero approved forecasts, snapshot ")
+    +D.snapshot_id])];
+   save();alert(T("أُضيف ملخص المختبر للتقرير","Lab summary added to report"))});}
+ if(view==="home"&&!document.querySelector(".v64-strip")){
+  const host=document.createElement("section");
+  host.className="card v64-strip";
+  host.innerHTML=`<h3>${T("مختبرات V60–V64 — تشغيل محلي صادق الحدود","Labs V60–V64 — honest local operations")}</h3>
+   <p class="muted">${T("محاكاة حمل محلية بلا خادم، خطة تعافٍ وحزمة نسخ ببصمة، PWA وإشعارات محلية بلا تطبيق أصلي أو دفع خلفي، حزمة نشر داخلي ملفات فقط، وتدقيق جودة/أمن/خصوصية بأدلة معلنة بلا شهادة — صفر توقعات معتمدة.",
+   "Local load simulation with no server, recovery plan and fingerprinted backup bundle, PWA with local notifications and no native app or push, on-premise package as files only, and declared-evidence quality/security/privacy audit with no certification — zero approved forecasts.")}</p>
+   <p>${V64_NAV.map(n=>`<button data-go="${n[0]}">${T(n[1],n[2])}</button>`).join(" ")}</p>`;
+  const main=$("#main");if(main&&main.appendChild)main.appendChild(host);
+  host.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));}};
+/* ================= V65–V70 — واجهة المؤشر والتأجيل والتعارض والتقييم والذاكرة وغرفة العمليات ================= */
+const V70_NAV=[
+ ["index65","مؤشر مركب بأوزان معلنة","Composite index (declared weights)"],
+ ["inaction66","تكلفة عدم التحرك","Cost of inaction"],
+ ["conflict67","تعارض السياسات","Policy conflict"],
+ ["evaluate68","تقييم قرار مقابل أهداف","Decision evaluation vs targets"],
+ ["memory69","ذاكرة اقتصادية موسومة","Economic memory (labelled)"],
+ ["opsroom70","غرفة عمليات — لوحات للنقاش","Operations room — discussion panels"]];
+V70_NAV.forEach(n=>{if(!NAV.some(x=>x[0]===n[0]))NAV.push(n)});
+NAVGROUPS.push(["مختبرات V65–V70","Labs V65–V70",V70_NAV.map(n=>n[0])]);
+Object.assign(V19_ICONS,{
+ index65:"M4 20V12M10 20V6M16 20v-9M22 20H2M4 8l6-3 6 4 5-4",
+ inaction66:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l4 2",
+ conflict67:"M8 4L3 9l5 5M16 4l5 5-5 5M12 3v18",
+ evaluate68:"M5 21V4M5 5h13l-3 4 3 4H5",
+ memory69:"M6 3h13v18H6zM9 7h7M9 11h7M9 15h4",
+ opsroom70:"M3 5h18v12H3zM8 21h8M12 17v4M7 13l3-4 3 3 4-5"});
+const lastLab70={};
+const in70=(id,label,def,type="number")=>`<div><label for="${id}">${label}</label><input id="${id}" type="${type}" step="any" value="${esc((state.v70Inputs||{})[id]??def)}"></div>`;
+const sel70=(id,label,opts,def)=>`<div><label for="${id}">${label}</label><select id="${id}">${opts.map(o=>`<option value="${o[0]}"${String((state.v70Inputs||{})[id]??def)===String(o[0])?" selected":""}>${o[1]}</option>`).join("")}</select></div>`;
+const val70=id=>{const e=document.getElementById(id);return e?e.value:""};
+const num70=id=>{const v=val70(id).trim();if(v==="")return null;
+ const n=EC.parseImportNumber(v);return isFinite(n)?n:null};
+const savedNum70=(id,def)=>{const s=state.v70Inputs||{};
+ if(!(id in s))return def;const v=String(s[id]).trim();
+ if(v==="")return null;const n=EC.parseImportNumber(v);
+ return isFinite(n)?n:null};
+const savedStr70=(id,def)=>{const s=state.v70Inputs||{};
+ return id in s?String(s[id]):def};
+const foot70=id=>`<p><button data-labdl70="${id}">${T("تنزيل النتيجة JSON","Download result JSON")}</button>
+ <button data-labreport70="${id}">${T("أضف ملخصًا للتقرير","Add summary to report")}</button></p></div>`;
+const abstain70=r=>`<div class="notice err">${T("امتناع معلن — لا رقم مختلق.","Declared abstention — no invented figure.")} <code>${esc(r.reason||"")}</code></div>`
+ +(r.gaps?gaps49(r.gaps):"");
+
+const IDX65=[["energy","ضغط الطاقة","Energy pressure",70,30],
+ ["fx","ضغط العملة","Currency pressure",65,25],
+ ["debt","ضغط الدين","Debt pressure",60,20],
+ ["food","ضغط الغذاء","Food pressure",55,15],
+ ["external","الضغط الخارجي","External pressure",50,10]];
+const buildIndex70=get=>EC.compositeIndex({
+ components:IDX65.map(c=>({id:c[0],
+  score:get("ci_"+c[0]+"_score",c[3]),
+  weight:get("ci_"+c[0]+"_weight",c[4])})),
+ minCoveragePct:get("ciMinCoverage",70)??undefined,
+ sensitivityDelta:get("ciDelta",10)??undefined});
+const buildInaction70=get=>EC.costOfInaction({
+ monthlyExposureBn:get("iaExposure",0.5),
+ escalationPctPerMonth:get("iaEscalation",2),
+ actionCostNowBn:get("iaAction",2)??0,
+ uncertaintyPct:get("iaUncertainty",30)??undefined});
+const OBJ67=[["fx","استقرار العملة","Currency stability"],
+ ["inflation","ضبط التضخم","Inflation control"],
+ ["growth","النمو","Growth"],["fiscal","الحيز المالي","Fiscal space"]];
+const POL67=[["tightening","سياسة افتراضية أ — تشديد","Hypothetical policy A — tightening",
+   {fx:40,inflation:50,growth:-30,fiscal:10}],
+ ["support","سياسة افتراضية ب — دعم/تيسير","Hypothetical policy B — support/easing",
+   {fx:-35,inflation:-40,growth:45,fiscal:-25}],
+ ["subsidy","سياسة افتراضية ج — دعم موجه","Hypothetical policy C — targeted subsidy",
+   {fx:-10,inflation:-15,growth:20,fiscal:-40}]];
+const buildConflict70=get=>EC.policyConflict({
+ objectives:OBJ67.map(o=>o[0]),threshold:get("pcThreshold",10)??undefined,
+ policies:POL67.map(p=>({id:p[0],effects:Object.fromEntries(
+  OBJ67.map(o=>[o[0],get("pc_"+p[0]+"_"+o[0],p[3][o[0]])]))}))});
+const EVAL68=[["residual_gap","متبقي الفجوة (مليار $ افتراضي)","Residual gap (hypothetical bn USD)",0.744,0.594,"lower_better",10],
+ ["peak","الذروة (مليار $ افتراضي)","Peak (hypothetical bn USD)",3,3.2,"lower_better",10],
+ ["coverage","تغطية البيانات ٪","Data coverage %",90,85,"higher_better",5],
+ ["response_days","زمن الاستجابة (أيام)","Response time (days)",30,"","lower_better",10]];
+const buildEval70=(get,getStr)=>EC.decisionEvaluation({
+ targets:EVAL68.map(t=>({id:t[0],target:get("ev_"+t[0]+"_target",t[3]),
+  actual:get("ev_"+t[0]+"_actual",t[4]===""?null:t[4]),
+  direction:getStr("ev_"+t[0]+"_direction",t[5]),
+  tolerancePct:get("ev_"+t[0]+"_tolerance",t[6])??0}))});
+function memoryEntries70(getStr){
+ const entries=[{id:"snapshot:"+D.snapshot_id,
+  label:T("لقطة البيانات المنشورة","Published data snapshot")
+   +" "+D.snapshot_id,kind:"licensed",
+  source:"data/data.json",date:D.as_of,
+  detail:T("لقطة موجودة في هذا المستودع","Snapshot existing in this repository")}];
+ Object.values(D.series||{}).forEach(s=>{
+  if(s&&s.latest&&isFinite(s.latest.value))entries.push({
+   id:"series:"+s.series_id,
+   label:(lang==="en"?(s.label_en||s.label_ar):s.label_ar)||s.series_id,
+   kind:"licensed",source:(s.source||"")+" · "+(s.licence||""),
+   date:s.latest.period_start,
+   detail:s.latest.value+" "+(s.unit||"")});});
+ const oil=EC.oilRef(),gas=EC.gasRef(),fx=EC.fxRef();
+ entries.push({id:"hypothetical:oil-reference",
+  label:T("مرجع نفط افتراضي موسوم","Labelled hypothetical oil reference"),
+  kind:"hypothetical",source:"EC.oilRef (hypothetical)",
+  date:D.as_of,detail:"Δ "+EC.fmt(oil.delta)+" bn EGP hypothetical"});
+ entries.push({id:"hypothetical:gas-reference",
+  label:T("مرجع غاز افتراضي موسوم","Labelled hypothetical gas reference"),
+  kind:"hypothetical",source:"EC.gasRef (hypothetical)",
+  date:D.as_of,detail:"Δ "+EC.fmt(gas.delta)+" bn EGP hypothetical"});
+ entries.push({id:"hypothetical:fx-reference",
+  label:T("مرجع سيولة دولارية افتراضي موسوم","Labelled hypothetical FX-liquidity reference"),
+  kind:"hypothetical",source:"EC.fxRef (hypothetical)",
+  date:D.as_of,detail:T("فجوة ","Gap ")+EC.fmt(fx.gap)+" bn USD hypothetical"});
+ const userLabel=getStr("memEntryLabel","").trim();
+ if(userLabel)entries.push({id:"user:entry",
+  label:userLabel,kind:"user_entered",
+  source:getStr("memEntrySource","").trim()
+   ||T("مدخل مستخدم بلا مصدر مذكور","User-entered, no source stated"),
+  date:getStr("memEntryDate","").trim()||null,
+  detail:T("مدخل مستخدم موسوم — لم يتحقق منه النظام","Labelled user entry — not verified by the system")});
+ return entries;}
+const buildMemory70=getStr=>EC.economicMemory({
+ entries:memoryEntries70(getStr),
+ query:getStr("memQuery",""),kind:getStr("memKind","all")});
+
+VIEWS.index65=()=>head49("V65","مؤشر مركب /100 — أوزان معلنة وامتناع وحساسية",
+ "Composite index /100 — declared weights, abstention, sensitivity",
+ "درجات ضغط افتراضية تدخلها أنت (0 هدوء — 100 شدة) بأوزان معلنة قابلة للتعديل. إن نقصت تغطية الأوزان عن الحد المعلن يمتنع المؤشر ولا يُعرض رقم، والمفقود لا يُحسب صفرًا. الأوزان حكم معلن لا مقدّرة من البيانات، والنطاقات عتبات معلنة لا رسمية.",
+ "Hypothetical pressure scores you enter (0 calm — 100 severe) with declared editable weights. If weight coverage falls below the declared minimum the index abstains and shows no figure, and missing is never counted as zero. Weights are declared judgement, not estimated from data, and bands are declared thresholds, not official.")
+ +`<div class="row">${IDX65.map(c=>
+   in70("ci_"+c[0]+"_score",T(c[1],c[2])+" — "+T("درجة افتراضية","hypothetical score"),c[3])
+  +in70("ci_"+c[0]+"_weight",T(c[1],c[2])+" — "+T("وزن معلن","declared weight"),c[4])).join("")}
+ ${in70("ciMinCoverage",T("حد التغطية الأدنى ٪","Minimum coverage %"),70)}
+ ${in70("ciDelta",T("خطوة الحساسية (نقاط درجة)","Sensitivity step (score points)"),10)}</div>
+ <div id="ciOut" aria-live="polite"></div>`+foot70("index65");
+VIEWS.inaction66=()=>head49("V66","تكلفة عدم التحرك — 1/3/6 أشهر بعدم يقين معلن",
+ "Cost of inaction — 1/3/6 months with declared uncertainty",
+ "حساب افتراضي: تعرّض شهري وتكلفة إجراء الآن ومعدل تصعيد شهري تعلنه أنت، فيُحسب ما يضيفه الانتظار بعد شهر و3 و6 أشهر مع نطاق عدم يقين بنسبة معلنة (ليس فترة ثقة). معدل التصعيد افتراضك لا توقع معتمد، والمبالغ افتراضية ليست أرقامًا حكومية.",
+ "A hypothetical calculation: monthly exposure, action cost now, and a monthly escalation rate you declare, giving what waiting adds after 1, 3 and 6 months with a declared-percentage uncertainty band (not a confidence interval). The escalation rate is your assumption, not an approved forecast, and amounts are hypothetical, not government figures.")
+ +`<div class="row">${in70("iaExposure",T("تعرّض شهري افتراضي (مليار/شهر)","Hypothetical monthly exposure (bn/month)"),0.5)}
+ ${in70("iaEscalation",T("تصعيد شهري معلن ٪","Declared monthly escalation %"),2)}
+ ${in70("iaAction",T("تكلفة الإجراء الآن افتراضية (مليار)","Hypothetical action cost now (bn)"),2)}
+ ${in70("iaUncertainty",T("عدم يقين معلن ±٪","Declared uncertainty ±%"),30)}</div>
+ <div id="iaOut" aria-live="polite"></div>`+foot70("inaction66");
+VIEWS.conflict67=()=>head49("V67","تعارض السياسات — خريطة آثار بلا فائز",
+ "Policy conflict — effects map with no winner",
+ "ثلاث سياسات افتراضية موسومة وآثار معلنة من ‎-100‎ إلى ‎+100‎ على أربعة أهداف (الموجب يخدم الهدف). تُرسم التعارضات والتوافقات والمقايضات الداخلية وهيمنة باريتو، بلا فائز وبلا توصية — المتوسط متساوي الأوزان معلن ولا يحسم القرار.",
+ "Three labelled hypothetical policies with declared effects from -100 to +100 on four objectives (positive serves the objective). Conflicts, alignments, internal trade-offs and Pareto dominance are mapped with no winner and no recommendation — the equal-weight mean is declared and does not settle the decision.")
+ +POL67.map(p=>`<h3>${T(p[1],p[2])}</h3><div class="row">${OBJ67.map(o=>
+   in70("pc_"+p[0]+"_"+o[0],T(o[1],o[2]),p[3][o[0]])).join("")}</div>`).join("")
+ +`<div class="row">${in70("pcThreshold",T("عتبة الأثر المعتبر","Material-effect threshold"),10)}</div>
+ <div id="pcOut" aria-live="polite"></div>`+foot70("conflict67");
+VIEWS.evaluate68=()=>head49("V68","تقييم قرار مقابل أهداف — حالات منفصلة",
+ "Decision evaluation vs targets — separate statuses",
+ "هدف وفعلي واتجاه وتسامح معلن لكل بند افتراضي، فتخرج حالة منفصلة: تجاوز/تحقق/إخفاق/مفقود. لا درجة مركبة مختلقة، والفعلي المفقود يبقى مفقودًا ولا يُختلق، ونسبة التحقق الموزونة ليست درجة أداء مركبة.",
+ "A target, actual, direction and declared tolerance per hypothetical item, giving a separate status: exceeded/met/missed/missing. No composite score is invented, a missing actual stays missing and is never fabricated, and the weighted met share is not a composite performance score.")
+ +EVAL68.map(t=>`<h3>${T(t[1],t[2])}</h3><div class="row">
+  ${in70("ev_"+t[0]+"_target",T("الهدف","Target"),t[3])}
+  ${in70("ev_"+t[0]+"_actual",T("الفعلي (اتركه فارغًا إن مفقود)","Actual (leave blank if missing)"),t[4])}
+  ${sel70("ev_"+t[0]+"_direction",T("الاتجاه","Direction"),
+    [["lower_better",T("الأقل أفضل","Lower is better")],
+     ["higher_better",T("الأعلى أفضل","Higher is better")]],t[5])}
+  ${in70("ev_"+t[0]+"_tolerance",T("تسامح معلن ٪","Declared tolerance %"),t[6])}</div>`).join("")
+ +`<div id="evOut" aria-live="polite"></div>`+foot70("evaluate68");
+VIEWS.memory69=()=>head49("V69","ذاكرة اقتصادية — موجود وافتراضي موسوم فقط",
+ "Economic memory — existing and labelled hypothetical only",
+ "بحث في ما هو موجود فعلًا في هذه اللقطة (سلاسل مرخصة بمصدرها وترخيصها) زائد مراجع افتراضية موسومة ومدخل مستخدم موسوم إن أضفته. لا تاريخ مختلق: غياب بند ليس دليلًا أن شيئًا لم يحدث، والافتراضي ليس حدثًا تاريخيًا.",
+ "Search only what actually exists in this snapshot (licensed series with source and licence) plus labelled hypothetical references and a labelled user entry if you add one. No invented history: absence of an entry is not evidence nothing happened, and hypothetical entries are not historical events.")
+ +`<div class="row">${in70("memQuery",T("بحث في الذاكرة","Search memory"),"","text")}
+ ${sel70("memKind",T("النوع","Kind"),
+   [["all",T("الكل","All")],["licensed",T("مرخص موجود","Licensed existing")],
+    ["hypothetical",T("افتراضي موسوم","Labelled hypothetical")],
+    ["user_entered",T("مدخل مستخدم","User-entered")]],"all")}
+ ${in70("memEntryLabel",T("مدخل مستخدم موسوم (اختياري)","Labelled user entry (optional)"),"","text")}
+ ${in70("memEntryDate",T("تاريخ المدخل YYYY-MM-DD","Entry date YYYY-MM-DD"),"","text")}
+ ${in70("memEntrySource",T("مصدر المدخل","Entry source"),"","text")}</div>
+ <div id="memOut" aria-live="polite"></div>`+foot70("memory69");
+VIEWS.opsroom70=()=>head49("V70","غرفة عمليات — لوحات V65–V69 للنقاش البشري",
+ "Operations room — V65–V69 panels for human discussion",
+ "تجميع فحوص منفصلة من لوحات المؤشر وتكلفة التأجيل وتعارض السياسات وتقييم الأهداف والذاكرة، بمدخلات المختبرات المحفوظة أو الافتراضية المعلنة. لا بث حي، لا توصية قرار آلية، لا درجة مركبة — اللوحات للنقاش البشري فقط وبأرقام افتراضية موسومة.",
+ "Separate checks aggregated from the index, cost-of-inaction, policy-conflict, target-evaluation and memory panels, using saved lab inputs or declared defaults. No live feed, no automated decision recommendation, no composite score — panels for human discussion only, with labelled hypothetical figures.")
+ +`<p><button data-dl70="ops-brief">${T("تنزيل موجز غرفة العمليات Markdown","Download operations-room brief Markdown")}</button></p>
+ <div id="opsOut" aria-live="polite"></div>`+foot70("opsroom70");
+
+/* ---- حسابات شاشات V65–V70 ---- */
+function calcIndex(){const r=buildIndex70((id,def)=>num70(id)??(val70(id).trim()===""?null:def));
+ lastLab70.index65=r;
+ $("#ciOut").innerHTML=r.ok?kpi49([
+  [EC.fmt(r.index,1)+" / 100",T("المؤشر المركب الافتراضي","Hypothetical composite index")],
+  [esc(r.band),T("النطاق المعلن","Declared band")],
+  [EC.fmt(r.coveragePct,1)+"٪",T("تغطية الأوزان","Weight coverage")],
+  [EC.fmt(r.sensitivityRange[0],1)+" – "+EC.fmt(r.sensitivityRange[1],1),
+   T("مدى حساسية خطوة واحدة","One-step sensitivity range")]])
+  +tbl49([T("المكوّن","Component"),T("الدرجة","Score"),
+    T("حصة الوزن ٪","Weight share %"),T("المساهمة","Contribution"),
+    T("حذف المكوّن: المؤشر","Leave-one-out index")],
+   r.contributions.map(c=>{const s=r.sensitivity.find(x=>x.id===c.id);
+    const meta=IDX65.find(x=>x[0]===c.id);
+    return `<tr><td>${esc(meta?T(meta[1],meta[2]):c.id)}</td><td>${EC.fmt(c.score,1)}</td>`
+     +`<td>${EC.fmt(c.weightSharePct,1)}</td><td>${EC.fmt(c.contribution,2)}</td>`
+     +`<td>${s&&s.leaveOneOutIndex!=null?EC.fmt(s.leaveOneOutIndex,1):"—"}</td></tr>`}))
+  +`<p class="muted">${T("بأوزان متساوية معلنة كان المؤشر","With declared equal weights the index would be")} ${EC.fmt(r.equalWeightIndex,1)}`
+  +(r.missing.length?` · ${T("مفقود لا يُحسب صفرًا","Missing, not counted as zero")}: ${esc(r.missing.join(", "))}`:"")+`</p>`
+  +gaps49(r.gaps):abstain70(r);
+ bind70();}
+function calcInaction(){const r=buildInaction70((id,def)=>num70(id));
+ lastLab70.inaction66=r;
+ $("#iaOut").innerHTML=r.ok?kpi49([
+  [EC.fmt(r.rows[2].totalDelayCost),T("تكلفة انتظار 6 أشهر افتراضية (مليار)","Hypothetical 6-month waiting cost (bn)")],
+  [esc(r.verdict),T("الحكم تحت الافتراض المعلن","Verdict under the declared assumption")]])
+  +tbl49([T("الانتظار","Wait"),T("إضافة شهر الأفق","Horizon-month extra"),
+    T("تراكمي التعرض","Cumulative exposure extra"),
+    T("زيادة تكلفة الإجراء","Action-cost increase"),
+    T("إجمالي تكلفة التأجيل","Total delay cost"),
+    T("نطاق عدم اليقين المعلن","Declared uncertainty band")],
+   r.rows.map(x=>`<tr><td>${x.months} ${T("شهر","mo")}</td>`
+    +`<td>${EC.fmt(x.monthlyExtraAtHorizon)}</td><td>${EC.fmt(x.cumulativeExtra)}</td>`
+    +`<td>${EC.fmt(x.actionCostIncrease)}</td><td>${EC.fmt(x.totalDelayCost)}</td>`
+    +`<td>${EC.fmt(x.uncertaintyLow)} – ${EC.fmt(x.uncertaintyHigh)}</td></tr>`))
+  +gaps49(r.gaps):abstain70(r);
+ bind70();}
+function calcConflict(){const r=buildConflict70((id,def)=>num70(id));
+ lastLab70.conflict67=r;
+ const objLabel=id=>{const o=OBJ67.find(x=>x[0]===id);return o?T(o[1],o[2]):id};
+ const polLabel=id=>{const p=POL67.find(x=>x[0]===id);return p?T(p[1],p[2]):id};
+ $("#pcOut").innerHTML=r.ok?kpi49([
+  [r.pairsWithConflict+" / "+r.totalPairs,
+   T("أزواج بها تعارض معتبر","Pairs with material conflict")],
+  [T("لا — خريطة فقط","No — map only"),T("فائز أو توصية؟","Winner or recommendation?")]])
+  +tbl49([T("الزوج","Pair"),T("أهداف متعارضة","Conflicting objectives"),
+    T("شدة التعارض","Conflict intensity"),T("أهداف متوافقة","Aligned objectives"),
+    T("شدة التوافق","Alignment intensity")],
+   r.pairs.map(p=>`<tr><td>${esc(polLabel(p.a))} × ${esc(polLabel(p.b))}</td>`
+    +`<td>${esc(p.conflictObjectives.map(objLabel).join("، ")||"—")}</td>`
+    +`<td>${EC.fmt(p.conflictIntensity,1)}</td>`
+    +`<td>${esc(p.alignedObjectives.map(objLabel).join("، ")||"—")}</td>`
+    +`<td>${EC.fmt(p.alignmentIntensity,1)}</td></tr>`))
+  +tbl49([T("السياسة الافتراضية","Hypothetical policy"),T("تخدم","Helps"),
+    T("تضر","Harms"),T("مقايضة داخلية؟","Internal trade-off?"),
+    T("متوسط معلن متساوي الأوزان","Declared equal-weight mean"),
+    T("باريتو؟","Pareto?")],
+   r.summaries.map(s=>`<tr><td>${esc(polLabel(s.id))}</td>`
+    +`<td>${esc(s.helped.map(objLabel).join("، ")||"—")}</td>`
+    +`<td>${esc(s.harmed.map(objLabel).join("، ")||"—")}</td>`
+    +`<td>${s.internalTradeoff?T("نعم","Yes"):T("لا","No")}</td>`
+    +`<td>${EC.fmt(s.netMeanDeclaredEqualWeight,1)}</td>`
+    +`<td>${s.pareto?T("نعم","Yes"):T("مهيمن عليها: ","Dominated by: ")+esc(s.dominatedBy.map(polLabel).join("، "))}</td></tr>`))
+  +gaps49(r.gaps):abstain70(r);
+ bind70();}
+function calcEvaluate(){const r=buildEval70((id,def)=>num70(id),
+  (id,def)=>val70(id)||def);
+ lastLab70.evaluate68=r;
+ const statusLabel=s=>({exceeded:T("تجاوز","Exceeded"),met:T("تحقق","Met"),
+  missed:T("إخفاق","Missed"),missing:T("مفقود","Missing")}[s]||s);
+ $("#evOut").innerHTML=(r.items?kpi49([
+  [r.counts.exceeded+" / "+r.counts.met+" / "+r.counts.missed+" / "+r.counts.missing,
+   T("تجاوز / تحقق / إخفاق / مفقود (منفصلة)","Exceeded / met / missed / missing (separate)")],
+  [r.weightedMetSharePct!=null?EC.fmt(r.weightedMetSharePct,1)+"٪":"—",
+   T("نسبة تحقق موزونة (ليست درجة مركبة)","Weighted met share (not a composite score)")],
+  [esc(r.verdict||r.reason||""),T("الحكم","Verdict")]])
+  +tbl49([T("البند الافتراضي","Hypothetical item"),T("الهدف","Target"),
+    T("الفعلي","Actual"),T("الانحراف ٪","Deviation %"),T("الحالة","Status")],
+   r.items.map(i=>{const meta=EVAL68.find(x=>x[0]===i.id);
+    return `<tr><td>${esc(meta?T(meta[1],meta[2]):i.id)}</td>`
+     +`<td>${EC.fmt(i.target)}</td><td>${i.actual==null?T("مفقود","Missing"):EC.fmt(i.actual)}</td>`
+     +`<td>${i.deviationPct==null?"—":EC.fmt(i.deviationPct,1)}</td>`
+     +`<td>${esc(statusLabel(i.status))} <code>${esc(i.status)}</code></td></tr>`}))
+  +(r.gaps?gaps49(r.gaps):""):abstain70(r));
+ bind70();}
+function calcMemory(){const r=buildMemory70(id=>val70(id));
+ lastLab70.memory69=r.ok?{matched:r.matched,totalValid:r.totalValid,
+  countsByKind:r.countsByKind,rejected:r.rejected,
+  entries:r.entries.slice(0,50)}:r;
+ const kindLabel=k=>({licensed:T("مرخص موجود","Licensed existing"),
+  hypothetical:T("افتراضي موسوم","Labelled hypothetical"),
+  user_entered:T("مدخل مستخدم","User-entered")}[k]||k);
+ $("#memOut").innerHTML=r.ok?kpi49([
+  [r.matched+" / "+r.totalValid,T("بنود مطابقة / صالحة","Matched / valid entries")],
+  [r.countsByKind.licensed+" / "+r.countsByKind.hypothetical+" / "+r.countsByKind.user_entered,
+   T("مرخص / افتراضي / مستخدم","Licensed / hypothetical / user")],
+  [T("لا — موسوم فقط","No — labelled only"),T("تاريخ مختلق؟","Invented history?")]])
+  +tbl49([T("التاريخ","Date"),T("البند","Entry"),T("النوع","Kind"),
+    T("المصدر والترخيص","Source & licence"),T("التفصيل","Detail")],
+   r.entries.slice(0,50).map(e=>`<tr><td>${esc(e.date||"—")}</td>`
+    +`<td>${esc(e.label)}</td><td>${esc(kindLabel(e.kind))} <code>${esc(e.kind)}</code></td>`
+    +`<td>${esc(e.source)}</td><td>${esc(e.detail)}</td></tr>`))
+  +(r.entries.length>50?`<p class="muted">${T("تُعرض أول 50 مطابقة؛ ضيّق البحث.","Showing first 50 matches; narrow the search.")}</p>`:"")
+  +(r.rejected.length?`<p class="muted">${T("بنود مرفوضة لنقص مصدر/نوع/تاريخ","Entries rejected for missing source/kind/date")}: ${r.rejected.length}</p>`:"")
+  +gaps49(r.gaps):abstain70(r);
+ bind70();}
+function opsPanels70(){
+ const idx=buildIndex70(savedNum70);
+ const delay=buildInaction70(savedNum70);
+ const conf=buildConflict70(savedNum70);
+ const ev=buildEval70(savedNum70,savedStr70);
+ const mem=EC.economicMemory({entries:memoryEntries70(savedStr70),
+  query:"",kind:"all"});
+ const ageDays=D.as_of?Math.round((Date.now()
+  -Date.parse(D.as_of+"T00:00:00Z"))/86400000):null;
+ return EC.operationsRoom({
+  snapshot:D.snapshot_id,as_of:D.as_of,
+  index:idx.ok?{value:idx.index,coveragePct:idx.coveragePct}:null,
+  delay:delay.ok?{total6:delay.rows[2].totalDelayCost}:null,
+  conflict:conf.ok?{pairsWithConflict:conf.pairsWithConflict,
+   totalPairs:conf.totalPairs}:null,
+  evaluation:ev.items?{missed:ev.counts.missed,
+   missing:ev.counts.missing,total:ev.items.length}:null,
+  memory:mem.ok?{entries:mem.totalValid,
+   licensed:mem.countsByKind.licensed}:null,
+  approvedForecasts:(D.counters||{}).approved_forecasts,
+  snapshotAgeDays:ageDays});}
+function calcOpsRoom(){const r=opsPanels70();
+ lastLab70.opsroom70={counts:r.counts,checks:r.checks,verdict:r.verdict,
+  compositeScore:null,recommendation:null};
+ $("#opsOut").innerHTML=kpi49([
+  [r.counts.pass+" / "+r.counts.warn+" / "+r.counts.fail,
+   T("فحوص لوحات ناجحة / تحذير / فاشلة (منفصلة)","Panel checks pass / warn / fail (separate)")],
+  [esc(r.verdict),T("حكم الجاهزية للنقاش","Discussion-readiness verdict")],
+  [T("لا — نقاش بشري","No — human discussion"),T("توصية آلية؟","Automated recommendation?")]])
+  +`<p class="muted">${T("اللوحات بمدخلات مختبرات V65–V69 المحفوظة أو الافتراضية المعلنة؛ عدّلها في مختبراتها.","Panels use saved V65–V69 lab inputs or declared defaults; edit them in their labs.")}</p>`
+  +tbl49([T("الفحص","Check"),T("المستوى","Level"),T("التفصيل","Detail")],
+   r.checks.map(c=>`<tr><td>${esc(c.id)}</td><td>${esc(c.level)}</td>`
+    +`<td>${esc(c.detail)}</td></tr>`))
+  +gaps49(r.gaps);
+ bind70();}
+const LAB70_CALC={index65:calcIndex,inaction66:calcInaction,
+ conflict67:calcConflict,evaluate68:calcEvaluate,memory69:calcMemory,
+ opsroom70:calcOpsRoom};
+const LAB70_INPUTS={
+ index65:[...IDX65.flatMap(c=>["ci_"+c[0]+"_score","ci_"+c[0]+"_weight"]),
+  "ciMinCoverage","ciDelta"],
+ inaction66:["iaExposure","iaEscalation","iaAction","iaUncertainty"],
+ conflict67:[...POL67.flatMap(p=>OBJ67.map(o=>"pc_"+p[0]+"_"+o[0])),
+  "pcThreshold"],
+ evaluate68:EVAL68.flatMap(t=>["ev_"+t[0]+"_target","ev_"+t[0]+"_actual",
+  "ev_"+t[0]+"_direction","ev_"+t[0]+"_tolerance"]),
+ memory69:["memQuery","memKind","memEntryLabel","memEntryDate","memEntrySource"],
+ opsroom70:[]};
+function bind70(){
+ document.querySelectorAll("[data-dl70]").forEach(b=>
+  b.onclick=()=>{if(b.dataset.dl70==="ops-brief")
+   download("OPERATIONS-ROOM-BRIEF-AR-EN.md",opsPanels70().briefMarkdown,
+    "text/markdown;charset=utf-8");});}
+const _renderV70=render;
+render=function(){_renderV70();
+ if(LAB70_CALC[view]){const calc=LAB70_CALC[view];
+  (LAB70_INPUTS[view]||[]).forEach(id=>{const e=document.getElementById(id);
+   if(e){const persist=()=>{state.v70Inputs=state.v70Inputs||{};
+     state.v70Inputs[id]=e.value;save();calc();};
+    e.oninput=persist;e.onchange=persist;}});
+  calc();bind70();
+  document.querySelectorAll("[data-labdl70]").forEach(b=>b.onclick=()=>
+   download("economic-compass-"+b.dataset.labdl70+".json",
+    JSON.stringify({lab:b.dataset.labdl70,snapshot:D.snapshot_id,
+     as_of:D.as_of,hypothetical:true,approved_forecasts:0,
+     result:lastLab70[b.dataset.labdl70]||null},null,2),
+    "application/json;charset=utf-8"));
+  document.querySelectorAll("[data-labreport70]").forEach(b=>b.onclick=()=>{
+   const id=b.dataset.labreport70;
+   state.reportItems=[...new Set([...(state.reportItems||[]),
+    T("مختبر ","Lab ")+id+" — "+T("نتيجة افتراضية موسومة، صفر توقعات معتمدة، لقطة ",
+     "labelled hypothetical result, zero approved forecasts, snapshot ")
+    +D.snapshot_id])];
+   save();alert(T("أُضيف ملخص المختبر للتقرير","Lab summary added to report"))});}
+ if(view==="home"&&!document.querySelector(".v70-strip")){
+  const host=document.createElement("section");
+  host.className="card v70-strip";
+  host.innerHTML=`<h3>${T("مختبرات V65–V70 — مؤشر وتأجيل وتعارض وتقييم وذاكرة وغرفة عمليات","Labs V65–V70 — index, inaction, conflict, evaluation, memory, operations room")}</h3>
+   <p class="muted">${T("مؤشر مركب /100 بأوزان معلنة وامتناع عند نقص التغطية وحساسية، تكلفة عدم تحرك 1/3/6 أشهر بعدم يقين معلن، خريطة تعارض سياسات بلا فائز، تقييم قرار مقابل أهداف بحالات منفصلة، ذاكرة موجود/افتراضي موسوم فقط بلا تاريخ مختلق، وغرفة عمليات لوحات للنقاش البشري بلا توصية آلية — صفر توقعات معتمدة.",
+   "Composite index /100 with declared weights, coverage abstention and sensitivity; cost of inaction over 1/3/6 months with declared uncertainty; policy-conflict map with no winner; decision evaluation vs targets with separate statuses; existing/labelled-hypothetical memory only with no invented history; and an operations room of discussion panels with no automated recommendation — zero approved forecasts.")}</p>
+   <p>${V70_NAV.map(n=>`<button data-go="${n[0]}">${T(n[1],n[2])}</button>`).join(" ")}</p>`;
+  const main=$("#main");if(main&&main.appendChild)main.appendChild(host);
+  host.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));}};
+
+}
+
+/* ================= V40–V49 — دين واستثمار ومخاطر ومخرجات =================
+   بحثي/افتراضي موسوم، صفر توقعات معتمدة، لا اعتماد تشغيلي/حكومي.
+   فجوات معلنة: لا DSA رسمي، لا تفصيل قطاعي للاستثمار، لا سلسلة مناخ
+   مرخصة، لا موصّل Power BI حي، وParquet بمجموعة فرعية دنيا معلنة. */
+const _fin49=(v,lo,hi)=>typeof v==="number"&&isFinite(v)&&v>=lo&&v<=hi;
+const _series49=s=>{if(!s||!_srcOk(s))return null;const h=EC._cleanPoints(s.history);
+ if(!h.length&&!(s.latest&&_fin49(s.latest.value,-1e18,1e18)))return null;
+ const last=h.length?h[h.length-1]:[s.latest.period_start,s.latest.value,s.latest.available_date||null];
+ const vals=h.map(p=>p[1]);
+ const ago=k=>h.length>k?h[h.length-1-k][1]:null;
+ return{id:s.series_id||"",label_ar:s.label_ar||"",label_en:s.label_en||"",
+  unit:s.unit||"",source:s.source,licence:s.licence||"",n:h.length,
+  latest:{period_start:last[0],value:last[1],available_date:last[2]},
+  change1:_pctChange(last[1],ago(1)),change5:_pctChange(last[1],ago(5)),
+  avg5:vals.length?vals.slice(-5).reduce((a,b)=>a+b,0)/Math.min(5,vals.length):null,
+  avg10:vals.length?vals.slice(-10).reduce((a,b)=>a+b,0)/Math.min(10,vals.length):null,
+  min:vals.length?Math.min(...vals):null,max:vals.length?Math.max(...vals):null};};
+
+/* ---- V40 Debt Sustainability: مؤشرات مرخصة + مسار افتراضي معلن ---- */
+EC.debtSustainability=(inp={})=>{inp=inp&&typeof inp==="object"?inp:{};
+ const ind={externalDebtPctGni:_series49(inp.externalDebtSeries),
+  debtServicePctExports:_series49(inp.debtServiceSeries),
+  shortTermPctReserves:_series49(inp.shortTermSeries),
+  reservesMonths:_series49(inp.reservesSeries)};
+ const sourced=Object.values(ind).filter(Boolean).length;
+ const d0=inp.debt0PctGdp,r=inp.interestPct,g=inp.growthPct,pb=inp.primaryBalancePct;
+ const years=Number.isInteger(inp.years)&&inp.years>=1&&inp.years<=30?inp.years:10;
+ const hasPath=_fin49(d0,0,1000)&&_fin49(r,-20,100)&&_fin49(g,-50,100)
+  &&g>-100&&_fin49(pb,-50,50);
+ let path=null,pbStar=null,verdict=null;
+ if(hasPath){path=[{year:0,debtPctGdp:d0}];let d=d0;
+  for(let t=1;t<=years;t++){d=d*(1+r/100)/(1+g/100)-pb;
+   path.push({year:t,debtPctGdp:d});}
+  pbStar=d0*((r-g)/100)/(1+g/100);
+  verdict=path[years].debtPctGdp<d0-1e-9?"falling_hypothetical"
+   :path[years].debtPctGdp>d0+1e-9?"rising_hypothetical":"stable_hypothetical";}
+ /* عتبات بحثية توضيحية معلنة — ليست عتبات صندوق نقد ولا تقييمًا رسميًا */
+ const flags=[];
+ const flag=(key,val,amber,red,dir)=>{if(val==null)return;
+  const lvl=dir==="below"?(val<red?"red":val<amber?"amber":"green")
+   :(val>red?"red":val>amber?"amber":"green");
+  flags.push({key,value:val,level:lvl,amber,red,direction:dir,
+   basis:"declared_research_illustrative_threshold_not_imf_dsa"});};
+ flag("debt_service_pct_exports",ind.debtServicePctExports?.latest.value,20,30,"above");
+ flag("short_term_debt_pct_reserves",ind.shortTermPctReserves?.latest.value,50,100,"above");
+ flag("reserves_months_imports",ind.reservesMonths?.latest.value,4,3,"below");
+ flag("external_debt_pct_gni",ind.externalDebtPctGni?.latest.value,40,60,"above");
+ const ok=sourced>0||hasPath;
+ return{ok,abstained:!ok,approved:false,hypothetical:hasPath,
+  reason:ok?"":"no_sourced_debt_series_and_no_hypothetical_inputs",
+  indicators:ind,sourcedIndicators:sourced,flags,
+  redFlags:flags.filter(f=>f.level==="red").length,
+  amberFlags:flags.filter(f=>f.level==="amber").length,
+  path,pbStar,debtStabilizingPrimaryBalancePctGdp:pbStar,verdict,
+  inputs:hasPath?{debt0PctGdp:d0,interestPct:r,growthPct:g,
+   primaryBalancePct:pb,years,provenance:"user_entered_hypothetical_not_official"}:null,
+  formula:"d_t=d_{t-1}*(1+r)/(1+g)-primary_balance; pb*=d0*(r-g)/(1+g)",
+  gaps:["no_official_imf_dsa_in_snapshot","no_maturity_currency_creditor_breakdown",
+   "no_government_debt_gdp_series_in_snapshot_user_entered_only",
+   "thresholds_research_illustrative_not_official"],
+  note:"sourced_indicators_plus_labelled_hypothetical_path_not_official_dsa"};};
+
+/* ---- V41 FDI: تدفق مرخص وسياقه، بلا تفصيل مختلق ---- */
+EC.fdiAnalysis=(inp={})=>{inp=inp&&typeof inp==="object"?inp:{};
+ const fdi=_series49(inp.fdiSeries),rem=_series49(inp.remittancesSeries),
+  ca=_series49(inp.currentAccountSeries);
+ const shock=_fin49(inp.shockPp,-50,50)?inp.shockPp:null;
+ if(!fdi)return{ok:false,abstained:true,approved:false,
+  reason:"no_sourced_fdi_series",fdi:null,
+  gaps:["no_sector_source_country_greenfield_breakdown_in_snapshot"]};
+ const latest=fdi.latest.value;
+ return{ok:true,abstained:false,approved:false,fdi,
+  context:{remittancesPctGdp:rem?rem.latest.value:null,
+   remittancesPeriod:rem?rem.latest.period_start:null,
+   currentAccountPctGdp:ca?ca.latest.value:null,
+   currentAccountPeriod:ca?ca.latest.period_start:null,
+   fdiMinusCurrentAccountDeficit:ca?latest+ca.latest.value:null,
+   note:"periods_declared_separately_not_assumed_aligned"},
+  volatility:{min:fdi.min,max:fdi.max,range:fdi.max-fdi.min,
+   latestVsAvg5: fdi.avg5==null?null:latest-fdi.avg5,
+   latestVsAvg10:fdi.avg10==null?null:latest-fdi.avg10},
+  shock:shock==null?null:{shockPp:shock,stressedPctGdp:latest+shock,
+   hypothetical:true,provenance:"user_entered_shock_not_forecast"},
+  gaps:["no_sector_breakdown_in_snapshot","no_source_country_breakdown_in_snapshot",
+   "no_greenfield_vs_acquisition_split_in_snapshot","annual_only_no_quarterly_fdi"],
+  note:"licensed_annual_fdi_pct_gdp_context_only_no_invented_breakdown"};};
+
+/* ---- V42 Geopolitics/Climate Risk: إشارات منفصلة، لا درجة مركبة ---- */
+EC.geoClimateRisk=(inp={})=>{inp=inp&&typeof inp==="object"?inp:{};
+ const wgi=_series49(inp.wgiSeries);
+ const news=Array.isArray(inp.newsSeries)&&inp.newsSeries.length
+  ?EC.newsIntel(inp.newsSeries):null;
+ const signals=[];
+ if(wgi)signals.push({id:"wgi_political_stability",value:wgi.latest.value,
+  period:wgi.latest.period_start,source:wgi.source,licence:wgi.licence,
+  level:wgi.latest.value<-1?"red":wgi.latest.value<-0.5?"amber":"green",
+  basis:"declared_research_band_on_wgi_estimate_minus2.5_to_2.5"});
+ if(news&&news.ok){const mx=Math.max(...news.rows.map(r=>Math.abs(r.robustZ||0)));
+  signals.push({id:"gdelt_attention_max_abs_z",value:mx,period:null,
+   source:"GDELT DOC 2.0 API (local snapshot)",licence:"GDELT open data, cite GDELT Project",
+   level:mx>=3.5?"amber":"green",
+   basis:"attention_spike_is_amber_never_red_volume_is_not_event_proof"});}
+ const clim=inp.climate||{};
+ const climKeys=[["heatAnomalyC",-10,15],["rainfallChangePct",-100,200],
+  ["nileFlowChangePct",-100,100]];
+ let climateEntered=0;
+ for(const[k,lo,hi]of climKeys){if(_fin49(clim[k],lo,hi)){climateEntered++;
+  const v=clim[k];
+  const level=k==="heatAnomalyC"?(v>=2?"red":v>=1?"amber":"green")
+   :(v<=-20?"red":v<=-10?"amber":"green");
+  signals.push({id:"climate_"+k,value:v,period:null,
+   source:"user_entered",licence:"",level,
+   provenance:"user_entered_not_official",
+   basis:"declared_research_band_user_entered_value"});}}
+ const counts={red:signals.filter(s=>s.level==="red").length,
+  amber:signals.filter(s=>s.level==="amber").length,
+  green:signals.filter(s=>s.level==="green").length};
+ return{ok:signals.length>0,abstained:signals.length===0,approved:false,
+  reason:signals.length?"":"no_sourced_geo_series_and_no_climate_entry",
+  signals,counts,compositeScore:null,
+  climateGap:climateEntered===0,climateEntered,
+  gaps:["no_licensed_climate_series_in_snapshot_user_entered_or_gap",
+   "no_event_level_geopolitics_feed_in_snapshot",
+   "gdelt_volume_attention_only_not_event_proof"],
+  note:"separate_declared_band_signals_no_invented_composite_weights"};};
+
+/* ---- V43 Drag-Drop Report Builder: كتل مرتبة بسحب أو أزرار ---- */
+EC.REPORT_BLOCKS=[
+ {id:"title",ar:"العنوان والهوية",en:"Title & identity"},
+ {id:"summary",ar:"الملخص التنفيذي",en:"Executive summary"},
+ {id:"scenario",ar:"أرقام السيناريو الافتراضي",en:"Hypothetical scenario figures"},
+ {id:"items",ar:"عناصر أضفتها",en:"Your added items"},
+ {id:"series",ar:"جدول السلاسل المرخصة",en:"Licensed series table"},
+ {id:"gaps",ar:"الفجوات والحدود المعلنة",en:"Declared gaps & limits"},
+ {id:"sources",ar:"المصادر والتراخيص",en:"Sources & licences"}];
+EC.reportBuilderOp=(blocks,op={})=>{op=op&&typeof op==="object"?op:{};
+ const valid=new Set(EC.REPORT_BLOCKS.map(b=>b.id));
+ let list=(Array.isArray(blocks)?blocks:[]).filter(x=>valid.has(x));
+ list=[...new Set(list)];
+ if(op.type==="add"&&valid.has(op.id)&&!list.includes(op.id))list.push(op.id);
+ else if(op.type==="remove")list=list.filter(x=>x!==op.id);
+ else if(op.type==="move"&&valid.has(op.id)){
+  const from=list.indexOf(op.id);
+  const to=Math.max(0,Math.min(list.length-1,
+   Number.isInteger(op.to)?op.to:from+(op.dir==="up"?-1:1)));
+  if(from>=0){list.splice(from,1);list.splice(to,0,op.id);}}
+ else if(op.type==="reset")list=EC.REPORT_BLOCKS.map(b=>b.id);
+ return{blocks:list,available:EC.REPORT_BLOCKS.filter(b=>!list.includes(b.id)),
+  ok:list.length>0,abstained:list.length===0,
+  reason:list.length?"":"empty_report_no_blocks_selected"};};
+EC.renderBuiltReport=(blocks,ctx={},fmt="md")=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
+ const lang=ctx.lang==="en"?"en":"ar",L=(a,e)=>lang==="en"?e:a;
+ const sel=EC.reportBuilderOp(blocks,{}).blocks;
+ if(!sel.length)return{ok:false,abstained:true,reason:"empty_report_no_blocks_selected",text:""};
+ const fx=ctx.fx||{},items=Array.isArray(ctx.items)?ctx.items:[],
+  rows=Array.isArray(ctx.rows)?ctx.rows:[];
+ const sec={title:[L("بوصلة الاقتصاد — تقرير مبني بالكتل","Economic Compass — block-built report"),
+   L("فريق بوصلة القرار | لقطة ","Decision Compass Team | Snapshot ")+(ctx.snapshot||"")+" | "+(ctx.as_of||"")],
+  summary:[L("ملخص تنفيذي","Executive summary"),
+   L("تقرير بحثي: أرقام افتراضية موسومة، صفر توقعات معتمدة، لا اعتماد تشغيلي/حكومي.",
+     "Research report: labelled hypothetical figures, zero approved forecasts, no operational/government approval.")],
+  scenario:[L("أرقام السيناريو الافتراضي (مليار دولار)","Hypothetical scenario figures (USD bn)"),
+   L("الفجوة ","Gap ")+EC.fmt(fx.gap)+" | "+L("التمويل ","Financing ")+EC.fmt(fx.fin)
+   +" | "+L("المتبقي ","Residual ")+EC.fmt(fx.residual)+" | "+L("الذروة ","Peak ")+EC.fmt(fx.peak)],
+  items:[L("عناصر أضفتها","Your added items"),
+   ...(items.length?items.map(x=>"- "+String(x)):[L("(لا عناصر مضافة)","(no added items)")])],
+  series:[L("جدول السلاسل المرخصة","Licensed series table"),
+   ...(rows.length?rows.slice(0,50).map(r=>[r.label_ar||r.label_en||r.id||"",r.value,r.unit||"",
+     r.period_start||"",r.source||""].join(" | "))
+    :[L("(لا صفوف سلاسل)","(no series rows)")])],
+  gaps:[L("الفجوات والحدود المعلنة","Declared gaps & limits"),
+   L("لا بيانات حية، لا توقع معتمد، والافتراضي/المدخل موسوم وليس حكوميًا فعليًا.",
+     "No live data, no approved forecast; hypothetical/user-entered figures are labelled, not actual government data.")],
+  sources:[L("المصادر والتراخيص","Sources & licences"),
+   ...[...new Set(rows.map(r=>(r.source||"")+" | "+(r.licence||"")))].filter(x=>x.trim()!=="|")].slice(0,20)};
+ const parts=sel.map(id=>sec[id]);
+ if(fmt==="html"){const body=parts.map(p=>"<section><h2>"+EC.esc(p[0])+"</h2>"
+   +p.slice(1).map(l=>"<p>"+EC.esc(l)+"</p>").join("")+"</section>").join("");
+  return{ok:true,abstained:false,blocks:sel,format:"html",
+   text:"<!doctype html><html lang=\""+(lang==="en"?"en\" dir=\"ltr":"ar\" dir=\"rtl")
+    +"\"><head><meta charset=utf-8><title>"+EC.esc(sec.title[0])+"</title></head><body>"+body+"</body></html>"};}
+ return{ok:true,abstained:false,blocks:sel,format:"md",
+  text:parts.map(p=>"## "+p[0]+"\n"+p.slice(1).join("\n")).join("\n\n")+"\n"};};
+
+/* ---- V44 Offline Interactive Report: ملف HTML واحد بلا أي مرجع خارجي ---- */
+EC.offlineReport=(rows,ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
+ const clean=(Array.isArray(rows)?rows:[]).filter(r=>r&&_fin49(r.value,-1e18,1e18))
+  .slice(0,500).map(r=>({label:String(r.label_ar||r.label_en||r.id||"").slice(0,200),
+   value:r.value,unit:String(r.unit||"").slice(0,40),
+   period:String(r.period_start||"").slice(0,20),
+   source:String(r.source||"").slice(0,200),licence:String(r.licence||"").slice(0,120)}));
+ if(!clean.length)return{ok:false,abstained:true,reason:"no_numeric_rows_for_offline_report",html:""};
+ const data=JSON.stringify(clean).replace(/</g,"\\u003c");
+ const title=EC.esc(ctx.title||"بوصلة الاقتصاد — تقرير تفاعلي دون اتصال / Economic Compass — offline interactive report");
+ const html="<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=utf-8>"
+  +"<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+  +"<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'\">"
+  +"<title>"+title+"</title><style>body{font-family:sans-serif;background:#FAF8F1;color:#071831;margin:2rem}"
+  +"table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:.4rem;text-align:start}"
+  +".bar{background:#087E83;height:14px;min-width:2px}input,button{padding:.4rem;margin:.3rem}</style></head><body>"
+  +"<h1>"+title+"</h1><p>لقطة / Snapshot: "+EC.esc(ctx.snapshot||"")+" | "+EC.esc(ctx.as_of||"")
+  +" | صفر توقعات معتمدة / Zero approved forecasts | يعمل دون اتصال، بلا أي مرجع خارجي / Works offline, no external references</p>"
+  +"<label for=q>تصفية / Filter</label> <input id=q type=search>"
+  +"<button id=sort type=button>فرز بالقيمة / Sort by value</button>"
+  +"<div id=out></div><script>\"use strict\";var ROWS="+data+";var desc=true;"
+  +"function esc(s){return String(s).replace(/[&<>\"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]})}"
+  +"function draw(){var q=document.getElementById('q').value.toLowerCase();"
+  +"var rows=ROWS.filter(function(r){return !q||(r.label+' '+r.source).toLowerCase().indexOf(q)>=0});"
+  +"var mx=Math.max.apply(null,rows.map(function(r){return Math.abs(r.value)}).concat([1]));"
+  +"document.getElementById('out').innerHTML='<table><tr><th>المؤشر / Indicator</th><th>القيمة / Value</th><th></th><th>الفترة / Period</th><th>المصدر والترخيص / Source & licence</th></tr>'"
+  +"+rows.map(function(r){return '<tr><td>'+esc(r.label)+'</td><td>'+r.value+' '+esc(r.unit)+'</td><td style=\"width:30%\"><div class=bar style=\"width:'+Math.max(1,Math.abs(r.value)/mx*100)+'%\"></div></td><td>'+esc(r.period)+'</td><td>'+esc(r.source)+' | '+esc(r.licence)+'</td></tr>'}).join('')+'</table><p>'+rows.length+' / '+ROWS.length+'</p>'}"
+  +"document.getElementById('q').addEventListener('input',draw);"
+  +"document.getElementById('sort').addEventListener('click',function(){desc=!desc;ROWS.sort(function(a,b){return desc?b.value-a.value:a.value-b.value});draw()});"
+  +"draw();</"+"script></body></html>";
+ return{ok:true,abstained:false,html,rows:clean.length,
+  externalRefs:/https?:\/\/|src\s*=|href\s*=/.test(html),
+  note:"single_file_inline_css_js_data_no_external_references"};};
+
+/* ---- V45 PPTX Editable Charts: رسم أصلي قابل للتحرير + مصنف مضمن ---- */
+EC.pptxEditableChart=(rows,ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
+ const clean=(Array.isArray(rows)?rows:[]).filter(r=>r&&_fin49(r.value,-1e18,1e18)).slice(0,24);
+ if(clean.length<2)return{ok:false,abstained:true,reason:"need_at_least_2_numeric_rows_for_chart",bytes:null};
+ const escX=EC.esc,title=String(ctx.title||"بوصلة الاقتصاد — رسم قابل للتحرير / Economic Compass — editable chart");
+ const cats=clean.map(r=>String(r.label_ar||r.label_en||r.id||"").slice(0,60));
+ const vals=clean.map(r=>r.value),n=clean.length;
+ const wb=EC.ooxml("xlsx",["label\tvalue",...clean.map((r,i)=>cats[i].replace(/\t/g," ")+"\t"+vals[i])],title);
+ const chart="<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+  +"<c:chartSpace xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" "
+  +"xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" "
+  +"xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"
+  +"<c:chart><c:title><c:tx><c:v>"+escX(title)+"</c:v></c:tx><c:overlay val=\"0\"/></c:title>"
+  +"<c:autoTitleDeleted val=\"0\"/><c:plotArea><c:layout/><c:barChart><c:barDir val=\"col\"/>"
+  +"<c:grouping val=\"clustered\"/><c:varyColors val=\"0\"/><c:ser><c:idx val=\"0\"/><c:order val=\"0\"/>"
+  +"<c:tx><c:v>"+escX(ctx.seriesName||"value")+"</c:v></c:tx>"
+  +"<c:cat><c:strRef><c:f>Sheet1!$A$2:$A$"+(n+1)+"</c:f><c:strCache><c:ptCount val=\""+n+"\"/>"
+  +cats.map((c,i)=>"<c:pt idx=\""+i+"\"><c:v>"+escX(c)+"</c:v></c:pt>").join("")
+  +"</c:strCache></c:strRef></c:cat>"
+  +"<c:val><c:numRef><c:f>Sheet1!$B$2:$B$"+(n+1)+"</c:f><c:numCache><c:formatCode>General</c:formatCode>"
+  +"<c:ptCount val=\""+n+"\"/>"
+  +vals.map((v,i)=>"<c:pt idx=\""+i+"\"><c:v>"+v+"</c:v></c:pt>").join("")
+  +"</c:numCache></c:numRef></c:val></c:ser>"
+  +"<c:catAx><c:axId val=\"111\"/><c:scaling><c:orientation val=\"minMax\"/></c:scaling>"
+  +"<c:delete val=\"0\"/><c:axPos val=\"b\"/><c:crossAx val=\"222\"/></c:catAx>"
+  +"<c:valAx><c:axId val=\"222\"/><c:scaling><c:orientation val=\"minMax\"/></c:scaling>"
+  +"<c:delete val=\"0\"/><c:axPos val=\"l\"/><c:majorGridlines/><c:crossAx val=\"111\"/></c:valAx>"
+  +"</c:barChart></c:plotArea><c:plotVisOnly val=\"1\"/></c:chart>"
+  +"<c:externalData r:id=\"rId1\"><c:autoUpdate val=\"0\"/></c:externalData></c:chartSpace>";
+ const slide="<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+  +"<p:sld xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\" "
+  +"xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" "
+  +"xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"
+  +"<p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>"
+  +"<p:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/>"
+  +"<a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"0\" cy=\"0\"/></a:xfrm></p:grpSpPr>"
+  +"<p:sp><p:nvSpPr><p:cNvPr id=\"2\" name=\"Title\"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>"
+  +"<p:spPr><a:xfrm><a:off x=\"457200\" y=\"274638\"/><a:ext cx=\"8229600\" cy=\"1143000\"/></a:xfrm></p:spPr>"
+  +"<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang=\"ar-EG\" sz=\"2400\"/><a:t>"
+  +escX(title)+"</a:t></a:r></a:p><a:p><a:r><a:rPr lang=\"ar-EG\" sz=\"1200\"/><a:t>"
+  +escX("رسم أصلي قابل للتحرير: انقر يمينًا «تحرير البيانات» / Native editable chart: right-click Edit Data. "
+   +"صفر توقعات معتمدة / Zero approved forecasts. لقطة / Snapshot "+(ctx.snapshot||""))
+  +"</a:t></a:r></a:p></p:txBody></p:sp>"
+  +"<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id=\"3\" name=\"Chart 1\"/>"
+  +"<p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>"
+  +"<p:xfrm><a:off x=\"457200\" y=\"1600200\"/><a:ext cx=\"8229600\" cy=\"4572000\"/></p:xfrm>"
+  +"<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/chart\">"
+  +"<c:chart xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" r:id=\"rId1\"/>"
+  +"</a:graphicData></a:graphic></p:graphicFrame></p:spTree></p:cSld></p:sld>";
+ const bytes=EC.zipStore([
+  ["[Content_Types].xml","<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+   +"<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
+   +"<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
+   +"<Default Extension=\"xml\" ContentType=\"application/xml\"/>"
+   +"<Default Extension=\"xlsx\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\"/>"
+   +"<Override PartName=\"/ppt/presentation.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml\"/>"
+   +"<Override PartName=\"/ppt/slides/slide1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.presentationml.slide+xml\"/>"
+   +"<Override PartName=\"/ppt/charts/chart1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.drawingml.chart+xml\"/></Types>"],
+  ["_rels/.rels","<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+   +"<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+   +"<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"ppt/presentation.xml\"/></Relationships>"],
+  ["ppt/presentation.xml","<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+   +"<p:presentation xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\" "
+   +"xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"
+   +"<p:sldSz cx=\"9144000\" cy=\"6858000\"/><p:sldIdLst><p:sldId id=\"256\" r:id=\"rId1\"/></p:sldIdLst></p:presentation>"],
+  ["ppt/_rels/presentation.xml.rels","<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+   +"<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+   +"<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide\" Target=\"slides/slide1.xml\"/></Relationships>"],
+  ["ppt/slides/slide1.xml",slide],
+  ["ppt/slides/_rels/slide1.xml.rels","<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+   +"<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+   +"<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart\" Target=\"../charts/chart1.xml\"/></Relationships>"],
+  ["ppt/charts/chart1.xml",chart],
+  ["ppt/charts/_rels/chart1.xml.rels","<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+   +"<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+   +"<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/package\" Target=\"../embeddings/Microsoft_Excel_Worksheet1.xlsx\"/></Relationships>"],
+  ["ppt/embeddings/Microsoft_Excel_Worksheet1.xlsx",wb]]);
+ return{ok:true,abstained:false,bytes,rows:n,editableChart:true,
+  gaps:["not_opened_in_real_powerpoint_in_this_environment_structure_tested_only"],
+  note:"native_chart_part_with_embedded_workbook_edit_data_in_powerpoint"};};
+
+/* ---- V46 Excel Formulas + PowerQuery: صيغ حية وتعليمات M ---- */
+const _col49=i=>{let s="";i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+EC.excelFormulas=(rows,ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
+ const clean=(Array.isArray(rows)?rows:[]).filter(r=>r&&_fin49(r.value,-1e18,1e18)).slice(0,200);
+ if(!clean.length)return{ok:false,abstained:true,reason:"no_numeric_rows_for_excel",bytes:null};
+ const escX=EC.esc,n=clean.length,last=n+1;
+ const cellS=(ref,t)=>"<c r=\""+ref+"\" t=\"inlineStr\"><is><t xml:space=\"preserve\">"+escX(t)+"</t></is></c>";
+ const cellN=(ref,v)=>"<c r=\""+ref+"\"><v>"+v+"</v></c>";
+ const cellF=(ref,f)=>"<c r=\""+ref+"\"><f>"+escX(f)+"</f></c>";
+ let sheet="<row r=\"1\">"+cellS("A1","label / المؤشر")+cellS("B1","value / القيمة")
+  +cellS("C1","share_of_total / الحصة من الإجمالي")+cellS("D1","unit / الوحدة")
+  +cellS("E1","period / الفترة")+cellS("F1","source / المصدر")+"</row>";
+ clean.forEach((r,i)=>{const k=i+2;
+  sheet+="<row r=\""+k+"\">"+cellS("A"+k,String(r.label_ar||r.label_en||r.id||""))
+   +cellN("B"+k,r.value)+cellF("C"+k,"IF($B$"+(last+1)+"=0,NA(),B"+k+"/$B$"+(last+1)+")")
+   +cellS("D"+k,r.unit||"")+cellS("E"+k,r.period_start||"")+cellS("F"+k,r.source||"")+"</row>";});
+ const sumRow=last+1;
+ sheet+="<row r=\""+sumRow+"\">"+cellS("A"+sumRow,"TOTAL / الإجمالي (live formula)")
+  +cellF("B"+sumRow,"SUM(B2:B"+last+")")+cellF("C"+sumRow,"SUM(C2:C"+last+")")+"</row>"
+  +"<row r=\""+(sumRow+1)+"\">"+cellS("A"+(sumRow+1),"AVERAGE / المتوسط")
+  +cellF("B"+(sumRow+1),"AVERAGE(B2:B"+last+")")+"</row>"
+  +"<row r=\""+(sumRow+2)+"\">"+cellS("A"+(sumRow+2),"MAX / الأعلى")
+  +cellF("B"+(sumRow+2),"MAX(B2:B"+last+")")+"</row>"
+  +"<row r=\""+(sumRow+3)+"\">"+cellS("A"+(sumRow+3),"MIN / الأدنى")
+  +cellF("B"+(sumRow+3),"MIN(B2:B"+last+")")+"</row>"
+  +"<row r=\""+(sumRow+4)+"\">"+cellS("A"+(sumRow+4),
+    "Snapshot "+(ctx.snapshot||"")+" | zero approved forecasts | عدّل عمود B فتتحدث الصيغ / edit column B and formulas recalculate")+"</row>";
+ const pq=EC.powerQueryM(ctx);
+ const pqLines=pq.split("\n");
+ const pqSheet=pqLines.map((l,i)=>"<row r=\""+(i+1)+"\">"+cellS("A"+(i+1),l)+"</row>").join("");
+ const instr=[
+  "تعليمات Power Query / Power Query instructions:",
+  "1) في Excel: البيانات > الحصول على البيانات > من مصادر أخرى > استعلام فارغ.",
+  "   In Excel: Data > Get Data > From Other Sources > Blank Query.",
+  "2) الصق كود M من ورقة PowerQuery_M في المحرر المتقدم، وغيّر مسار CSV.",
+  "   Paste the M code from sheet PowerQuery_M into Advanced Editor; set your CSV path.",
+  "3) إغلاق وتحميل. لا اتصال حي بأي خادم — ملف محلي فقط.",
+  "   Close & Load. No live server connection — local file only.",
+  "الصيغ في ورقة Data حية: SUM/AVERAGE/MAX/MIN وحصة كل صف.",
+  "Formulas on sheet Data are live: SUM/AVERAGE/MAX/MIN and row share."];
+ const insSheet=instr.map((l,i)=>"<row r=\""+(i+1)+"\">"+cellS("A"+(i+1),l)+"</row>").join("");
+ const ws=body=>"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+  +"<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>"
+  +body+"</sheetData></worksheet>";
+ const bytes=EC.zipStore([
+  ["[Content_Types].xml","<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+   +"<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
+   +"<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
+   +"<Default Extension=\"xml\" ContentType=\"application/xml\"/>"
+   +"<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>"
+   +"<Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>"
+   +"<Override PartName=\"/xl/worksheets/sheet2.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>"
+   +"<Override PartName=\"/xl/worksheets/sheet3.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/></Types>"],
+  ["_rels/.rels","<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+   +"<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+   +"<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>"],
+  ["xl/workbook.xml","<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+   +"<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" "
+   +"xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheets>"
+   +"<sheet name=\"Data\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"PowerQuery_M\" sheetId=\"2\" r:id=\"rId2\"/>"
+   +"<sheet name=\"Instructions\" sheetId=\"3\" r:id=\"rId3\"/></sheets></workbook>"],
+  ["xl/_rels/workbook.xml.rels","<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+   +"<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+   +"<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/>"
+   +"<Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet2.xml\"/>"
+   +"<Relationship Id=\"rId3\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet3.xml\"/></Relationships>"],
+  ["xl/worksheets/sheet1.xml",ws(sheet)],["xl/worksheets/sheet2.xml",ws(pqSheet)],
+  ["xl/worksheets/sheet3.xml",ws(insSheet)]]);
+ return{ok:true,abstained:false,bytes,rows:n,liveFormulas:true,
+  formulas:["SUM","AVERAGE","MAX","MIN","share IF/SUM"],powerQueryM:pq,
+  instructions:instr.join("\n"),
+  gaps:["not_opened_in_real_excel_in_this_environment_structure_tested_only"],
+  note:"live_formula_cells_not_static_values_plus_powerquery_m_and_instructions"};};
+EC.powerQueryM=(ctx={})=>[
+ "// بوصلة الاقتصاد — Power Query (M) لملف CSV المحلي المرخص",
+ "// Economic Compass — Power Query (M) for the local licensed CSV",
+ "// غيّر المسار التالي لمسار ملفك / Set the path below to your file",
+ "let",
+ "    CsvPath = \""+String(ctx.csvPath||"C:\\\\economic-compass\\\\licensed-history-embedded.csv").replace(/"/g,"")+"\",",
+ "    Source = Csv.Document(File.Contents(CsvPath),",
+ "        [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+ "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+ "    Typed = Table.TransformColumnTypes(Headers, {",
+ "        {\"value\", type number}, {\"period_start\", type date}}),",
+ "    Clean = Table.SelectRows(Typed, each [value] <> null)",
+ "in",
+ "    Clean"].join("\n");
+
+/* ---- V47 Power BI: ملفات استيراد وتعليمات، لا موصّل حي مدّعى ---- */
+EC.powerBIPack=(rows,ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
+ const clean=(Array.isArray(rows)?rows:[]).filter(r=>r&&_fin49(r.value,-1e18,1e18)).slice(0,500);
+ if(!clean.length)return{ok:false,abstained:true,reason:"no_numeric_rows_for_powerbi_pack",files:null};
+ const csv="\ufefflabel,value,unit,period_start,source,licence,snapshot,approved_forecasts\n"
+  +clean.map(r=>[r.label_ar||r.label_en||r.id||"",r.value,r.unit||"",r.period_start||"",
+    r.source||"",r.licence||"",ctx.snapshot||"",0].map(EC.csvCell).join(",")).join("\n")+"\n";
+ const dax=["// بوصلة الاقتصاد — مقاييس DAX / Economic Compass — DAX measures",
+  "Total Value = SUM ( EconomicCompass[value] )",
+  "Average Value = AVERAGE ( EconomicCompass[value] )",
+  "Row Count = COUNTROWS ( EconomicCompass )",
+  "Approved Forecasts = 0"].join("\n");
+ const theme=JSON.stringify({name:"Economic Compass",
+  dataColors:["#154586","#087E83","#C99A39","#071831","#6a4c93","#0a7a5c"],
+  background:"#FAF8F1",foreground:"#071831",tableAccent:"#C99A39"},null,2);
+ const instructions=[
+  "Power BI — تعليمات الاستيراد / Import instructions",
+  "1) نزّل ملف economic-compass-powerbi.csv من هذه الشاشة.",
+  "   Download economic-compass-powerbi.csv from this screen.",
+  "2) في Power BI Desktop: الصفحة الرئيسية > الحصول على البيانات > نص/CSV واختر الملف.",
+  "   In Power BI Desktop: Home > Get Data > Text/CSV and pick the file.",
+  "3) أو الصق كود M (ملف .pq) في استعلام فارغ من المحرر المتقدم وعدّل المسار.",
+  "   Or paste the M code (.pq) into a blank query via Advanced Editor and set the path.",
+  "4) أضف مقاييس DAX من ملف .dax، وطبّق ملف السمة JSON من عرض > السمات.",
+  "   Add the DAX measures from the .dax file; apply the theme JSON via View > Themes.",
+  "حدود صريحة: هذا ليس ملف PBIX/PBIT ولا موصّلًا حيًا؛ لا اتصال بخادم ولا تحديث تلقائي.",
+  "Honest limit: this is not a PBIX/PBIT file and not a live connector; no server connection, no auto-refresh.",
+  "صفر توقعات معتمدة. لقطة / Snapshot: "+(ctx.snapshot||"")].join("\n");
+ return{ok:true,abstained:false,rows:clean.length,
+  files:{"economic-compass-powerbi.csv":csv,
+   "economic-compass-powerquery.pq":EC.powerQueryM(ctx),
+   "economic-compass-measures.dax":dax,
+   "economic-compass-theme.json":theme,
+   "POWERBI-INSTRUCTIONS-AR-EN.txt":instructions},
+  instructions,liveConnector:false,pbix:false,
+  gaps:["no_pbix_or_pbit_generated","no_live_powerbi_connector_or_auto_refresh",
+   "not_opened_in_powerbi_desktop_in_this_environment"],
+  note:"import_files_plus_instructions_only_no_live_connector_claim"};};
+
+/* ---- V48 Parquet / SDMX / JSON: تصدير ممكن بالمتصفح بحدود معلنة ---- */
+EC.sdmxJson=(rows,ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
+ const clean=(Array.isArray(rows)?rows:[]).filter(r=>r&&_fin49(r.value,-1e18,1e18)).slice(0,1000);
+ if(!clean.length)return{ok:false,abstained:true,reason:"no_numeric_rows_for_sdmx",text:""};
+ const series={};
+ clean.forEach((r,i)=>{series[i]={attributes:[r.unit||"",r.source||"",r.licence||""],
+  observations:{"0":[r.value]}};});
+ const doc={meta:{id:"economic-compass-"+(ctx.snapshot||"snapshot"),
+   prepared:ctx.as_of||"",sender:{id:"ECONOMIC_COMPASS_RESEARCH"},
+   note:"SDMX-JSON-style structure generated in browser; not validated against an official SDMX registry; zero approved forecasts"},
+  data:{dataSets:[{action:"Information",series}],
+   structure:{name:"Economic Compass licensed series (research)",
+    dimensions:{series:[{id:"SERIES",values:clean.map(r=>({id:String(r.id||r.label_en||"series"),
+      name:String(r.label_ar||"")}))}],
+     observation:[{id:"TIME_PERIOD",values:clean.map(r=>({id:String(r.period_start||"")}))}]},
+    attributes:{series:[{id:"UNIT"},{id:"SOURCE"},{id:"LICENCE"}]}}}};
+ return{ok:true,abstained:false,text:JSON.stringify(doc,null,2),rows:clean.length,
+  gaps:["sdmx_json_style_not_registry_validated","no_official_sdmx_dataflow_id"],
+  note:"browser_generated_sdmx_json_style_with_declared_limits"};};
+EC.jsonExport=(rows,ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
+ const clean=(Array.isArray(rows)?rows:[]).filter(r=>r&&_fin49(r.value,-1e18,1e18));
+ if(!clean.length)return{ok:false,abstained:true,reason:"no_numeric_rows_for_json",text:""};
+ return{ok:true,abstained:false,rows:clean.length,
+  text:JSON.stringify({snapshot:ctx.snapshot||"",as_of:ctx.as_of||"",
+   hypothetical:true,approved_forecasts:0,rows:clean},null,2)};};
+/* Parquet دنيا: أعمدة مطلوبة نص/عدد عشري، PLAIN، بلا ضغط ولا قيم خالية */
+EC.parquetExport=(columns,rows)=>{
+ const cols=Array.isArray(columns)?columns:[];
+ const data=Array.isArray(rows)?rows:[];
+ if(!cols.length||!data.length||cols.some(c=>!c||!c.name
+   ||!["string","double"].includes(c.type)))
+  return{ok:false,abstained:true,reason:"parquet_needs_named_string_or_double_columns_and_rows",bytes:null};
+ for(const r of data){if(!Array.isArray(r)||r.length!==cols.length)
+   return{ok:false,abstained:true,reason:"parquet_row_width_mismatch",bytes:null};
+  for(let i=0;i<cols.length;i++){const v=r[i];
+   if(cols[i].type==="double"&&!_fin49(v,-1e308,1e308))
+    return{ok:false,abstained:true,reason:"parquet_null_or_nonfinite_double_not_supported",bytes:null};
+   if(cols[i].type==="string"&&typeof v!=="string")
+    return{ok:false,abstained:true,reason:"parquet_null_or_nonstring_not_supported",bytes:null};}}
+ const enc=new TextEncoder();
+ const varint=v=>{const out=[];let x=v>>>0; // قيم صغيرة موجبة فقط هنا
+   do{let b=x&127;x>>>=7;if(x)b|=128;out.push(b)}while(x);return out};
+ const zig=v=>varint((v<<1)^(v>>31));
+ const T={STOP:0,BYTE:3,I32:5,I64:6,BINARY:8,LIST:9,STRUCT:12};
+ const field=(prev,id,type)=>{const d=id-prev;
+   return d>0&&d<=15?[(d<<4)|type]:[type,...zig(id)]};
+ const listHead=(size,elemType)=>size<15?[(size<<4)|elemType]
+   :[0xF0|elemType,...varint(size)];
+ const bin=s=>{const b=enc.encode(s);return[...varint(b.length),...b]};
+ /* كاتب بنية Thrift مدمج: حقول مرتبة تصاعديًا */
+ const struct=fields=>{const out=[];let prev=0;
+   for(const[id,type,payload]of fields){out.push(...field(prev,id,type),...payload);prev=id}
+   out.push(T.STOP);return out};
+ const i32f=v=>zig(v),i64f=v=>{ // zigzag لعدد آمن
+   const zz=v>=0?v*2:-v*2-1;const out=[];let x=zz;
+   do{let b=x%128;x=Math.floor(x/128);if(x>0)b|=128;out.push(b)}while(x>0);return out};
+ const pageFor=(col,vals)=>{
+   let body=[];
+   if(col.type==="double"){const buf=new ArrayBuffer(8),dv=new DataView(buf);
+    for(const v of vals){dv.setFloat64(0,v,true);body.push(...new Uint8Array(buf));}}
+   else for(const v of vals){const b=enc.encode(v);
+    body.push(b.length&255,(b.length>>8)&255,(b.length>>16)&255,(b.length>>24)&255,...b);}
+   const dh=struct([[1,T.I32,i32f(vals.length)],[2,T.I32,i32f(0)],
+     [3,T.I32,i32f(3)],[4,T.I32,i32f(3)]]);
+   const header=struct([[1,T.I32,i32f(0)],[2,T.I32,i32f(body.length)],
+     [3,T.I32,i32f(body.length)],[5,T.STRUCT,dh]]);
+   return{bytes:[...header,...body],bodyLen:body.length};};
+ const pages=cols.map((c,i)=>pageFor(c,data.map(r=>r[i])));
+ let offset=4;const colChunks=[];
+ cols.forEach((c,i)=>{const total=pages[i].bytes.length;
+  const meta=struct([[1,T.I32,i32f(c.type==="double"?5:6)],
+   [2,T.LIST,[...listHead(2,T.I32),...i32f(0),...i32f(3)]],
+   [3,T.LIST,[...listHead(1,T.BINARY),...bin(c.name)]],
+   [4,T.I32,i32f(0)],[5,T.I64,i64f(data.length)],
+   [6,T.I64,i64f(total)],[7,T.I64,i64f(total)],[9,T.I64,i64f(offset)]]);
+  colChunks.push(struct([[2,T.I64,i64f(offset)],[3,T.STRUCT,meta]]));offset+=total;});
+ const schema=[struct([[4,T.BINARY,bin("schema")],[5,T.I32,i32f(cols.length)]]),
+  ...cols.map(c=>{const f=[[1,T.I32,i32f(c.type==="double"?5:6)],
+    [3,T.I32,i32f(0)],[4,T.BINARY,bin(c.name)]];
+   if(c.type==="string"){f.push([6,T.I32,i32f(0)]);
+    f.push([10,T.STRUCT,struct([[1,T.STRUCT,struct([])]]) ]);}
+   return struct(f);})];
+ const totalBytes=pages.reduce((a,p)=>a+p.bytes.length,0);
+ const rowGroup=struct([[1,T.LIST,[...listHead(colChunks.length,T.STRUCT),
+   ...colChunks.flat()]],
+  [2,T.I64,i64f(totalBytes)],[3,T.I64,i64f(data.length)]]);
+ const kv=struct([[1,T.BINARY,bin("economic_compass")],
+  [2,T.BINARY,bin("research; zero approved forecasts; minimal plain parquet")]]);
+ const footer=struct([[1,T.I32,i32f(1)],
+  [2,T.LIST,[...listHead(schema.length,T.STRUCT),...schema.flat()]],
+  [3,T.I64,i64f(data.length)],
+  [4,T.LIST,[...listHead(1,T.STRUCT),...rowGroup]],
+  [5,T.LIST,[...listHead(1,T.STRUCT),...kv]],
+  [6,T.BINARY,bin("economic-compass minimal parquet writer (browser)")]]);
+ const fl=footer.length;
+ const bytes=new Uint8Array([0x50,0x41,0x52,0x31,
+  ...pages.flatMap(p=>p.bytes),...footer,
+  fl&255,(fl>>8)&255,(fl>>16)&255,(fl>>24)&255,0x50,0x41,0x52,0x31]);
+ return{ok:true,abstained:false,bytes,rows:data.length,columns:cols.map(c=>c.name),
+  gaps:["minimal_subset_required_string_double_plain_uncompressed_no_nulls",
+   "no_dictionary_or_compression","reader_checked_with_pyarrow_during_development_not_in_browser"],
+  note:"valid_parquet_layout_magic_footer_plain_encoding_declared_subset"};};
+
+/* ---- V49 Bilingual Reports: عربي وإنجليزي بأرقام متطابقة مفحوصة ---- */
+EC.bilingualReport=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
+ const fx=ctx.fx||{};
+ const nums=[fx.gap,fx.fin,fx.residual,fx.peak];
+ if(nums.some(v=>!_fin49(v,-1e18,1e18)))
+  return{ok:false,abstained:true,reason:"bilingual_report_needs_finite_scenario_figures",md:"",html:""};
+ const items=Array.isArray(ctx.items)?ctx.items.map(String):[];
+ const ar=["# بوصلة الاقتصاد — تقرير ثنائي اللغة","فريق بوصلة القرار | لقطة "+(ctx.snapshot||"")
+   +" | تاريخ المعرفة "+(ctx.as_of||""),
+  "الفجوة قبل التمويل: "+EC.fmt(fx.gap)+" مليار دولار (افتراضي)",
+  "التمويل: "+EC.fmt(fx.fin)+" مليار دولار",
+  "الفجوة المتبقية: "+EC.fmt(fx.residual)+" مليار دولار",
+  "ذروة الاحتياج: "+EC.fmt(fx.peak)+" مليار دولار (شهر "+(fx.peakMonth||"-")+")",
+  "صفر توقعات معتمدة. أرقام افتراضية ليست حكومية فعلية، ولا اعتماد تشغيلي/حكومي.",
+  ...(items.length?["عناصر مضافة:",...items.map(x=>"- "+x)]:[])];
+ const en=["# Economic Compass — Bilingual Report","Decision Compass Team | Snapshot "+(ctx.snapshot||"")
+   +" | As of "+(ctx.as_of||""),
+  "Gap before financing: "+EC.fmt(fx.gap)+" USD bn (hypothetical)",
+  "Financing: "+EC.fmt(fx.fin)+" USD bn",
+  "Residual gap: "+EC.fmt(fx.residual)+" USD bn",
+  "Peak need: "+EC.fmt(fx.peak)+" USD bn (month "+(fx.peakMonth||"-")+")",
+  "Zero approved forecasts. Hypothetical figures, not actual government data, no operational/government approval.",
+  ...(items.length?["Added items:",...items.map(x=>"- "+x)]:[])];
+ const extract=t=>(t.match(/-?\d[\d,]*(?:\.\d+)?/g)||[]).map(x=>Number(x.replace(/,/g,"")));
+ const arText=ar.join("\n"),enText=en.join("\n");
+ const na=extract(arText),ne=extract(enText);
+ const parity=na.length===ne.length&&na.every((v,i)=>Math.abs(v-ne[i])<1e-9);
+ const md=arText+"\n\n---\n\n"+enText+"\n";
+ const html="<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=utf-8>"
+  +"<title>بوصلة الاقتصاد — تقرير ثنائي اللغة / Economic Compass — Bilingual Report</title>"
+  +"<style>body{font-family:sans-serif;margin:2rem}.cols{display:grid;grid-template-columns:1fr 1fr;gap:2rem}"
+  +"@media(max-width:700px){.cols{grid-template-columns:1fr}}</style></head><body><div class=cols>"
+  +"<section dir=rtl lang=ar>"+ar.map((l,i)=>i===0?"<h1>"+EC.esc(l.slice(2))+"</h1>":"<p>"+EC.esc(l)+"</p>").join("")+"</section>"
+  +"<section dir=ltr lang=en>"+en.map((l,i)=>i===0?"<h1>"+EC.esc(l.slice(2))+"</h1>":"<p>"+EC.esc(l)+"</p>").join("")+"</section>"
+  +"</div></body></html>";
+ return{ok:parity,abstained:!parity,reason:parity?"":"numeric_parity_mismatch_ar_en",
+  md,html,parity:{ok:parity,numbersAr:na,numbersEn:ne},
+  note:"same_figures_both_languages_parity_machine_checked"};};
+EC.V40_V49=["debt_sustainability","fdi","geopolitics_climate_risk",
+ "drag_drop_report_builder","offline_interactive_reports","ppt_editable_charts",
+ "excel_formulas_powerquery","powerbi_import_pack","parquet_sdmx_json_export",
+ "bilingual_reports"];
+
+/* ================= V50–V59 — مؤسسي محلي ثابت =================
+   كلها محلية بالمتصفح: لا خادم، لا هوية موثقة، لا مزامنة، لا جدولة
+   خلفية عند إغلاق المتصفح، لا اعتماد رسمي. صفر توقعات معتمدة. */
+
+/* ---- V50 QR + بصمة تحقق SHA-256 (بصمة لا توقيع رقمي بسلطة) ---- */
+EC.sha256Hex=text=>{
+ const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,
+ 0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,
+ 0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,
+ 0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,
+ 0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,
+ 0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,
+ 0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+ 0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,
+ 0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,
+ 0xbef9a3f7,0xc67178f2];
+ let h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,
+  0x1f83d9ab,0x5be0cd19];
+ const bytes=[...new TextEncoder().encode(String(text??""))];
+ const bitLen=bytes.length*8;
+ bytes.push(0x80);
+ while(bytes.length%64!==56)bytes.push(0);
+ for(let i=7;i>=0;i--)bytes.push(Math.floor(bitLen/2**(8*i))%256);
+ const rr=(x,n)=>(x>>>n)|(x<<(32-n));
+ for(let off=0;off<bytes.length;off+=64){
+  const w=new Array(64);
+  for(let i=0;i<16;i++)w[i]=(bytes[off+4*i]<<24)|(bytes[off+4*i+1]<<16)
+   |(bytes[off+4*i+2]<<8)|bytes[off+4*i+3];
+  for(let i=16;i<64;i++){const s0=rr(w[i-15],7)^rr(w[i-15],18)^(w[i-15]>>>3);
+   const s1=rr(w[i-2],17)^rr(w[i-2],19)^(w[i-2]>>>10);
+   w[i]=(w[i-16]+s0+w[i-7]+s1)|0;}
+  let[a,b,c,d,e,f,g,hh]=h;
+  for(let i=0;i<64;i++){
+   const S1=rr(e,6)^rr(e,11)^rr(e,25),ch=(e&f)^(~e&g);
+   const t1=(hh+S1+ch+K[i]+w[i])|0;
+   const S0=rr(a,2)^rr(a,13)^rr(a,22),mj=(a&b)^(a&c)^(b&c);
+   const t2=(S0+mj)|0;
+   hh=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;}
+  h=[(h[0]+a)|0,(h[1]+b)|0,(h[2]+c)|0,(h[3]+d)|0,(h[4]+e)|0,(h[5]+f)|0,
+   (h[6]+g)|0,(h[7]+hh)|0];}
+ return h.map(x=>(x>>>0).toString(16).padStart(8,"0")).join("");};
+/* QR Model 2، وضع بايت، تصحيح M، إصدارات 1–6، قناع 0 معلن.
+   يولّد محليًا؛ لم يُمسح بجهاز فعلي في هذه البيئة — البنية مختبرة آليًا. */
+EC.qrMatrix=text=>{
+ const data=[...new TextEncoder().encode(String(text??""))];
+ const SPEC={1:[26,10,1,16,[],0],2:[44,16,1,28,[6,18],7],
+  3:[70,26,1,44,[6,22],7],4:[100,18,2,64,[6,26],7],
+  5:[134,24,2,86,[6,30],7],6:[172,16,4,108,[6,34],7]};
+ let ver=0;
+ for(let v=1;v<=6;v++)if(data.length<=SPEC[v][3]-2){ver=v;break}
+ if(!ver)return{ok:false,abstained:true,
+  reason:"qr_payload_too_long_for_versions_1_to_6_ecc_m_max_106_bytes",
+  bytes:data.length};
+ const[totalCw,ecPer,blocks,dataCw,align,remainder]=SPEC[ver];
+ const bits=[];
+ const push=(val,len)=>{for(let i=len-1;i>=0;i--)bits.push((val>>>i)&1)};
+ push(0b0100,4);push(data.length,8);
+ data.forEach(b=>push(b,8));
+ const cap=dataCw*8;
+ for(let i=0;i<4&&bits.length<cap;i++)bits.push(0);
+ while(bits.length%8)bits.push(0);
+ const cw=[];
+ for(let i=0;i<bits.length;i+=8)
+  cw.push(bits.slice(i,i+8).reduce((a,b)=>(a<<1)|b,0));
+ for(let pad=0;cw.length<dataCw;pad++)cw.push(pad%2?0x11:0xec);
+ /* Galois / Reed-Solomon */
+ const EXP=new Array(512),LOG=new Array(256);
+ for(let i=0,x=1;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&0x100)x^=0x11d;}
+ for(let i=255;i<512;i++)EXP[i]=EXP[i-255];
+ const gmul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0;
+ let gen=[1];
+ for(let i=0;i<ecPer;i++){const ng=new Array(gen.length+1).fill(0);
+  gen.forEach((c,j)=>{ng[j]^=c;ng[j+1]^=gmul(c,EXP[i]);});gen=ng;}
+ const rsRemainder=msg=>{const res=new Array(ecPer).fill(0);
+  msg.forEach(b=>{const factor=b^res.shift();res.push(0);
+   for(let i=0;i<ecPer;i++)res[i]^=gmul(gen[i+1],factor);});
+  return res;};
+ const perBlock=dataCw/blocks,dataBlocks=[],ecBlocks=[];
+ for(let i=0;i<blocks;i++){const blk=cw.slice(i*perBlock,(i+1)*perBlock);
+  dataBlocks.push(blk);ecBlocks.push(rsRemainder(blk));}
+ const final=[];
+ for(let i=0;i<perBlock;i++)dataBlocks.forEach(b=>final.push(b[i]));
+ for(let i=0;i<ecPer;i++)ecBlocks.forEach(b=>final.push(b[i]));
+ const size=17+4*ver;
+ const mod=Array.from({length:size},()=>new Array(size).fill(null));
+ const setF=(x,y,v)=>{if(x>=0&&x<size&&y>=0&&y<size)mod[y][x]=v};
+ for(let i=0;i<size;i++){setF(6,i,i%2===0?1:0);setF(i,6,i%2===0?1:0);}
+ const finder=(cx,cy)=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
+   const dist=Math.max(Math.abs(dx),Math.abs(dy));
+   setF(cx+dx,cy+dy,dist!==2&&dist!==4?1:0);}};
+ finder(3,3);finder(size-4,3);finder(3,size-4);
+ for(const ay of align)for(const ax of align){
+  if(mod[ay][ax]!==null)continue;
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)
+   setF(ax+dx,ay+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1?1:0);}
+ /* حجز مناطق معلومات الصيغة */
+ for(let i=0;i<=5;i++)setF(8,i,0);
+ setF(8,7,0);setF(8,8,0);setF(7,8,0);
+ for(let i=9;i<15;i++)setF(14-i,8,0);
+ for(let i=0;i<8;i++)setF(size-1-i,8,0);
+ for(let i=8;i<15;i++)setF(8,size-15+i,0);
+ setF(8,size-8,1);
+ /* وضع البيانات متعرجًا مع قناع 0: (صف+عمود) زوجي يُقلب */
+ const stream=[];
+ final.forEach(b=>{for(let i=7;i>=0;i--)stream.push((b>>>i)&1)});
+ for(let i=0;i<remainder;i++)stream.push(0);
+ let idx=0;
+ for(let right=size-1;right>=1;right-=2){
+  if(right===6)right=5;
+  for(let vert=0;vert<size;vert++){
+   for(let j=0;j<2;j++){
+    const x=right-j;
+    const upward=Math.floor((right+1)/2)%2===0;
+    const y=upward?size-1-vert:vert;
+    if(mod[y][x]===null){
+     let bit=idx<stream.length?stream[idx++]:0;
+     if((x+y)%2===0)bit^=1;
+     mod[y][x]=bit;}}}}
+ /* معلومات الصيغة: ECC M=00، قناع 000، BCH ثم قناع 0x5412 */
+ let fmtData=0,rem=fmtData;
+ for(let i=0;i<10;i++)rem=(rem<<1)^(((rem>>>9)&1)?0x537:0);
+ const fmtBits=((fmtData<<10)|(rem&0x3ff))^0x5412;
+ const getBit=i=>(fmtBits>>>i)&1;
+ for(let i=0;i<=5;i++)setF(8,i,getBit(i));
+ setF(8,7,getBit(6));setF(8,8,getBit(7));setF(7,8,getBit(8));
+ for(let i=9;i<15;i++)setF(14-i,8,getBit(i));
+ for(let i=0;i<8;i++)setF(size-1-i,8,getBit(i));
+ for(let i=8;i<15;i++)setF(8,size-15+i,getBit(i));
+ setF(8,size-8,1);
+ return{ok:true,abstained:false,version:ver,size,ecc:"M",mask:0,
+  bytes:data.length,matrix:mod.map(r=>r.map(v=>v?1:0)),
+  gaps:["qr_versions_1_to_6_ecc_m_byte_mode_only_max_106_bytes",
+   "fixed_mask_0_valid_but_not_penalty_optimized",
+   "not_scanned_with_physical_device_in_this_environment"],
+  note:"locally_generated_qr_model2_structure_machine_tested"};};
+EC.qrSvg=(text,scale=6)=>{
+ const q=EC.qrMatrix(text);
+ if(!q.ok)return{...q,svg:""};
+ const quiet=4,dim=(q.size+quiet*2)*scale;
+ let path="";
+ q.matrix.forEach((row,y)=>row.forEach((v,x)=>{if(v)
+  path+=`M${(x+quiet)*scale} ${(y+quiet)*scale}h${scale}v${scale}h-${scale}z`;}));
+ return{...q,svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${dim}" height="${dim}" viewBox="0 0 ${dim} ${dim}" role="img" aria-label="QR"><rect width="${dim}" height="${dim}" fill="#ffffff"/><path d="${path}" fill="#071831"/></svg>`};};
+EC.reportFingerprint=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
+ const fx=ctx.fx||{};
+ const nums=[fx.gap,fx.fin,fx.residual,fx.peak];
+ if(nums.some(v=>!_fin49(v,-1e18,1e18)))
+  return{ok:false,abstained:true,
+   reason:"fingerprint_needs_finite_scenario_figures"};
+ const canonical=["economic-compass-report/1",
+  "snapshot="+(ctx.snapshot||""),"as_of="+(ctx.as_of||""),
+  "gap="+fx.gap.toFixed(3),"financing="+fx.fin.toFixed(3),
+  "residual="+fx.residual.toFixed(3),"peak="+fx.peak.toFixed(3),
+  "peak_month="+(fx.peakMonth??fx.peak_month??""),
+  "items="+((ctx.items||[]).map(String).join(";")),
+  "hypothetical=true","approved_forecasts=0"].join("\n");
+ const hash=EC.sha256Hex(canonical);
+ const payload="EC50|"+(ctx.snapshot||"")+"|"+(ctx.as_of||"")+"|"+hash;
+ const qr=EC.qrSvg(payload);
+ return{ok:true,abstained:false,canonical,hash,payload,qr,
+  signatureAuthority:false,
+  gaps:["sha256_fingerprint_not_digital_signature_no_private_key_no_authority",
+   "anyone_can_recompute_hash_it_proves_integrity_not_authorship"],
+  note:"integrity_fingerprint_and_qr_payload_local_only"};};
+EC.verifyFingerprint=(ctx,expectedHash)=>{
+ const r=EC.reportFingerprint(ctx);
+ if(!r.ok)return r;
+ const exp=String(expectedHash||"").trim().toLowerCase();
+ return{ok:/^[0-9a-f]{64}$/.test(exp)&&exp===r.hash,
+  abstained:false,hash:r.hash,expected:exp,
+  reason:exp===r.hash?"":"hash_mismatch_report_changed_or_wrong_hash"};};
+
+/* ---- V51 تقارير دورية بجدول محلي (عند فتح الصفحة فقط) ---- */
+EC.scheduleNext=(sched,fromISO)=>{
+ if(!sched||!["daily","weekly","monthly"].includes(sched.freq))
+  return{ok:false,abstained:true,reason:"schedule_freq_daily_weekly_monthly"};
+ const from=fromISO?new Date(fromISO):new Date();
+ if(!isFinite(from))return{ok:false,abstained:true,reason:"invalid_from_date"};
+ const[hh,mm]=(/^\d{2}:\d{2}$/.test(sched.time||"")?sched.time:"09:00")
+  .split(":").map(Number);
+ if(hh>23||mm>59)return{ok:false,abstained:true,reason:"invalid_time"};
+ const cand=new Date(from);cand.setHours(hh,mm,0,0);
+ if(sched.freq==="daily"){if(cand<=from)cand.setDate(cand.getDate()+1);}
+ else if(sched.freq==="weekly"){
+  const wd=Number.isInteger(sched.weekday)?Math.min(6,Math.max(0,sched.weekday)):1;
+  let add=(wd-cand.getDay()+7)%7;
+  if(add===0&&cand<=from)add=7;
+  cand.setDate(cand.getDate()+add);}
+ else{const day=Number.isInteger(sched.day)?Math.min(28,Math.max(1,sched.day)):1;
+  cand.setDate(day);
+  if(cand<=from){cand.setMonth(cand.getMonth()+1);cand.setDate(day);}}
+ return{ok:true,abstained:false,next:cand.toISOString(),
+  timezone:"device_local_time",
+  gaps:["runs_only_when_page_open_no_background_no_email_no_server"],
+  note:"local_schedule_checked_on_page_open"};};
+EC.scheduleDue=(sched,nowISO)=>{
+ if(!sched||sched.enabled===false)
+  return{ok:true,due:false,reason:"disabled_or_missing"};
+ const now=nowISO?new Date(nowISO):new Date();
+ if(!isFinite(now))return{ok:false,abstained:true,reason:"invalid_now"};
+ /* آخر موعد مستحق: ابحث للخلف من الآن بلا تجاوز آخر تشغيل */
+ const probe=new Date(now.getTime()-1000);
+ /* الموعد التالي بعد (الآن-شهر) يغطي آخر استحقاق لأي تكرار هنا */
+ const back=new Date(now);back.setDate(back.getDate()-32);
+ let cursor=back,lastDue=null;
+ for(let i=0;i<40;i++){
+  const nx=EC.scheduleNext(sched,cursor.toISOString());
+  if(!nx.ok)break;
+  const t=new Date(nx.next);
+  if(t>now)break;
+  lastDue=t;cursor=new Date(t.getTime()+1000);}
+ void probe;
+ if(!lastDue)return{ok:true,due:false,reason:"no_due_occurrence_yet"};
+ const lastRun=sched.lastRun?new Date(sched.lastRun):null;
+ const due=!lastRun||!isFinite(lastRun)||lastRun<lastDue;
+ return{ok:true,due,dueAt:lastDue.toISOString(),
+  next:EC.scheduleNext(sched,now.toISOString()).next||null,
+  note:"due_checked_locally_on_page_open_only"};};
+EC.scheduleOp=(list,op={})=>{op=op&&typeof op==="object"?op:{};
+ const cur=Array.isArray(list)?list:[];
+ if(op.type==="add"){
+  if(!op.title||!String(op.title).trim())
+   return{ok:false,abstained:true,reason:"schedule_needs_title",list:cur};
+  const item={id:op.id||("sched-"+(cur.length+1)+"-"+EC.sha256Hex(
+    String(op.title)+(op.at||"")).slice(0,8)),
+   title:String(op.title).slice(0,120),
+   freq:["daily","weekly","monthly"].includes(op.freq)?op.freq:"weekly",
+   weekday:Number.isInteger(op.weekday)?Math.min(6,Math.max(0,op.weekday)):1,
+   day:Number.isInteger(op.day)?Math.min(28,Math.max(1,op.day)):1,
+   time:/^\d{2}:\d{2}$/.test(op.time||"")?op.time:"09:00",
+   enabled:true,lastRun:""};
+  return{ok:true,list:[...cur,item].slice(-50),item};}
+ if(op.type==="remove")
+  return{ok:true,list:cur.filter(x=>x.id!==op.id)};
+ if(op.type==="toggle")
+  return{ok:true,list:cur.map(x=>x.id===op.id?{...x,enabled:!x.enabled}:x)};
+ if(op.type==="markRun")
+  return{ok:true,list:cur.map(x=>x.id===op.id
+   ?{...x,lastRun:String(op.at||"").slice(0,40)}:x)};
+ return{ok:true,list:cur};};
+
+/* ---- V52 أرشيف تقارير محلي: بحث ومقارنة ---- */
+EC.archiveOp=(list,op={})=>{op=op&&typeof op==="object"?op:{};
+ const cur=Array.isArray(list)?list:[];
+ if(op.type==="add"){
+  const e=op.entry||{};
+  if(!e.title||!_fin49(e.gap,-1e18,1e18)||!_fin49(e.residual,-1e18,1e18))
+   return{ok:false,abstained:true,
+    reason:"archive_entry_needs_title_and_finite_figures",list:cur};
+  const entry={id:e.id||("rep-"+EC.sha256Hex(
+    e.title+(e.at||"")+(e.hash||"")).slice(0,10)),
+   title:String(e.title).slice(0,160),at:String(e.at||"").slice(0,40),
+   snapshot:String(e.snapshot||"").slice(0,80),
+   hash:String(e.hash||"").slice(0,80),gap:e.gap,residual:e.residual,
+   peak:_fin49(e.peak,-1e18,1e18)?e.peak:null,
+   items:Array.isArray(e.items)?e.items.map(String).slice(0,50):[]};
+  return{ok:true,list:[...cur.filter(x=>x.id!==entry.id),entry].slice(-100),
+   entry};}
+ if(op.type==="remove")return{ok:true,list:cur.filter(x=>x.id!==op.id)};
+ return{ok:true,list:cur};};
+EC.archiveSearch=(list,query)=>{
+ const q=String(query||"").trim().toLowerCase();
+ const cur=Array.isArray(list)?list:[];
+ const hits=q?cur.filter(x=>[x.title,x.snapshot,x.at,x.hash,
+   ...(x.items||[])].join(" ").toLowerCase().includes(q)):cur;
+ return{ok:true,total:cur.length,hits,
+  note:"local_archive_search_browser_storage_only"};};
+EC.archiveCompare=(a,b)=>{
+ if(!a||!b||!_fin49(a.gap,-1e18,1e18)||!_fin49(b.gap,-1e18,1e18)
+  ||!_fin49(a.residual,-1e18,1e18)||!_fin49(b.residual,-1e18,1e18))
+  return{ok:false,abstained:true,
+   reason:"compare_needs_two_archive_entries_with_figures"};
+ const diff=k=>(_fin49(a[k],-1e18,1e18)&&_fin49(b[k],-1e18,1e18))
+  ?b[k]-a[k]:null;
+ return{ok:true,abstained:false,a:a.id,b:b.id,
+  sameSnapshot:a.snapshot===b.snapshot,
+  sameHash:!!a.hash&&a.hash===b.hash,
+  gapDiff:diff("gap"),residualDiff:diff("residual"),peakDiff:diff("peak"),
+  itemsOnlyA:(a.items||[]).filter(x=>!(b.items||[]).includes(x)),
+  itemsOnlyB:(b.items||[]).filter(x=>!(a.items||[]).includes(x)),
+  note:"local_archive_comparison_hypothetical_figures"};};
+
+/* ---- V53 وثائق API وOpenAPI ثابتة (لا خادم حي مدّعى) ---- */
+EC.openApiStatic=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
+ const doc={openapi:"3.1.0",
+  info:{title:"Economic Compass — static data & local engines",
+   version:"V70",
+   description:"Static GitHub Pages demo. The only HTTP resource is "
+    +"data/data.json. All V20-V70 engines run locally in the browser or "
+    +"the downloadable Python package; there is NO live API server, "
+    +"no authentication and no write endpoint. Zero approved forecasts.",
+   "x-approved-forecasts":0,"x-operational-approval":false},
+  servers:[{url:".",description:"Static site root (relative)"}],
+  paths:{"/data/data.json":{get:{
+    summary:"Licensed snapshot (33 series, 12 sections, 58 additions)",
+    operationId:"getSnapshot",
+    responses:{"200":{description:"Snapshot JSON with source, licence "
+      +"and available_date per series; snapshot "
+      +(ctx.snapshot||"")+" as of "+(ctx.as_of||""),
+     content:{"application/json":{schema:{
+      type:"object",
+      properties:{snapshot_id:{type:"string"},as_of:{type:"string"},
+       series:{type:"object"},sections:{type:"array"},
+       additions:{type:"array"},sources:{type:"array"}},
+      required:["snapshot_id","as_of","series"]}}}}}}},
+   "/data/licensed-history-embedded.csv":{get:{
+    summary:"Full licensed history CSV (12,139 rows)",
+    operationId:"getLicensedHistory",
+    responses:{"200":{description:"CSV with attribution columns",
+     content:{"text/csv":{schema:{type:"string"}}}}}}}},
+  "x-local-engines":{
+   description:"Pure local functions (browser EC.* / Python mirror). "
+    +"Not HTTP endpoints; listed for documentation only.",
+   engines:[...(EC.V20_V29||[]),...(EC.V30_V39||[]),...(EC.V40_V49||[]),
+    "qr_fingerprint","periodic_reports_local","report_archive",
+    "openapi_static_docs","workspaces_local","collaboration_local",
+    "approval_workflow_local","health_monitoring_local",
+    "auto_recovery","fallback_sources",...(EC.V60_V64||[]),...(EC.V65_V70||[])]},
+  "x-honest-limits":["no_live_api_server","no_authentication",
+   "no_write_endpoints","static_snapshot_not_live_data",
+   "zero_approved_forecasts"]};
+ const md=["# Economic Compass — API documentation (static)",
+  "","Snapshot: "+(ctx.snapshot||"")+" | As of: "+(ctx.as_of||""),
+  "","## Real HTTP resources (static files only)",
+  "- `GET data/data.json` — licensed snapshot JSON",
+  "- `GET data/licensed-history-embedded.csv` — full licensed history",
+  "","## Local engines (not HTTP endpoints)",
+  "V20–V70 engines run in your browser (`EC.*`) or the downloadable",
+  "Python package. There is no live API server, no authentication,",
+  "and no write endpoint in this static demo.",
+  "","Zero approved forecasts. No operational/government approval.",""]
+  .join("\n");
+ return{ok:true,abstained:false,openapi:doc,
+  json:JSON.stringify(doc,null,2),markdown:md,liveApi:false,
+  gaps:["no_live_api_server_static_files_only",
+   "local_engines_documented_not_http_endpoints"],
+  note:"openapi_3_1_describing_static_resources_and_local_engines"};};
+
+/* ---- V54 مساحات عمل محلية متعددة ---- */
+EC.workspaceOp=(list,op={})=>{op=op&&typeof op==="object"?op:{};
+ const cur=Array.isArray(list)?list:[];
+ if(op.type==="save"){
+  if(!op.name||!String(op.name).trim()||!op.scenario)
+   return{ok:false,abstained:true,
+    reason:"workspace_needs_name_and_scenario",list:cur};
+  const sc=op.scenario;
+  const item={id:op.id||("ws-"+EC.sha256Hex(
+    String(op.name)+(op.at||"")).slice(0,10)),
+   name:String(op.name).slice(0,120),at:String(op.at||"").slice(0,40),
+   scenario:{oilShock:_num(sc.oilShock,0,-50,100),
+    gasShock:_num(sc.gasShock,0,-50,120),
+    fxShock:_num(sc.fxShock,0,-30,60),fin:_num(sc.fin,0,0,5),
+    finMonth:Math.round(_num(sc.finMonth,1,1,6))},
+   reportItems:Array.isArray(op.reportItems)
+    ?op.reportItems.map(String).slice(0,100):[]};
+  return{ok:true,item,
+   list:[...cur.filter(x=>x.id!==item.id),item].slice(-30)};}
+ if(op.type==="load"){
+  const item=cur.find(x=>x.id===op.id);
+  if(!item)return{ok:false,abstained:true,
+   reason:"workspace_not_found",list:cur};
+  return{ok:true,list:cur,item,
+   scenario:{...item.scenario},reportItems:[...item.reportItems]};}
+ if(op.type==="rename"){
+  if(!op.name||!String(op.name).trim())
+   return{ok:false,abstained:true,reason:"workspace_needs_name",list:cur};
+  return{ok:true,list:cur.map(x=>x.id===op.id
+   ?{...x,name:String(op.name).slice(0,120)}:x)};}
+ if(op.type==="delete")return{ok:true,list:cur.filter(x=>x.id!==op.id)};
+ return{ok:true,list:cur,
+  note:"local_workspaces_browser_storage_no_accounts_no_sharing"};};
+
+/* ---- V55 تعاون محلي: تعليقات ومراجعة (بلا مزامنة) ---- */
+EC.commentOp=(list,op={})=>{op=op&&typeof op==="object"?op:{};
+ const cur=Array.isArray(list)?list:[];
+ if(op.type==="add"){
+  if(!op.text||!String(op.text).trim())
+   return{ok:false,abstained:true,reason:"comment_needs_text",list:cur};
+  const item={id:op.id||("c-"+EC.sha256Hex(
+    String(op.text)+(op.at||"")+(op.author||"")).slice(0,10)),
+   author:String(op.author||"").slice(0,80)||"local-reviewer",
+   text:String(op.text).slice(0,1000),
+   at:String(op.at||"").slice(0,40),status:"open",
+   target:String(op.target||"").slice(0,120)};
+  return{ok:true,item,list:[...cur,item].slice(-200)};}
+ if(op.type==="resolve"||op.type==="reopen")
+  return{ok:true,list:cur.map(x=>x.id===op.id
+   ?{...x,status:op.type==="resolve"?"resolved":"open"}:x)};
+ if(op.type==="delete")return{ok:true,list:cur.filter(x=>x.id!==op.id)};
+ if(op.type==="import"){
+  const incoming=Array.isArray(op.comments)?op.comments:[];
+  const clean=incoming.filter(x=>x&&typeof x.text==="string"&&x.text.trim())
+   .slice(0,200).map(x=>({id:String(x.id||("c-"+EC.sha256Hex(
+     x.text+(x.at||"")).slice(0,10))).slice(0,60),
+    author:String(x.author||"imported").slice(0,80),
+    text:String(x.text).slice(0,1000),at:String(x.at||"").slice(0,40),
+    status:x.status==="resolved"?"resolved":"open",
+    target:String(x.target||"").slice(0,120)}));
+  const byId=new Map(cur.map(x=>[x.id,x]));
+  clean.forEach(x=>byId.set(x.id,x));
+  return{ok:true,imported:clean.length,
+   list:[...byId.values()].slice(-200)};}
+ const open=cur.filter(x=>x.status!=="resolved").length;
+ return{ok:true,list:cur,summary:{total:cur.length,open,
+   resolved:cur.length-open},
+  note:"local_comments_manual_export_import_no_realtime_sync_identity_unverified"};};
+
+/* ---- V56 سير اعتماد محلي بسلسلة بصمات (لا اعتماد رسمي) ---- */
+EC.APPROVAL_FLOW={draft:["in_review"],in_review:["approved_local",
+ "rejected_local","draft"],approved_local:["draft"],
+ rejected_local:["draft","in_review"]};
+EC.approvalOp=(state0,op={})=>{op=op&&typeof op==="object"?op:{};
+ const st=(state0&&typeof state0==="object")?state0:{};
+ const status=EC.APPROVAL_FLOW[st.status]?st.status:"draft";
+ const history=Array.isArray(st.history)?st.history:[];
+ if(op.type==="verify"){
+  let prev=st.baseHash||"genesis";
+  for(const h of history){
+   const expect=EC.sha256Hex([prev,h.at,h.actor,h.action,h.note]
+    .join("|")).slice(0,32);
+   if(h.hash!==expect)return{ok:false,abstained:false,
+    reason:"approval_history_hash_chain_broken",status};
+   prev=h.hash;}
+  return{ok:true,status,entries:history.length,
+   note:"hash_chain_proves_local_record_integrity_not_identity"};}
+ const to=op.to;
+ if(!EC.APPROVAL_FLOW[status].includes(to))
+  return{ok:false,abstained:true,
+   reason:"invalid_transition_"+status+"_to_"+String(to),
+   state:{status,title:st.title||"",history}};
+ if(!op.actor||!String(op.actor).trim())
+  return{ok:false,abstained:true,
+   reason:"approval_step_needs_actor_label_entered_locally",
+   state:{status,title:st.title||"",history}};
+ const at=String(op.at||"").slice(0,40);
+ const prev=history.length?history[history.length-1].hash
+  :(st.baseHash||"genesis");
+ const entry={at,actor:String(op.actor).slice(0,80),action:to,
+  note:String(op.note||"").slice(0,500),
+  hash:EC.sha256Hex([prev,at,String(op.actor).slice(0,80),to,
+   String(op.note||"").slice(0,500)].join("|")).slice(0,32)};
+ const full=[...history,entry];
+ return{ok:true,state:{status:to,
+   title:String(op.title||st.title||"").slice(0,160),
+   baseHash:full.length>100?full[full.length-101].hash
+    :(st.baseHash||"genesis"),
+   history:full.slice(-100)},
+  entry,officialApproval:false,approvedForecasts:0,
+  gaps:["local_workflow_record_actor_label_unverified",
+   "approved_local_is_not_government_or_operational_approval"],
+  note:"local_approval_workflow_hash_chained_history"};};
+
+/* ---- V57 مراقبة أداء وصحة محلية ---- */
+EC.healthCheck=(inp={})=>{inp=inp&&typeof inp==="object"?inp:{};
+ const checks=[];
+ const add=(id,level,detail)=>checks.push({id,level,detail});
+ const series=Number.isInteger(inp.seriesCount)?inp.seriesCount:null;
+ if(series==null)add("series_count","fail","unknown");
+ else add("series_count",series>=33?"pass":series>0?"warn":"fail",
+  String(series));
+ const lic=_fin49(inp.licenceCoveragePct,0,100)
+  ?inp.licenceCoveragePct:null;
+ if(lic==null)add("licence_coverage","fail","unknown");
+ else add("licence_coverage",lic>=100?"pass":lic>=80?"warn":"fail",
+  lic.toFixed(1)+"%");
+ const age=_fin49(inp.snapshotAgeDays,-1e9,1e9)?inp.snapshotAgeDays:null;
+ if(age==null)add("snapshot_age","fail","unknown");
+ else add("snapshot_age",age<0?"fail":age<=7?"pass":age<=45?"warn":"fail",
+  age<0?age+"d_future":age+"d");
+ const bytes=_fin49(inp.storageBytes,0,1e12)?inp.storageBytes:null;
+ if(bytes==null)add("local_storage","warn","unmeasured");
+ else add("local_storage",bytes<2000000?"pass":bytes<4500000?"warn":"fail",
+  bytes+"B");
+ const ms=_fin49(inp.engineMs,0,1e9)?inp.engineMs:null;
+ if(ms==null)add("engine_timing","warn","unmeasured");
+ else add("engine_timing",ms<50?"pass":ms<500?"warn":"fail",
+  ms.toFixed(2)+"ms");
+ const errs=Number.isInteger(inp.recentErrors)?inp.recentErrors:0;
+ add("recent_local_errors",errs===0?"pass":errs<=3?"warn":"fail",
+  String(errs));
+ const counts={pass:0,warn:0,fail:0};
+ checks.forEach(c=>counts[c.level]++);
+ return{ok:counts.fail===0,abstained:false,checks,counts,
+  compositeScore:null,
+  gaps:["local_snapshot_health_only_no_server_uptime_no_sla",
+   "timing_depends_on_this_device"],
+  note:"separate_local_checks_no_invented_composite_score"};};
+
+/* ---- V58 استرداد تلقائي عند فشل التحديث (محلي) ---- */
+EC.recoveryPlan=(inp={})=>{inp=inp&&typeof inp==="object"?inp:{};
+ const failures=Number.isInteger(inp.failures)
+  ?Math.min(20,Math.max(0,inp.failures)):0;
+ const base=_fin49(inp.baseDelayMs,100,60000)?inp.baseDelayMs:1000;
+ const maxAttempts=Number.isInteger(inp.maxAttempts)
+  ?Math.min(10,Math.max(1,inp.maxAttempts)):5;
+ const hasBackup=inp.hasBackup===true;
+ if(failures===0)return{ok:true,action:"none",failures,
+  note:"no_failure_no_recovery_needed"};
+ if(failures>=maxAttempts)
+  return{ok:hasBackup,action:hasBackup?"restore_last_good_backup"
+    :"abstain_keep_current_snapshot",failures,maxAttempts,
+   abstained:!hasBackup,
+   reason:hasBackup?"":"retry_budget_exhausted_and_no_backup",
+   gaps:["recovery_restores_local_backup_not_server_data"],
+   note:"exhausted_retries_fall_back_to_last_good_local_state"};
+ const delayMs=Math.min(60000,base*2**(failures-1));
+ return{ok:true,action:"retry_with_backoff",failures,maxAttempts,
+  attempt:failures+1,delayMs,
+  schedule:Array.from({length:maxAttempts},(_,i)=>
+   Math.min(60000,base*2**i)),
+  note:"exponential_backoff_capped_60s_local_retry_only"};};
+EC.recoveryRestore=backupText=>{
+ let parsed;
+ try{parsed=JSON.parse(String(backupText||""))}
+ catch(e){return{ok:false,abstained:true,
+  reason:"backup_not_valid_json_current_state_kept"}}
+ const ws=EC.parseWorkspace(String(backupText||""));
+ if(ws)return{ok:true,state:ws.state,lang:ws.lang,
+  note:"restored_from_local_workspace_backup"};
+ if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed)
+  &&("scenario" in parsed||"reportItems" in parsed))
+  return{ok:true,state:EC.sanitizeState(parsed),lang:null,
+   note:"restored_from_local_state_backup"};
+ return{ok:false,abstained:true,
+  reason:"backup_shape_unrecognized_current_state_kept"};};
+
+/* ---- V59 مصادر بديلة عند تعذر المصدر الأساسي ---- */
+EC.fallbackSelect=(chain,statusMap={})=>{statusMap=statusMap&&typeof statusMap==="object"?statusMap:{};
+ if(!chain||!Array.isArray(chain.sources)||!chain.sources.length)
+  return{ok:false,abstained:true,reason:"fallback_chain_empty"};
+ const annotated=chain.sources.map((s,i)=>({...s,rank:i+1,
+  status:["available","unavailable"].includes(statusMap[s.name])
+   ?statusMap[s.name]:"unknown"}));
+ const chosen=annotated.find(s=>s.status==="available");
+ if(chosen)return{ok:true,abstained:false,chain:chain.id||"",
+  chosen,usedFallback:chosen.rank>1,annotated,
+  note:chosen.rank>1?"fallback_source_selected_licence_preserved"
+   :"primary_source_available"};
+ const anyUnknown=annotated.some(s=>s.status==="unknown");
+ return{ok:false,abstained:true,chain:chain.id||"",annotated,
+  reason:anyUnknown?"source_status_unknown_not_assumed_available"
+   :"all_sources_unavailable_abstain_use_labelled_snapshot_only",
+  gaps:["static_demo_does_not_fetch_fallback_live",
+   "last_resort_is_labelled_snapshot_with_as_of_date"],
+  note:"fail_closed_no_silent_source_substitution"};};
+EC.fallbackChainsFromSources=sources=>{
+ const list=Array.isArray(sources)?sources:[];
+ const byLicence=new Map();
+ list.forEach(s=>{if(!s||!s.source)return;
+  const key=String(s.licence||"unrecorded");
+  if(!byLicence.has(key))byLicence.set(key,[]);
+  if(!byLicence.get(key).some(x=>x.name===s.source))
+   byLicence.get(key).push({name:s.source,licence:key,
+    seriesCount:Number(s.series_count)||0});});
+ return[...byLicence.entries()].map(([licence,srcs],i)=>({
+  id:"chain-"+(i+1),label:licence,
+  sources:[...srcs.map((s,j)=>({...s,
+    role:j===0?"primary":"fallback"})),
+   {name:"local_snapshot_labelled",licence:"snapshot_as_of_date",
+    role:"last_resort_snapshot",seriesCount:0}]}));};
+EC.V50_V59=["qr_signature_verification_hash","periodic_reports_local",
+ "report_archive_search_compare","api_docs_openapi_static",
+ "workspaces_local","collaboration_local_comments_review",
+ "approval_workflow_local","performance_health_monitoring_local",
+ "auto_recovery_update_failure","fallback_sources"];
+
+/* ================= V60–V64 — تشغيل محلي صادق الحدود =================
+   محاكاة/خطة/PWA/حزمة نشر/تدقيق — كلها محلية أو ملفات مولدة:
+   لا خادم مختبر حملًا، لا تطبيق أصلي، لا دفع خلفي، لا نشر حكومي،
+   لا شهادة جودة/أمن/خصوصية. صفر توقعات معتمدة دائمًا. */
+const _r64=x=>Math.round(x*1000)/1000;
+const _int64=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
+
+/* ---- V60 اختبار حمل/ضغط: محاكاة حسابية محلية، لا مستخدمون حقيقيون ---- */
+EC.loadStressSimulation=(inp={})=>{inp=inp&&typeof inp==="object"?inp:{};
+ const users=inp.users??100,rpu=inp.requestsPerUser??20;
+ const serviceMs=inp.serviceMs??5,thinkMs=inp.thinkMs??1000;
+ const workers=inp.workers??4;
+ if(!_int64(users,1,100000)||!_int64(rpu,1,10000)
+  ||!_fin49(serviceMs,0.01,60000)||!_fin49(thinkMs,0,3600000)
+  ||!_int64(workers,1,1024))
+  return{ok:false,abstained:true,
+   reason:"load_inputs_out_of_declared_range"};
+ const totalRequests=users*rpu;
+ const offeredRps=users*1000/(thinkMs+serviceMs);
+ const capacityRps=workers*1000/serviceMs;
+ const utilization=offeredRps/capacityRps;
+ const saturated=utilization>=1;
+ const completionSec=Math.max(rpu*(thinkMs+serviceMs)/1000,
+  totalRequests/capacityRps);
+ return{ok:true,abstained:false,hypothetical:true,approvedForecasts:0,
+  users,requestsPerUser:rpu,serviceMs,thinkMs,workers,totalRequests,
+  offeredRps:_r64(offeredRps),capacityRps:_r64(capacityRps),
+  utilization:_r64(utilization),saturated,
+  queueGrowthPerSec:_r64(Math.max(0,offeredRps-capacityRps)),
+  estResponseMs:saturated?null:_r64(serviceMs/(1-utilization)),
+  completionSec:_r64(completionSec),
+  verdict:saturated?"saturated_queue_grows_declared_model"
+   :utilization>=0.7?"near_saturation_declared_model"
+   :"stable_declared_model",
+  serverClaim:false,realUsersTested:0,
+  assumptions:["each_user_issues_one_request_per_think_plus_service_time",
+   "workers_are_parallel_service_slots_in_the_declared_model",
+   "response_estimate_is_mm1_style_service_over_one_minus_utilization"],
+  gaps:["local_arithmetic_simulation_only_no_server_load_test",
+   "static_hosting_and_network_capacity_not_measured",
+   "queueing_formula_is_declared_approximation_not_measured_latency",
+   "browser_engine_time_depends_on_this_device"],
+  note:"local_simulation_only_no_concurrent_users_were_tested"};};
+
+/* ---- V61 تعافٍ من الكوارث واستمرارية: خطة وحزمة نسخ محلية ---- */
+EC.disasterRecoveryPlan=(inp={})=>{inp=inp&&typeof inp==="object"?inp:{};
+ const rpo=inp.rpoHours??24,rto=inp.rtoHours??4;
+ if(!_fin49(rpo,0.01,8760)||!_fin49(rto,0.01,8760))
+  return{ok:false,abstained:true,reason:"dr_targets_must_be_positive_hours"};
+ const age=_fin49(inp.backupAgeHours,0,1e9)?inp.backupAgeHours:null;
+ const copies=_int64(inp.copies,0,100)?inp.copies:null;
+ const tested=_fin49(inp.restoreTestedDaysAgo,0,1e9)
+  ?inp.restoreTestedDaysAgo:null;
+ const restoreMin=_fin49(inp.restoreMinutes,0,1e9)
+  ?inp.restoreMinutes:null;
+ const checks=[];const add=(id,level,detail)=>checks.push({id,level,detail});
+ add("backup_exists",age==null?"fail":"pass",
+  age==null?"unknown":age+"h");
+ add("backup_age_vs_rpo",age==null?"fail"
+  :age<=rpo?"pass":age<=2*rpo?"warn":"fail",
+  age==null?"unknown":age+"h<=RPO "+rpo+"h");
+ add("backup_copies",copies==null?"fail"
+  :copies>=3?"pass":copies===2?"warn":"fail",
+  copies==null?"unknown":String(copies));
+ add("offsite_copy",inp.offsiteCopy===true?"pass":"warn",
+  inp.offsiteCopy===true?"yes":"no_or_unknown");
+ add("restore_tested",tested==null?"fail"
+  :tested<=90?"pass":tested<=180?"warn":"fail",
+  tested==null?"never_or_unknown":tested+"d");
+ add("restore_time_vs_rto",restoreMin==null?"warn"
+  :restoreMin<=rto*60?"pass":restoreMin<=1.5*rto*60?"warn":"fail",
+  restoreMin==null?"unmeasured":restoreMin+"min<=RTO "+rto+"h");
+ const counts={pass:0,warn:0,fail:0};
+ checks.forEach(c=>counts[c.level]++);
+ const steps=["export_dr_backup_bundle_with_sha256_fingerprint",
+  "keep_at_least_three_copies_one_offsite_or_offline",
+  "verify_bundle_fingerprint_before_restore",
+  "restore_into_clean_browser_profile_or_static_host_copy",
+  "re_run_quality_audit_and_test_suites_after_restore",
+  "drill_restore_at_least_every_90_days_and_record_minutes"];
+ const planMarkdown=["# خطة تعافٍ محلية — بوصلة الاقتصاد / Local disaster-recovery plan",
+  "","- RPO: "+rpo+"h · RTO: "+rto+"h",
+  "- صفر توقعات معتمدة — لا اعتماد تشغيلي/حكومي / Zero approved forecasts.",
+  "",...checks.map(c=>"- ["+c.level+"] "+c.id+": "+c.detail),
+  "",...steps.map((s,i)=>(i+1)+". "+s),""].join("\n");
+ return{ok:counts.fail===0,abstained:false,checks,counts,
+  compositeScore:null,rpoHours:rpo,rtoHours:rto,steps,planMarkdown,
+  gaps:["local_backup_plan_only_no_offsite_storage_provided",
+   "restore_must_be_drilled_on_operator_infrastructure",
+   "browser_local_storage_is_lost_if_device_and_exports_are_lost",
+   "no_business_continuity_approval_claimed"],
+  note:"separate_dr_checks_no_invented_composite_score"};};
+EC._canonical64=v=>{
+ if(v===null||typeof v==="boolean")return JSON.stringify(v);
+ if(typeof v==="number")return isFinite(v)?String(v):"null";
+ if(typeof v==="string")return JSON.stringify(v);
+ if(Array.isArray(v))return "["+v.map(EC._canonical64).join(",")+"]";
+ if(typeof v==="object")return "{"+Object.keys(v).sort()
+  .map(k=>JSON.stringify(k)+":"+EC._canonical64(v[k])).join(",")+"}";
+ return "null";};
+EC.drBackupBundle=(state,meta={})=>{
+ if(!state||typeof state!=="object"||Array.isArray(state))
+  return{ok:false,abstained:true,reason:"dr_backup_needs_state_object"};
+ const hash=EC.sha256Hex(EC._canonical64(state));
+ const bundle={schema:"economic-compass-dr-backup/1",
+  exported_at:String(meta.at||""),snapshot:String(meta.snapshot||""),
+  as_of:String(meta.as_of||""),hypothetical:true,approved_forecasts:0,
+  state,sha256:hash};
+ return{ok:true,abstained:false,bundle,hash,
+  text:JSON.stringify(bundle,null,2),
+  gaps:["sha256_fingerprint_proves_integrity_not_authorship",
+   "bundle_is_a_local_file_operator_must_store_copies_safely"]};};
+EC.drBackupVerify=text=>{
+ let j;try{j=JSON.parse(String(text||""))}catch(e){
+  return{ok:false,abstained:true,
+   reason:"dr_bundle_not_valid_json_current_state_kept"};}
+ if(!j||j.schema!=="economic-compass-dr-backup/1"
+  ||!j.state||typeof j.state!=="object"||Array.isArray(j.state)
+  ||!/^[0-9a-f]{64}$/.test(j.sha256||""))
+  return{ok:false,abstained:true,
+   reason:"dr_bundle_shape_unrecognized_current_state_kept"};
+ const hash=EC.sha256Hex(EC._canonical64(j.state));
+ return{ok:hash===j.sha256,abstained:false,hash,expected:j.sha256,
+  state:hash===j.sha256?j.state:null,
+  reason:hash===j.sha256?"":"dr_bundle_hash_mismatch_tampered_or_corrupt"};};
+
+/* ---- V62 جوال PWA وإشعارات محلية: لا تطبيق أصلي ولا دفع خلفي ---- */
+EC.pwaReadiness=(inp={})=>{inp=inp&&typeof inp==="object"?inp:{};
+ const checks=[];const add=(id,level,detail)=>checks.push({id,level,detail});
+ add("manifest",inp.hasManifest===true?"pass":"fail",
+  inp.hasManifest===true?"present":"missing_or_unknown");
+ const sw=["registered","supported","unsupported"].includes(inp.serviceWorker)
+  ?inp.serviceWorker:"unknown";
+ add("service_worker",sw==="registered"?"pass"
+  :sw==="supported"?"warn":"fail",sw);
+ add("secure_context",inp.secureContext===true?"pass":"fail",
+  inp.secureContext===true?"https_or_localhost":"not_secure_or_unknown");
+ add("icons",inp.hasIcons===true?"pass":"warn",
+  inp.hasIcons===true?"declared":"unknown");
+ add("installed_standalone",inp.displayStandalone===true?"pass":"warn",
+  inp.displayStandalone===true?"standalone":"browser_tab_or_unknown");
+ const perm=["granted","default","denied","unsupported"]
+  .includes(inp.notificationPermission)?inp.notificationPermission:"unknown";
+ add("notification_permission",perm==="granted"?"pass"
+  :perm==="denied"?"fail":"warn",perm);
+ add("online",inp.online===true?"pass":"warn",
+  inp.online===true?"online":"offline_or_unknown");
+ const counts={pass:0,warn:0,fail:0};
+ checks.forEach(c=>counts[c.level]++);
+ return{ok:counts.fail===0,abstained:false,checks,counts,
+  compositeScore:null,nativeApp:false,pushServer:false,
+  gaps:["pwa_not_native_app_no_app_store_build",
+   "local_notifications_only_no_push_server",
+   "no_background_delivery_when_browser_closed",
+   "install_prompt_depends_on_browser_and_https",
+   "service_worker_requires_https_or_localhost_not_file"],
+  note:"installable_pwa_and_local_notification_only"};};
+EC.notificationPlan=(inp={})=>{inp=inp&&typeof inp==="object"?inp:{};
+ const title=String(inp.title||"").trim().slice(0,120);
+ const body=String(inp.body||"").trim().slice(0,300);
+ if(!title)return{ok:false,abstained:true,
+  reason:"notification_title_required"};
+ if(inp.permission!=="granted")return{ok:false,abstained:true,
+  reason:"notification_permission_not_granted_local_only",
+  permission:String(inp.permission||"unknown")};
+ return{ok:true,abstained:false,
+  notification:{title,body,tag:"economic-compass-local",renotify:false},
+  delivery:"local_page_open_only",pushServer:false,
+  gaps:["shown_only_from_open_page_by_user_action",
+   "no_push_server_no_background_delivery"]};};
+
+/* ---- V63 حزمة نشر داخلي On-Premise: ملفات مولدة لا نشر منفذ ---- */
+EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
+ const port=ctx.port??8080;
+ const host=/^[a-z0-9.-]{1,80}$/i.test(ctx.host||"")?ctx.host:"localhost";
+ if(!_int64(port,1,65535))return{ok:false,abstained:true,
+  reason:"onprem_port_1_to_65535"};
+ const snap=String(ctx.snapshot||"").slice(0,80);
+ const files={};
+ files["deploy/Dockerfile"]=[
+  "# بوصلة الاقتصاد — صورة ثابتة فقط، بلا أسرار وبلا قاعدة بيانات",
+  "# Economic Compass static image only: no secrets, no database.",
+  "FROM nginx:alpine",
+  "COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf",
+  "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE /usr/share/nginx/html/",
+  "COPY assets/app.js assets/style.css assets/logo.jpg /usr/share/nginx/html/assets/",
+  "COPY data/data.json data/licensed-history-embedded.csv /usr/share/nginx/html/data/",
+  "COPY python/economic_compass.py python/README-AR.md /usr/share/nginx/html/python/",
+  "EXPOSE 80",""].join("\n");
+ files["deploy/docker-compose.yml"]=[
+  "# تشغيل داخلي ثابت — المشغّل مسؤول عن TLS والمصادقة أمامه",
+  "services:","  economic-compass:","    build:",
+  "      context: ..","      dockerfile: deploy/Dockerfile",
+  "    ports:","      - \"${EC_PORT:-"+port+"}:80\"",
+  "    read_only: true","    tmpfs:",
+  "      - /tmp","      - /var/cache/nginx","      - /var/run",
+  "    cap_drop: [ALL]","    security_opt: [no-new-privileges:true]",
+  "    restart: unless-stopped","    healthcheck:",
+  "      test: [\"CMD\", \"wget\", \"-qO-\", \"http://127.0.0.1/healthz\"]",
+  "      interval: 30s","      timeout: 3s","      retries: 3",""].join("\n");
+ files["deploy/nginx.conf"]=[
+  "server {","    listen 80;","    server_name _;",
+  "    root /usr/share/nginx/html;","    index index.html;",
+  "    server_tokens off;","    client_max_body_size 1m;",
+  "    gzip on;","    gzip_types text/css application/javascript application/json text/csv;",
+  "    add_header X-Content-Type-Options nosniff always;",
+  "    add_header Referrer-Policy no-referrer always;",
+  "    add_header X-Frame-Options DENY always;",
+  "    add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'\" always;",
+  "    location = /healthz { access_log off; return 200 \"ok\\n\"; }",
+  "    location / {",
+  "        limit_except GET HEAD { deny all; }",
+  "        add_header X-Content-Type-Options nosniff always;",
+  "        add_header Referrer-Policy no-referrer always;",
+  "        add_header X-Frame-Options DENY always;",
+  "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'\" always;",
+  "        add_header Cache-Control \"no-cache\" always;",
+  "        try_files $uri $uri/ /404.html;","    }",
+  "    location /assets/ {",
+  "        limit_except GET HEAD { deny all; }",
+  "        add_header X-Content-Type-Options nosniff always;",
+  "        add_header Referrer-Policy no-referrer always;",
+  "        add_header X-Frame-Options DENY always;",
+  "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'\" always;",
+  "        add_header Cache-Control \"public, max-age=604800\" always;",
+  "        try_files $uri =404;","    }","}",""].join("\n");
+ files["deploy/.env.example"]=[
+  "# منفذ المضيف فقط — لا أسرار في هذه الحزمة الثابتة",
+  "EC_PORT="+port,""].join("\n");
+ files["deploy/verify.sh"]=[
+  "#!/bin/sh","# تحقق محلي بعد النشر الداخلي — يتطلب curl عند المشغّل",
+  "set -eu","HOST=\"${1:-"+host+"}\"","PORT=\"${2:-"+port+"}\"",
+  "curl -fsS \"http://$HOST:$PORT/healthz\"",
+  "curl -fsSI \"http://$HOST:$PORT/\" | grep -i \"x-content-type-options\"",
+  "curl -fsS \"http://$HOST:$PORT/data/data.json\" | grep -q '\"approved_forecasts\": 0'",
+  "echo \"verify ok: static site up, zero approved forecasts\"",""].join("\n");
+ files["deploy/README-AR.md"]=[
+  "# نشر داخلي (On-Premise) — بوصلة الاقتصاد","",
+  "حزمة ملفات ثابتة فقط: لا خادم تطبيق، لا قاعدة بيانات، لا أسرار،",
+  "وبيانات المستخدم تبقى في متصفحه (localStorage) ولا تُرفع للخادم.",
+  "صفر توقعات معتمدة — لا اعتماد تشغيلي/حكومي. اللقطة: "+(snap||"غير مذكورة"),"",
+  "## التشغيل","```bash",
+  "docker compose -f deploy/docker-compose.yml up -d --build",
+  "sh deploy/verify.sh "+host+" "+port,"```","",
+  "## مسؤولية المشغّل","- TLS والمصادقة والتفويض: وكيل عكسي أمام الحاوية.",
+  "- تثبيت إصدار صورة nginx وفحصها قبل الإنتاج.",
+  "- النسخ الاحتياطي لملفات الموقع وحزم V61، وتدريب الاستعادة.",
+  "- اختبار الحزمة على بنيته قبل أي استخدام فعلي؛ لم تُنشر هنا.","",
+  "## التحديث والتراجع","استبدل ملفات الموقع بنسخة موسومة، أعد البناء،",
+  "شغّل verify.sh واختبارات الجودة V64، والتراجع بإعادة النسخة السابقة.",""].join("\n");
+ return{ok:true,abstained:false,port,host,files,
+  fileNames:Object.keys(files),deployed:false,testedOnOperatorInfra:false,
+  gaps:["package_generated_not_deployed_or_tested_on_operator_infrastructure",
+   "tls_authentication_authorization_are_operator_responsibility",
+   "static_files_only_user_data_stays_in_browser_local_storage",
+   "no_government_operational_approval"],
+  note:"onprem_static_package_files_only"};};
+
+/* ---- V64 تدقيق جودة/أمن/خصوصية مستقل: أدلة معلنة لا شهادة ---- */
+EC.qualityAudit=(inp={})=>{inp=inp&&typeof inp==="object"?inp:{};
+ const checks=[];
+ const add=(id,category,level,detail)=>checks.push({id,category,level,detail});
+ const num=(v,lo,hi)=>_fin49(v,lo,hi)?v:null;
+ const approved=num(inp.approvedForecasts,0,1e9);
+ add("approved_forecasts_zero","quality",
+  approved===0?"pass":"fail",approved==null?"unknown":String(approved));
+ const lic=num(inp.licenceCoveragePct,0,100);
+ add("licence_coverage","quality",lic==null?"fail"
+  :lic>=100?"pass":lic>=80?"warn":"fail",
+  lic==null?"unknown":lic.toFixed(1)+"%");
+ const series=_int64(inp.seriesCount,0,100000)?inp.seriesCount:null;
+ add("series_count","quality",series==null?"fail"
+  :series>=33?"pass":series>0?"warn":"fail",
+  series==null?"unknown":String(series));
+ add("hypothetical_labelled","quality",
+  inp.hypotheticalLabelled===true?"pass":"fail",
+  inp.hypotheticalLabelled===true?"labelled":"not_declared");
+ const age=num(inp.snapshotAgeDays,-1e9,1e9);
+ add("snapshot_age","quality",age==null?"warn"
+  :age<0?"fail":age<=45?"pass":age<=90?"warn":"fail",
+  age==null?"unknown":age+"d");
+ const suites=[inp.testsRun,inp.testsDom,inp.testsPython]
+  .filter(v=>_int64(v,1,1000000)).length;
+ add("test_suites_evidence","quality",suites===3?"pass"
+  :suites>0?"warn":"warn",suites+"/3 suites with counts");
+ add("csp_present","security",inp.cspPresent===true?"pass":"fail",
+  inp.cspPresent===true?"present":"missing_or_unknown");
+ const ext=_int64(inp.externalScripts,0,10000)?inp.externalScripts:null;
+ add("external_scripts","security",ext==null?"warn"
+  :ext===0?"pass":"fail",ext==null?"unknown":String(ext));
+ const sec=_int64(inp.secretsFound,0,10000)?inp.secretsFound:null;
+ add("secrets_found","security",sec==null?"warn"
+  :sec===0?"pass":"fail",sec==null?"unknown":String(sec));
+ add("eval_used","security",inp.evalUsed===false?"pass"
+  :inp.evalUsed===true?"fail":"warn",
+  inp.evalUsed===false?"no":inp.evalUsed===true?"yes":"unknown");
+ add("secure_context","security",inp.secureContext===true?"pass":"warn",
+  inp.secureContext===true?"https_or_localhost":"not_secure_or_unknown");
+ add("local_data_only","privacy",inp.localDataOnly===true?"pass":"warn",
+  inp.localDataOnly===true?"browser_local_only":"not_declared");
+ add("no_tracking_declared","privacy",
+  inp.noTrackingDeclared===true?"pass":"warn",
+  inp.noTrackingDeclared===true?"declared":"not_declared");
+ const counts={pass:0,warn:0,fail:0};
+ const byCategory={};
+ checks.forEach(c=>{counts[c.level]++;
+  byCategory[c.category]=byCategory[c.category]||{pass:0,warn:0,fail:0};
+  byCategory[c.category][c.level]++;});
+ const reportMarkdown=[
+  "# تقرير تدقيق جودة/أمن/خصوصية — بوصلة الاقتصاد",
+  "# Quality / security / privacy audit report","",
+  "- اللقطة / Snapshot: "+(inp.snapshot||"unknown")
+   +" · كما في / As of: "+(inp.as_of||"unknown"),
+  "- ناجح/تحذير/فاشل: "+counts.pass+"/"+counts.warn+"/"+counts.fail
+   +" (فحوص منفصلة، بلا درجة مركبة)",
+  "- صفر توقعات معتمدة — لا اعتماد تشغيلي/حكومي، لا شهادة خارجية.","",
+  ...checks.map(c=>"- ["+c.level+"] "+c.category+"/"+c.id+": "+c.detail),
+  "","فجوات: تدقيق أدلة معلنة لا اختبار اختراق ولا شهادة خصوصية.",""].join("\n");
+ return{ok:counts.fail===0,abstained:false,checks,counts,byCategory,
+  compositeScore:null,reportMarkdown,certificationClaimed:false,
+  gaps:["audit_of_declared_evidence_not_external_certification",
+   "no_penetration_test_or_privacy_certification_claimed",
+   "browser_and_device_matrix_not_fully_covered"],
+  note:"independent_declared_evidence_audit_separate_checks"};};
+EC.V60_V64=["load_stress_simulation_local","disaster_recovery_local_plan",
+ "mobile_pwa_local_notifications","onpremise_deployment_package",
+ "independent_quality_security_privacy_audit"];
+
+/* ================= V65–V70 — مؤشر وتكلفة تأجيل وتعارض وتقييم وذاكرة وغرفة عمليات =================
+   كلها بحثية/افتراضية موسومة: أوزان ودرجات وافتراضات معلنة يدخلها
+   المستخدم، امتناع عند نقص التغطية/البيانات، بلا توصية حاسمة،
+   صفر توقعات معتمدة، لا اعتماد تشغيلي/حكومي. */
+const _r70=x=>Math.round(x*1000)/1000;
+
+/* ---- V65 مؤشر مركب /100: أوزان معلنة، امتناع تحت تغطية دنيا، حساسية ---- */
+EC.compositeIndex=(inp={})=>{
+ inp=(inp&&typeof inp==="object")?inp:{};
+ const comps=Array.isArray(inp.components)?inp.components:null;
+ const minCov=inp.minCoveragePct??70,delta=inp.sensitivityDelta??10;
+ if(!comps||comps.length<2||comps.length>12
+  ||!_fin49(minCov,1,100)||!_fin49(delta,0,50))
+  return{ok:false,abstained:true,
+   reason:"composite_needs_2_to_12_components_and_declared_limits"};
+ const ids=new Set();let totalW=0,scoredW=0;
+ for(const c of comps){
+  if(!c||typeof c.id!=="string"||!c.id.trim()||ids.has(c.id)
+   ||!_fin49(c.weight,0.0001,1000)
+   ||!(c.score==null||_fin49(c.score,0,100)))
+   return{ok:false,abstained:true,
+    reason:"composite_component_invalid_id_weight_or_score"};
+  ids.add(c.id);totalW+=c.weight;
+  if(c.score!=null)scoredW+=c.weight;}
+ const coveragePct=_r70(scoredW/totalW*100);
+ const missing=comps.filter(c=>c.score==null).map(c=>c.id);
+ const scored=comps.filter(c=>c.score!=null);
+ const gaps=["weights_are_declared_judgement_not_estimated_from_data",
+  "scores_are_user_entered_hypothetical_pressure_0_calm_100_severe",
+  "renormalization_over_scored_components_only_missing_not_zero",
+  "bands_are_declared_arbitrary_thresholds_not_official",
+  "composite_hides_component_detail_read_contributions"];
+ if(coveragePct<minCov||!scored.length)
+  return{ok:false,abstained:true,index:null,coveragePct,
+   minCoveragePct:minCov,missing,
+   reason:"composite_coverage_below_declared_minimum_abstain",gaps,
+   approvedForecasts:0,hypothetical:true};
+ const idx=list=>list.reduce((s,c)=>s+c.score*c.weight,0)
+  /list.reduce((s,c)=>s+c.weight,0);
+ const index=idx(scored);
+ const contributions=scored.map(c=>({id:c.id,score:c.score,
+   weight:c.weight,weightSharePct:_r70(c.weight/scoredW*100),
+   contribution:_r70(c.score*c.weight/scoredW)}))
+  .sort((a,b)=>b.contribution-a.contribution);
+ const sensitivity=scored.map(c=>{
+  const low=scored.map(x=>x===c?{...x,score:Math.max(0,x.score-delta)}:x);
+  const high=scored.map(x=>x===c?{...x,score:Math.min(100,x.score+delta)}:x);
+  const loo=scored.length>1?idx(scored.filter(x=>x!==c)):null;
+  return{id:c.id,indexIfScoreMinusDelta:_r70(idx(low)),
+   indexIfScorePlusDelta:_r70(idx(high)),
+   leaveOneOutIndex:loo==null?null:_r70(loo),
+   leaveOneOutSwing:loo==null?null:_r70(Math.abs(loo-index))};});
+ const equalWeightIndex=_r70(scored.reduce((s,c)=>s+c.score,0)/scored.length);
+ return{ok:true,abstained:false,hypothetical:true,approvedForecasts:0,
+  index:_r70(index),coveragePct,minCoveragePct:minCov,missing,
+  band:index<25?"low_declared_band":index<50?"moderate_declared_band"
+   :index<75?"elevated_declared_band":"severe_declared_band",
+  contributions,sensitivityDelta:delta,sensitivity,
+  sensitivityRange:[_r70(Math.min(index,
+    ...sensitivity.map(s=>s.indexIfScoreMinusDelta))),
+   _r70(Math.max(index,...sensitivity.map(s=>s.indexIfScorePlusDelta)))],
+  equalWeightIndex,
+  maxLeaveOneOutSwing:scored.length>1
+   ?Math.max(...sensitivity.map(s=>s.leaveOneOutSwing)):null,
+  gaps,note:"declared_weights_composite_not_official_index"};};
+
+/* ---- V66 تكلفة عدم التحرك 1/3/6 أشهر: افتراض نمو معلن، لا توقع ---- */
+EC.costOfInaction=(inp={})=>{
+ inp=(inp&&typeof inp==="object")?inp:{};
+ const exposure=inp.monthlyExposureBn,action=inp.actionCostNowBn??0;
+ const gPct=inp.escalationPctPerMonth,u=inp.uncertaintyPct??30;
+ if(!_fin49(exposure,0,1e6)||!_fin49(action,0,1e6)
+  ||!_fin49(gPct,-20,50)||!_fin49(u,0,100))
+  return{ok:false,abstained:true,
+   reason:"inaction_needs_declared_exposure_escalation_uncertainty"};
+ const g=gPct/100;
+ const rows=[1,3,6].map(h=>{
+  let cumulativeExtra=0;
+  for(let m=1;m<=h;m++)cumulativeExtra+=exposure*(Math.pow(1+g,m)-1);
+  const actionLater=action*Math.pow(1+g,h);
+  const total=cumulativeExtra+(actionLater-action);
+  const band=Math.abs(total)*u/100;
+  return{months:h,monthlyExtraAtHorizon:_r70(exposure*(Math.pow(1+g,h)-1)),
+   cumulativeExtra:_r70(cumulativeExtra),
+   actionCostLater:_r70(actionLater),
+   actionCostIncrease:_r70(actionLater-action),
+   totalDelayCost:_r70(total),
+   uncertaintyLow:_r70(total-band),uncertaintyHigh:_r70(total+band)};});
+ return{ok:true,abstained:false,hypothetical:true,approvedForecasts:0,
+  monthlyExposureBn:exposure,actionCostNowBn:action,
+  escalationPctPerMonth:gPct,uncertaintyPct:u,rows,
+  verdict:(exposure===0&&action===0)||gPct===0
+   ?"zero_delay_cost_under_declared_assumptions"
+   :gPct>0?"delay_costs_more_under_declared_escalation_assumption"
+   :"delay_saves_under_declared_negative_escalation_not_a_forecast",
+  assumptions:["monthly_exposure_escalates_at_declared_rate_each_month",
+   "action_cost_escalates_at_same_declared_rate",
+   "uncertainty_band_is_declared_percentage_not_confidence_interval"],
+  gaps:["escalation_rate_is_user_assumption_not_a_forecast",
+   "no_discounting_or_second_order_effects_modelled",
+   "hypothetical_amounts_not_government_figures"],
+  note:"cost_of_waiting_under_declared_assumptions_only"};};
+
+/* ---- V67 تعارض السياسات: مصفوفة آثار معلنة، بلا فائز أو توصية ---- */
+EC.policyConflict=(inp={})=>{
+ inp=(inp&&typeof inp==="object")?inp:{};
+ const objectives=Array.isArray(inp.objectives)?inp.objectives:null;
+ const policies=Array.isArray(inp.policies)?inp.policies:null;
+ const thr=inp.threshold??10;
+ if(!objectives||objectives.length<2||objectives.length>8
+  ||new Set(objectives).size!==objectives.length
+  ||objectives.some(o=>typeof o!=="string"||!o.trim())
+  ||!policies||policies.length<2||policies.length>8
+  ||!_fin49(thr,1,100))
+  return{ok:false,abstained:true,
+   reason:"conflict_needs_2_to_8_objectives_and_policies"};
+ const ids=new Set(),complete=[],incomplete=[];
+ for(const p of policies){
+  if(!p||typeof p.id!=="string"||!p.id.trim()||ids.has(p.id)
+   ||!p.effects||typeof p.effects!=="object")
+   return{ok:false,abstained:true,reason:"conflict_policy_invalid"};
+  ids.add(p.id);
+  const vals=objectives.map(o=>p.effects[o]);
+  if(vals.some(v=>v!=null&&!_fin49(v,-100,100)))
+   return{ok:false,abstained:true,
+    reason:"conflict_effect_outside_minus100_to_100"};
+  if(vals.some(v=>v==null))incomplete.push(p.id);
+  else complete.push(p);}
+ if(complete.length<2)
+  return{ok:false,abstained:true,incomplete,
+   reason:"conflict_needs_two_complete_policies_missing_not_zero",
+   approvedForecasts:0,hypothetical:true};
+ const pairs=[];
+ for(let i=0;i<complete.length;i++)for(let j=i+1;j<complete.length;j++){
+  const a=complete[i],b=complete[j];
+  const conflict=[],aligned=[];let cSum=0,aSum=0;
+  objectives.forEach(o=>{const x=a.effects[o],y=b.effects[o];
+   if(Math.abs(x)>=thr&&Math.abs(y)>=thr){
+    if(Math.sign(x)!==Math.sign(y)){conflict.push(o);
+     cSum+=Math.min(Math.abs(x),Math.abs(y));}
+    else{aligned.push(o);aSum+=Math.min(Math.abs(x),Math.abs(y));}}});
+  pairs.push({a:a.id,b:b.id,conflictObjectives:conflict,
+   alignedObjectives:aligned,
+   conflictIntensity:_r70(cSum/objectives.length),
+   alignmentIntensity:_r70(aSum/objectives.length)});}
+ const summaries=complete.map(p=>{
+  const helped=objectives.filter(o=>p.effects[o]>=thr);
+  const harmed=objectives.filter(o=>p.effects[o]<=-thr);
+  const vals=objectives.map(o=>p.effects[o]);
+  const worstO=objectives[vals.indexOf(Math.min(...vals))];
+  const bestO=objectives[vals.indexOf(Math.max(...vals))];
+  const dominatedBy=complete.filter(q=>q!==p
+   &&objectives.every(o=>q.effects[o]>=p.effects[o])
+   &&objectives.some(o=>q.effects[o]>p.effects[o])).map(q=>q.id);
+  return{id:p.id,helped,harmed,
+   neutral:objectives.filter(o=>Math.abs(p.effects[o])<thr),
+   internalTradeoff:helped.length>0&&harmed.length>0,
+   netMeanDeclaredEqualWeight:_r70(vals.reduce((s,v)=>s+v,0)/vals.length),
+   worst:{objective:worstO,effect:p.effects[worstO]},
+   best:{objective:bestO,effect:p.effects[bestO]},
+   dominatedBy,pareto:dominatedBy.length===0};});
+ return{ok:true,abstained:false,hypothetical:true,approvedForecasts:0,
+  objectives,threshold:thr,pairs,summaries,incomplete,
+  pairsWithConflict:pairs.filter(p=>p.conflictObjectives.length).length,
+  totalPairs:pairs.length,recommendation:null,winner:null,
+  gaps:["effects_are_declared_hypothetical_judgements_minus100_to_100",
+   "equal_weight_net_mean_is_declared_not_a_recommendation",
+   "no_political_or_implementation_feasibility_modelled"],
+  note:"conflict_map_only_no_winner_declared"};};
+
+/* ---- V68 تقييم قرار مقابل أهداف: تجاوز/تحقق/إخفاق/مفقود، بلا درجة مركبة ---- */
+EC.decisionEvaluation=(inp={})=>{
+ inp=(inp&&typeof inp==="object")?inp:{};
+ const targets=Array.isArray(inp.targets)?inp.targets:null;
+ if(!targets||targets.length<1||targets.length>12)
+  return{ok:false,abstained:true,
+   reason:"evaluation_needs_1_to_12_targets"};
+ const ids=new Set(),items=[];
+ for(const t of targets){
+  if(!t||typeof t.id!=="string"||!t.id.trim()||ids.has(t.id)
+   ||!_fin49(t.target,-1e12,1e12)
+   ||!(t.actual==null||_fin49(t.actual,-1e12,1e12))
+   ||!_fin49(t.tolerancePct??0,0,100)
+   ||!["higher_better","lower_better"].includes(t.direction)
+   ||!_fin49(t.weight??1,0.0001,1000))
+   return{ok:false,abstained:true,reason:"evaluation_target_invalid"};
+  ids.add(t.id);
+  const tol=t.tolerancePct??0,weight=t.weight??1;
+  if(t.actual==null){items.push({id:t.id,target:t.target,actual:null,
+    direction:t.direction,tolerancePct:tol,weight,status:"missing",
+    deviationAbs:null,deviationPct:null});continue;}
+  const band=t.target!==0?Math.abs(t.target)*tol/100:tol;
+  const dev=t.actual-t.target;
+  const devPct=t.target!==0?_r70(dev/Math.abs(t.target)*100):null;
+  const higher=t.direction==="higher_better";
+  const status=(higher?t.actual>t.target+band:t.actual<t.target-band)
+   ?"exceeded"
+   :(higher?t.actual>=t.target-band:t.actual<=t.target+band)
+   ?"met":"missed";
+  items.push({id:t.id,target:t.target,actual:t.actual,
+   direction:t.direction,tolerancePct:tol,weight,status,
+   deviationAbs:_r70(dev),deviationPct:devPct,
+   favourableDeviationPct:devPct==null?null:_r70(higher?devPct:-devPct),
+   toleranceBand:_r70(band)});}
+ const counts={exceeded:0,met:0,missed:0,missing:0};
+ items.forEach(i=>counts[i.status]++);
+ const evaluated=items.filter(i=>i.status!=="missing");
+ if(!evaluated.length)
+  return{ok:false,abstained:true,items,counts,compositeScore:null,
+   reason:"evaluation_all_actuals_missing_abstain",
+   approvedForecasts:0,hypothetical:true};
+ const wEval=evaluated.reduce((s,i)=>s+i.weight,0);
+ const wMet=evaluated.filter(i=>i.status!=="missed")
+  .reduce((s,i)=>s+i.weight,0);
+ return{ok:true,abstained:false,hypothetical:true,approvedForecasts:0,
+  items,counts,compositeScore:null,
+  coveragePct:_r70(evaluated.length/items.length*100),
+  weightedMetSharePct:_r70(wMet/wEval*100),
+  verdict:counts.missing>0?"incomplete_missing_actuals"
+   :counts.missed>0?"some_targets_missed":"all_targets_met_or_exceeded",
+  gaps:["targets_and_actuals_are_user_entered_hypothetical_unless_sourced",
+   "tolerance_band_is_declared_percentage_or_absolute_if_target_zero",
+   "met_share_is_not_a_composite_performance_score"],
+  note:"separate_target_statuses_no_composite_score"};};
+
+/* ---- V69 ذاكرة اقتصادية: موجود/افتراضي موسوم فقط، لا تاريخ مختلق ---- */
+EC.economicMemory=(inp={})=>{
+ inp=(inp&&typeof inp==="object")?inp:{};
+ const entries=Array.isArray(inp.entries)?inp.entries:null;
+ const kindFilter=inp.kind&&inp.kind!=="all"?inp.kind:null;
+ const q=String(inp.query||"").trim().toLowerCase();
+ if(!entries||entries.length>500
+  ||(kindFilter&&!["licensed","hypothetical","user_entered"]
+    .includes(kindFilter)))
+  return{ok:false,abstained:true,
+   reason:"memory_needs_up_to_500_entries_and_valid_kind_filter"};
+ const seen=new Set(),valid=[],rejected=[];
+ entries.forEach((e,i)=>{
+  const bad=!e||typeof e.id!=="string"||!e.id.trim()||seen.has(e.id)
+   ||typeof e.label!=="string"||!e.label.trim()
+   ||!["licensed","hypothetical","user_entered"].includes(e.kind)
+   ||typeof e.source!=="string"||!e.source.trim()
+   ||!(e.date==null||EC.validDate(e.date));
+  if(bad){rejected.push({index:i,id:e&&e.id?String(e.id):"",
+    reason:"memory_entry_needs_unique_id_label_kind_source_valid_date"});
+   return;}
+  seen.add(e.id);
+  valid.push({id:e.id,label:e.label.trim().slice(0,300),kind:e.kind,
+   source:e.source.trim().slice(0,300),date:e.date||null,
+   detail:String(e.detail||"").slice(0,300)});});
+ const countsByKind={licensed:0,hypothetical:0,user_entered:0};
+ valid.forEach(e=>countsByKind[e.kind]++);
+ const hits=valid.filter(e=>(!kindFilter||e.kind===kindFilter)
+  &&(!q||[e.id,e.label,e.source,e.detail,e.date||""]
+    .join(" ").toLowerCase().includes(q)))
+  .sort((a,b)=>(b.date||"")<(a.date||"")?-1:(b.date||"")>(a.date||"")?1
+   :a.id<b.id?-1:1);
+ if(!hits.length)
+  return{ok:false,abstained:true,entries:[],rejected,countsByKind,
+   totalValid:valid.length,
+   reason:"memory_no_matching_entries_absence_is_not_evidence",
+   approvedForecasts:0,hypothetical:true};
+ return{ok:true,abstained:false,hypothetical:true,approvedForecasts:0,
+  entries:hits,rejected,countsByKind,totalValid:valid.length,
+  matched:hits.length,
+  gaps:["memory_contains_only_supplied_snapshot_hypothetical_user_entries",
+   "absence_of_an_entry_is_not_evidence_nothing_happened",
+   "hypothetical_entries_are_not_historical_events"],
+  note:"labelled_memory_only_no_invented_history"};};
+
+/* ---- V70 غرفة عمليات: تجميع لوحات V65–V69 بفحوص منفصلة، بلا توصية ---- */
+EC.operationsRoom=(inp={})=>{
+ inp=(inp&&typeof inp==="object")?inp:{};
+ const checks=[];const add=(id,level,detail)=>checks.push({id,level,detail});
+ const idx=inp.index&&typeof inp.index==="object"?inp.index:null;
+ add("composite_index_panel",
+  idx&&_fin49(idx.value,0,100)&&_fin49(idx.coveragePct,70,100)?"pass"
+  :idx&&_fin49(idx.value,0,100)?"warn":"fail",
+  idx&&_fin49(idx.value,0,100)
+   ?idx.value+"/100 coverage "+idx.coveragePct+"%":"missing_or_abstained");
+ const delay=inp.delay&&typeof inp.delay==="object"?inp.delay:null;
+ add("cost_of_inaction_panel",
+  delay&&_fin49(delay.total6,-1e9,1e9)?"pass":"fail",
+  delay&&_fin49(delay.total6,-1e9,1e9)
+   ?"6mo "+delay.total6+" bn (hypothetical)":"missing_or_abstained");
+ const conf=inp.conflict&&typeof inp.conflict==="object"?inp.conflict:null;
+ add("policy_conflict_panel",
+  conf&&_int64(conf.totalPairs,1,100)
+   ?(conf.pairsWithConflict>0?"warn":"pass"):"fail",
+  conf&&_int64(conf.totalPairs,1,100)
+   ?conf.pairsWithConflict+"/"+conf.totalPairs+" pairs conflict"
+   :"missing_or_abstained");
+ const ev=inp.evaluation&&typeof inp.evaluation==="object"
+  ?inp.evaluation:null;
+ add("decision_evaluation_panel",
+  ev&&_int64(ev.total,1,100)
+   ?(ev.missed>0||ev.missing>0?"warn":"pass"):"fail",
+  ev&&_int64(ev.total,1,100)
+   ?"missed "+ev.missed+" missing "+ev.missing+" of "+ev.total
+   :"missing_or_abstained");
+ const mem=inp.memory&&typeof inp.memory==="object"?inp.memory:null;
+ add("economic_memory_panel",
+  mem&&_int64(mem.licensed,1,100000)?"pass"
+  :mem&&_int64(mem.entries,1,100000)?"warn":"fail",
+  mem&&_int64(mem.entries,0,100000)
+   ?mem.entries+" entries, "+(mem.licensed??0)+" licensed"
+   :"missing_or_empty");
+ const approved=_fin49(inp.approvedForecasts,0,1e9)
+  ?inp.approvedForecasts:null;
+ add("approved_forecasts_zero",approved===0?"pass":"fail",
+  approved==null?"unknown":String(approved));
+ const age=_fin49(inp.snapshotAgeDays,-1e9,1e9)?inp.snapshotAgeDays:null;
+ add("snapshot_age",age==null?"warn":age<0?"fail"
+  :age<=45?"pass":age<=90?"warn":"fail",
+  age==null?"unknown":age+"d");
+ const counts={pass:0,warn:0,fail:0};
+ checks.forEach(c=>counts[c.level]++);
+ const briefMarkdown=[
+  "# موجز غرفة عمليات — بوصلة الاقتصاد / Operations-room brief","",
+  "- اللقطة / Snapshot: "+(inp.snapshot||"unknown")
+   +" · كما في / As of: "+(inp.as_of||"unknown"),
+  "- صفر توقعات معتمدة — لا اعتماد تشغيلي/حكومي، أرقام افتراضية موسومة.",
+  "- Zero approved forecasts — no operational/government approval.","",
+  ...checks.map(c=>"- ["+c.level+"] "+c.id+": "+c.detail),"",
+  "لا توصية قرار آلية: اللوحات للنقاش البشري فقط.",
+  "No automated decision recommendation: panels are for human discussion.",
+  ""].join("\n");
+ return{ok:counts.fail===0,abstained:false,hypothetical:true,
+  approvedForecasts:0,checks,counts,compositeScore:null,
+  recommendation:null,briefMarkdown,
+  verdict:counts.fail>0?"not_ready_missing_or_failed_panels"
+   :counts.warn>0?"discuss_with_declared_gaps"
+   :"ready_for_human_discussion_only",
+  gaps:["operations_room_aggregates_declared_panels_not_live_feeds",
+   "no_automated_decision_recommendation",
+   "hypothetical_panels_are_not_government_figures"],
+  note:"separate_panel_checks_human_discussion_only"};};
+EC.V65_V70=["composite_index_declared_weights","cost_of_inaction_horizons",
+ "policy_conflict_map","decision_evaluation_vs_targets",
+ "economic_memory_labelled_only","operations_room_panels"];

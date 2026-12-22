@@ -528,3 +528,871 @@ console.log(`CHART-CLARITY TOTAL ${n} tests passed`);
  A(appSrc.includes('if(view==="lab")')&&appSrc.indexOf('if(view==="lab")')<appSrc.indexOf("V2.0 ب"),"V2.1 lab binding inside render");
 }
 console.log(`V2 TOTAL ${n} tests passed`);
+
+// V20–V29 research labs
+{
+ const mkPts=(n0,start=100,step=1)=>Array.from({length:n0},(_,i)=>{
+  const y=2023+Math.floor(i/12),m=String(i%12+1).padStart(2,"0");
+  return [`${y}-${m}-01`,start+i*step,`${y}-${m}-28`]});
+ const pts=mkPts(36);
+ // V20 nowcast: exact on linear, abstains short, future vintage poison ignored
+ const nc=EC.nowcast(pts,{asOf:"2025-12-31"});
+ A(nc.ok&&nc.estimate===136&&nc.nextPeriod==="2026-01-01"&&nc.approved===false,
+   "V20 nowcast linear estimate 136 next 2026-01-01 unapproved");
+ A(EC.nowcast(pts.slice(0,12)).abstained,"V20 nowcast abstains below 13");
+ const poison=[...pts,["2025-12-01",99999,"2026-06-01"],["2026-01-01",99999,"2026-06-01"]];
+ A(EC.nowcast(poison,{asOf:"2025-12-31"}).estimate===136,
+   "V20 nowcast ignores future-available vintages (no leakage)");
+ A(EC.nowcast(pts.map(p=>[p[0],p[1],null])).abstained,
+   "V20 nowcast fail-closed without available_date");
+ const dubai=Object.values(D.series).find(s=>s.series_id.includes("dubai_usd_bbl"));
+ const ncD=EC.nowcast(dubai.history,{asOf:D.as_of});
+ A(ncD.ok&&isFinite(ncD.estimate)&&ncD.lo<=ncD.estimate&&ncD.estimate<=ncD.hi
+   &&ncD.lastValue===90.2,"V20 nowcast on licensed Dubai series, interval ordered");
+ // V21 early warning levels + grey abstention + percentile
+ const ew=EC.earlyWarning([
+  {id:"oil",value:96,threshold:95,direction:"above",history:mkPts(24).map(p=>p[1])},
+  {id:"res",value:3.1,threshold:3,direction:"below"},
+  {id:"debt",value:40,threshold:50,direction:"above"},
+  {id:"missing",value:null,threshold:1}]);
+ A(ew.level==="red"&&ew.counts.red===1&&ew.counts.amber===1&&ew.counts.green===1
+   &&ew.counts.grey===1&&ew.evaluated===3,"V21 early warning red/amber/green/grey counts");
+ A(ew.signals[0].percentile===null||ew.signals[0].percentile>=0,
+   "V21 percentile computed or null");
+ A(EC.earlyWarning([{id:"x",value:null,threshold:null}]).level==="grey",
+   "V21 all-missing is grey, not green");
+ // V22 stress grid: worst corner, fx does not move USD residual, caps
+ const st=EC.stressGrid({fin:2,finMonth:5},{});
+ A(st.combos===36&&Math.abs(st.worst.residual-1.578)<1e-9
+   &&st.worst.oilShock===60&&st.worst.gasShock===80,"V22 stress worst corner 1.578");
+ const stFx=EC.stressGrid({fin:2,finMonth:5},{oil:[20],gas:[40],fx:[0,30]});
+ A(Math.abs(stFx.rows[0].residual-stFx.rows[1].residual)<1e-9
+   &&stFx.rows[0].egpBurdenDelta!==stFx.rows[1].egpBurdenDelta,
+   "V22 FX shock moves EGP burden only");
+ A((()=>{try{EC.stressGrid({},{oil:[0,1,2,3,4,5,6,7,8,9]});return false}catch(e){return true}})(),
+   "V22 stress grid size validated");
+ // V23 twin: levers move residual/peak, sequential run, validation
+ const tw=EC.digitalTwin({oilShock:20,gasShock:40,fxShock:10,fin:2,finMonth:5},
+  {demandCutPct:10,exportBoostBn:0.5,finMonth:2});
+ A(Math.abs(tw.base.residual-0.594)<1e-9&&tw.twin.residual===0
+   &&tw.twin.peakAfter<tw.base.peakAfter&&tw.rows.length===6,
+   "V23 twin levers cut residual and peak-after");
+ const run=EC.twinRun({oilShock:20,gasShock:40,fxShock:10,fin:2,finMonth:5},
+  [{name:"early",levers:{finMonth:2}},{name:"cut",levers:{demandCutPct:10}}]);
+ A(run.log.length===2&&run.final.residual<run.log[0].residual,
+   "V23 twinRun cumulative steps");
+ A((()=>{try{EC.digitalTwin({},{demandCutPct:95});return false}catch(e){return true}})(),
+   "V23 twin lever range validated");
+ // V24 policy: early beats late, tie declared, unknown cost
+ const pol=EC.policySim({oilShock:20,gasShock:40,fxShock:10,fin:2,finMonth:5},
+  [{name:"late",fin:2,finMonth:5,costRate:0.05},
+   {name:"early",fin:2,finMonth:1,costRate:0.05}]);
+ A(pol.choice.name==="early"&&pol.scored[0].dominated,"V24 policy early financing wins, late dominated");
+ const polTie=EC.policySim({oilShock:20,gasShock:40,fxShock:10,fin:2,finMonth:5},
+  [{name:"A",fin:2,finMonth:1,costRate:0.05},{name:"B",fin:2,finMonth:1,costRate:0.05}]);
+ A(polTie.choice===null&&polTie.tied.length===2,"V24 policy full tie declared");
+ // V25 reverse: feasible amount, infeasible after peak, max oil shock closed form
+ const rv=EC.reverseSolve({oilShock:20,gasShock:40,fxShock:10,fin:2,finMonth:5},
+  {residualTarget:0.594,peakTarget:5,finMonth:2});
+ A(rv.feasible&&Math.abs(rv.amount-2)<1e-9&&Math.abs(rv.maxOilShockPct-20)<1e-6,
+   "V25 reverse amount 2 and max oil shock 20%");
+ const rvBad=EC.reverseSolve({oilShock:20,gasShock:40,fxShock:10,fin:2,finMonth:5},
+  {residualTarget:0.594,peakTarget:5,finMonth:5});
+ A(!rvBad.feasible&&rvBad.amount===null&&rvBad.latestMonthForPeak===3,
+   "V25 reverse after peak infeasible declared");
+ // V26 sourced assistant: citations, glossary, abstention, zero forecasts
+ const scen=EC.whatif({oilShock:20,gasShock:40,fxShock:10,fin:2,finMonth:5});
+ const aGap=EC.sourcedAnswer("ما الفجوة المتبقية؟",
+  {series:D.series,scenarioResult:scen,snapshot:D.snapshot_id,asOf:D.as_of,lang:"ar"});
+ A(!aGap.abstained&&aGap.text.includes("0.594")&&aGap.citations.length===1
+   &&aGap.citations[0].snapshot===D.snapshot_id,"V26 assistant gap answer cited with snapshot");
+ const aSeries=EC.sourcedAnswer("نفط دبي",
+  {series:D.series,snapshot:D.snapshot_id,asOf:D.as_of,lang:"ar"});
+ A(!aSeries.abstained&&aSeries.citations[0].source.includes("World Bank"),
+   "V26 assistant series answer cites source/licence");
+ A(EC.sourcedAnswer("ما التوأم الرقمي؟",{lang:"ar"}).text.includes("V23"),
+   "V26 assistant glossary twin");
+ A(EC.sourcedAnswer("سؤال بلا دليل إطلاقًا zzz",{series:D.series,lang:"ar"}).abstained,
+   "V26 assistant abstains without evidence");
+ A(EC.sourcedAnswer("هل توجد توقعات معتمدة؟",{lang:"ar"}).text.includes("صفر"),
+   "V26 assistant zero approved forecasts");
+ // V27 auto EDA: slope, duplicates/gaps/outliers counted, abstains short
+ const edaPts=[...mkPts(24),["2024-06-01",999,"2024-06-28"],["bad",1,null]];
+ const eda=EC.autoEDA(edaPts);
+ A(eda.ok&&eda.duplicatePeriods===1&&eda.invalidRows===1&&eda.n===24,
+   "V27 EDA counts duplicates/invalid, dedupes period");
+ A(Math.abs(EC.autoEDA(pts).slopePerStep-1)<1e-9
+   &&EC.autoEDA(pts).seasonality.length===12,"V27 EDA slope 1 and monthly seasonality");
+ A(EC.autoEDA(pts.slice(0,3)).abstained,"V27 EDA abstains below 4");
+ A(EC.autoEDA(dubai.history).ok&&EC.autoEDA(dubai.history).n===240,
+   "V27 EDA on licensed Dubai window");
+ // V28 anomaly: spike flagged, clean linear none, abstains, zero-MAD
+ const anPts=[...mkPts(30),["2025-07-01",500,"2025-07-28"]];
+ const an=EC.anomalies(anPts,{window:12});
+ A(an.ok&&an.flagCount===1&&an.flags[0].period==="2025-07-01",
+   "V28 anomaly spike flagged by trailing MAD");
+ A(EC.anomalies(mkPts(40),{window:12}).flagCount===0,
+   "V28 clean linear series no flags");
+ A(EC.anomalies(mkPts(10),{window:24}).abstained,"V28 anomaly abstains short");
+ const constPts=Array.from({length:20},(_,i)=>{
+  const y=2024+Math.floor(i/12),m=String(i%12+1).padStart(2,"0");
+  return [`${y}-${m}-01`,i===19?11:10,`${y}-${m}-28`]});
+ A(EC.anomalies(constPts,{window:12}).flags[0].robustZ===null,
+   "V28 zero-MAD deviation flagged without fake z");
+ // V29 root cause: exact sum, shares, floor effect, fx note
+ const rc=EC.rootCause({oilShock:20,gasShock:40,fxShock:10,fin:2,finMonth:5},
+  {oilShock:60,gasShock:40,fxShock:30,fin:1,finMonth:2});
+ A(Math.abs(rc.unexplained)<1e-9&&Math.abs(rc.totalChange-1.9)<1e-9
+   &&Math.abs(rc.parts.reduce((x,p)=>x+p.shareOfMovement,0)-1)<1e-9,
+   "V29 root cause exact sum, shares sum to 1");
+ const rcFloor=EC.rootCause({oilShock:20,gasShock:40,fxShock:10,fin:5,finMonth:1},
+  {oilShock:20,gasShock:40,fxShock:10,fin:2,finMonth:1});
+ A(Math.abs(rcFloor.unexplained)<1e-9
+   &&rcFloor.parts.some(p=>p.key==="residual_floor"&&Math.abs(p.value)>0),
+   "V29 zero-floor effect explicit, still exact");
+ A(appSrc.includes("V29_NAV")&&appSrc.includes("sourcedAnswer")
+   &&appSrc.includes("مختبرات بحثية")&&EC.V20_V29.length===10,
+   "V20-V29 UI wired: nav group, sourced assistant, 10 engines");
+ console.log(`V20-V29 TOTAL ${n} tests passed`);
+}
+
+// V30–V39 research labs
+{
+ const mkPts=(n0,start=100,step=1)=>Array.from({length:n0},(_,i)=>{
+  const y=2023+Math.floor(i/12),m=String(i%12+1).padStart(2,"0");
+  return [`${y}-${m}-01`,start+i*step,`${y}-${m}-28`]});
+ const pts=mkPts(48);
+ const dubai=Object.values(D.series).find(s=>s.series_id.includes("dubai_usd_bbl"));
+ const gdelt=Object.values(D.series).filter(s=>s.series_id.includes("gdelt"));
+ // V30 news: sourced only, no headlines invented, unsourced dropped, abstain
+ const ni=EC.newsIntel(gdelt);
+ A(ni.ok&&ni.evaluated===2&&ni.headlines.length===0&&ni.sentiment===null
+   &&ni.rows.every(r=>r.source.includes("GDELT")),
+   "V30 news sourced GDELT volume, zero invented headlines/sentiment");
+ A(EC.newsIntel([{series_id:"x",label_ar:"خبر",history:pts}]).droppedUnsourced===1
+   &&EC.newsIntel([]).abstained,"V30 unsourced dropped, empty abstains");
+ A(EC.newsIntel(gdelt,{keyword:"gold"}).evaluated===1
+   &&EC.newsIntel(gdelt,{keyword:"zzz-no-match"}).abstained,
+   "V30 keyword filter narrows, no-match abstains");
+ // V31 explain: exact sum, shares, counterfactual, abstain short, Dubai real
+ const xi=EC.explainRidge(pts);
+ A(xi.ok&&Math.abs(xi.unexplained)<1e-9&&xi.parts.length===3
+   &&Math.abs(xi.prediction-(xi.lastValue+xi.predictedChange))<1e-9,
+   "V31 ridge explanation exact sum, zero unexplained");
+ A(xi.counterfactual.length===3&&EC.explainRidge(pts.slice(0,10)).abstained,
+   "V31 counterfactuals present, short series abstains");
+ const xiD=EC.explainRidge(dubai.history);
+ A(xiD.ok&&isFinite(xiD.prediction)&&Math.abs(xiD.unexplained)<1e-9,
+   "V31 explanation on licensed Dubai series");
+ // V32 monitor: stable green on linear, degradation red, abstain, Dubai
+ const mm=EC.modelMonitor(pts);
+ A(mm.ok&&mm.status==="green"&&mm.maeDrift<1e-9,"V32 linear series stable green");
+ const wild=[...mkPts(30),...Array.from({length:18},(_,i)=>{
+   const y=2025+Math.floor((6+i)/12),m=String((6+i)%12+1).padStart(2,"0");
+   return [`${y}-${m}-01`,130+(i%2?40:-40),`${y}-${m}-28`]})];
+ A(EC.modelMonitor(wild).status==="red","V32 volatile second half red");
+ A(EC.modelMonitor(pts.slice(0,20)).abstained
+   &&EC.modelMonitor(dubai.history,{asOf:D.as_of}).ok,
+   "V32 abstains short, monitors licensed Dubai");
+ // V33 auto research: claims sourced, keyword, abstain no-match
+ const ar=EC.autoResearch(Object.values(D.series));
+ A(ar.ok&&ar.claimCount>0&&ar.claims.every(c=>c.source&&c.period_start&&c.licence),
+   "V33 every research claim carries source/period/licence");
+ A(EC.autoResearch(Object.values(D.series),{keyword:"دبي"}).claims
+    .every(c=>c.label_ar.includes("دبي"))
+   &&EC.autoResearch(Object.values(D.series),{keyword:"zzz-no-match"}).abstained,
+   "V33 keyword narrows claims, no-match abstains");
+ // V34 peers: inflation comparable, Egypt absent declared, <3 abstains
+ const peerRows=[];
+ Object.values(D.series).forEach(s=>{const m=/iso3_([a-z]{3})__series_(.+?)__value/.exec(s.series_id);
+  if(m&&s.latest)peerRows.push({country:m[1].toUpperCase(),indicator:m[2],
+   value:s.latest.value,unit:s.unit,period:s.latest.period_start,
+   source:s.source,licence:s.licence});});
+ const pc=EC.peerCompare(peerRows);
+ const infl=pc.indicators.find(x=>x.indicator==="inflation_cpi_annual_pct");
+ A(pc.ok&&infl.comparable&&infl.peerCount===4&&infl.egypt===null
+   &&infl.peers[0].rank===1,"V34 inflation peers comparable, Egypt absent declared");
+ A(pc.indicators.some(x=>x.abstained&&x.peerCount<3)
+   &&EC.peerCompare([{country:"EGY",indicator:"x",value:1,unit:"%",source:"s"}]).abstained,
+   "V34 fewer than 3 peers abstains");
+ A(EC.peerCompare([{country:"EGY",indicator:"x",value:1,unit:"%",source:"s"},
+   {country:"TUR",indicator:"x",value:2,unit:"usd",source:"s"},
+   {country:"ZAF",indicator:"x",value:3,unit:"%",source:"s"}])
+   .indicators[0].unitMismatch,"V34 unit mismatch flagged, not compared");
+ // V35 governorates: 27 tiles, schematic, no licensed boundaries, user values
+ const gm0=EC.governorateMap({});
+ A(gm0.tiles.length===27&&gm0.noData===27&&gm0.schematic
+   &&gm0.licensedBoundaries===false&&gm0.abstained,
+   "V35 27 schematic tiles, no data, no licensed boundaries");
+ const gm=EC.governorateMap({cairo:10,giza:0,atlantis:5,cairo2:"x"});
+ A(gm.withData===2&&gm.rejected.includes("atlantis")
+   &&gm.tiles.find(t=>t.id==="cairo").provenance==="user_entered_not_official"
+   &&gm.tiles.find(t=>t.id==="cairo").bucket===4,
+   "V35 user values labelled, unknown governorate rejected");
+ // V36 sectors: coverage states, no composite, gap sector
+ const sec=EC.sectorDashboard([
+  {id:"energy",label_ar:"طاقة",label_en:"Energy",indicators:[dubai],gaps:[]},
+  {id:"water",label_ar:"مياه",label_en:"Water",indicators:[],gaps:["no licensed water"]}],
+  {asOf:D.as_of});
+ A(sec.ok&&sec.sectors[0].indicatorCount===1&&sec.sectors[1].coverage==="gap"
+   &&sec.gapSectors===1,"V36 sector coverage and gap declared, no composite");
+ // V37 trade: exact arithmetic, assumptions, abstain missing
+ const tr=EC.tradeExposure({fuelImportSharePct:20,reservesMonths:4,
+  currentAccountPctGdp:-3.8,fuelPriceShockPct:50});
+ A(tr.ok&&Math.abs(tr.newFuelSharePct-27.27272727272727)<1e-9
+   &&Math.abs(tr.stressedReservesMonths-3.636363636363636)<1e-9
+   &&tr.hypothetical&&tr.assumptions.length===4,
+   "V37 trade exposure exact share/reserves arithmetic");
+ A(EC.tradeExposure({reservesMonths:4}).abstained
+   &&EC.tradeExposure({fuelImportSharePct:120,reservesMonths:4}).abstained,
+   "V37 missing/invalid inputs abstain");
+ const fuelS=Object.values(D.series).find(s=>s.series_id.includes("fuel_imports_pct"));
+ const resS=Object.values(D.series).find(s=>s.series_id.includes("reserves_months_of_imports"));
+ A(EC.tradeExposure({fuelImportSharePct:fuelS.latest.value,
+   reservesMonths:resS.latest.value,fuelPriceShockPct:0}).newFuelSharePct
+   ===fuelS.latest.value,"V37 zero shock keeps licensed fuel share");
+ // V38 food/energy/water: aligned gas share, water gap, abstain empty
+ const lentil=Object.values(D.series).find(s=>s.series_id.includes("prices_wfp"));
+ const gasS=Object.values(D.series).find(s=>s.series_id.includes("source_type_gas"));
+ const totS=Object.values(D.series).find(s=>s.series_id.includes("source_type_total"));
+ const few=EC.foodEnergyWater({foodSeries:lentil,gasSeries:gasS,
+  totalGenerationSeries:totS});
+ A(few.ok&&few.food&&few.energy&&few.energy.gasSharePct>0
+   &&few.energy.gasSharePct<100&&few.waterGap&&few.water===null,
+   "V38 food+energy sourced, water gap with no invented value");
+ A(EC.foodEnergyWater({}).abstained
+   &&EC.foodEnergyWater({gasSeries:gasS}).energy===null,
+   "V38 empty abstains, gas without total gives no share");
+ // V39 labor/wages: ILOSTAT sourced, wage math, wage gap
+ const emp=Object.values(D.series).find(s=>s.series_id.includes("labour_ilostat"));
+ const lb=EC.laborWages({employmentSeries:emp});
+ A(lb.ok&&lb.employment&&lb.employment.source.includes("ILOSTAT")
+   &&lb.wageGap&&lb.wages===null,
+   "V39 employment sourced, wage gap declared without entry");
+ const lb2=EC.laborWages({employmentSeries:emp,wageNow:110,wagePrev:100,
+  inflationPct:10});
+ A(Math.abs(lb2.wages.nominalChangePct-10)<1e-9
+   &&Math.abs(lb2.wages.realChangePct)<1e-9
+   &&lb2.wages.provenance==="user_entered_not_official",
+   "V39 entered wage nominal/real math labelled user-entered");
+ A(EC.laborWages({}).abstained,"V39 empty abstains");
+ A(appSrc.includes("V39_NAV")&&appSrc.includes("govmap")
+   &&appSrc.includes("مختبرات V30–V39")&&EC.V30_V39.length===10
+   &&EC.GOVERNORATES.length===27,
+   "V30-V39 UI wired: nav group, 10 engines, 27 governorates");
+ console.log(`V30-V39 TOTAL ${n} tests passed`);
+}
+
+// V40–V49 debt/FDI/risk/outputs
+{
+ const findS=f=>Object.values(D.series).find(s=>s.series_id.includes(f));
+ const rows49=Object.values(D.series).filter(s=>s.latest).map(s=>({
+  id:s.series_id,label_ar:s.label_ar,label_en:s.label_en,value:s.latest.value,
+  unit:s.unit,period_start:s.latest.period_start,source:s.source,licence:s.licence}));
+ const ctx49={snapshot:D.snapshot_id,as_of:D.as_of,lang:"ar",
+  fx:{gap:2.744,fin:2,residual:0.744,peak:7.014,peakMonth:3},
+  items:["عنصر تجريبي"],rows:rows49};
+ // V40 debt: sourced indicators, exact path math, abstain empty
+ const db=EC.debtSustainability({
+  externalDebtSeries:findS("external_debt_stock_pct_gni"),
+  debtServiceSeries:findS("total_debt_service_pct_exports"),
+  shortTermSeries:findS("short_term_debt_pct_reserves"),
+  reservesSeries:findS("reserves_months_of_imports"),
+  debt0PctGdp:90,interestPct:10,growthPct:5,primaryBalancePct:2,years:5});
+ A(db.ok&&db.sourcedIndicators===4&&db.flags.length===4
+   &&db.flags.every(f=>f.basis.includes("not_imf_dsa")),
+   "V40 four sourced debt indicators, declared non-IMF thresholds");
+ A(Math.abs(db.path[1].debtPctGdp-(90*1.10/1.05-2))<1e-9
+   &&Math.abs(db.pbStar-90*0.05/1.05)<1e-9&&db.verdict==="rising_hypothetical",
+   "V40 hypothetical debt path and pb* exact arithmetic");
+ A(EC.debtSustainability({}).abstained
+   &&EC.debtSustainability({debt0PctGdp:50,interestPct:3,growthPct:6,
+     primaryBalancePct:1,years:3}).verdict==="falling_hypothetical",
+   "V40 empty abstains, r<g with surplus falls");
+ // V41 FDI: sourced, context periods, shock, abstain
+ const fd=EC.fdiAnalysis({fdiSeries:findS("fdi_net_inflows_pct_gdp"),
+  remittancesSeries:findS("remittances_received_pct_gdp"),
+  currentAccountSeries:findS("current_account_pct_gdp"),shockPp:-2});
+ A(fd.ok&&fd.fdi.source.includes("World Bank")&&fd.fdi.avg5!=null
+   &&fd.context.remittancesPeriod&&fd.gaps.length===4,
+   "V41 sourced FDI with context periods and declared gaps");
+ A(Math.abs(fd.shock.stressedPctGdp-(fd.fdi.latest.value-2))<1e-9
+   &&fd.shock.hypothetical,"V41 hypothetical pp shock exact, labelled");
+ A(EC.fdiAnalysis({}).abstained,"V41 no sourced FDI abstains");
+ // V42 geo/climate: WGI+GDELT signals, climate gap/entry, no composite
+ const gr=EC.geoClimateRisk({wgiSeries:findS("wgi_political_stability_est"),
+  newsSeries:Object.values(D.series).filter(s=>s.series_id.includes("gdelt"))});
+ A(gr.ok&&gr.signals.length>=2&&gr.compositeScore===null&&gr.climateGap,
+   "V42 sourced geo signals, climate gap, no invented composite");
+ const gr2=EC.geoClimateRisk({climate:{heatAnomalyC:2.5,rainfallChangePct:-25}});
+ A(gr2.signals.length===2&&gr2.counts.red===2
+   &&gr2.signals.every(s=>s.provenance==="user_entered_not_official"),
+   "V42 entered climate labelled user-entered with declared bands");
+ A(EC.geoClimateRisk({}).abstained,"V42 empty abstains");
+ // V43 builder: ops, render order, empty abstains
+ let bd=EC.reportBuilderOp(["title","summary","gaps"],{type:"move",id:"gaps",dir:"up"});
+ A(bd.blocks.join(",")==="title,gaps,summary","V43 move up reorders blocks");
+ bd=EC.reportBuilderOp(bd.blocks,{type:"add",id:"items"});
+ bd=EC.reportBuilderOp(bd.blocks,{type:"remove",id:"title"});
+ A(bd.blocks.join(",")==="gaps,summary,items"&&bd.available.length===4,
+   "V43 add/remove blocks with available list");
+ const rep43=EC.renderBuiltReport(bd.blocks,ctx49,"md");
+ A(rep43.ok&&rep43.text.indexOf("الفجوات")<rep43.text.indexOf("ملخص تنفيذي")
+   &&EC.renderBuiltReport([],ctx49).abstained,
+   "V43 rendered order follows blocks, empty abstains");
+ // V44 offline: single file, zero external refs, abstain
+ const of=EC.offlineReport(rows49,ctx49);
+ A(of.ok&&of.rows===rows49.length&&of.externalRefs===false
+   &&of.html.includes("addEventListener")&&of.html.includes(D.snapshot_id),
+   "V44 offline single-file interactive, zero external references");
+ A(EC.offlineReport([],ctx49).abstained
+   &&!EC.offlineReport([{label_ar:"<script>x</script>",value:1}],ctx49)
+     .html.includes("<script>x"),
+   "V44 empty abstains, labels escaped in embedded data");
+ // V45 pptx editable chart: native chart part + embedded workbook
+ const pp=EC.pptxEditableChart(rows49.slice(0,8),ctx49);
+ const ppTxt=Buffer.from(pp.bytes).toString("latin1");
+ A(pp.ok&&pp.editableChart&&ppTxt.includes("ppt/charts/chart1.xml")
+   &&ppTxt.includes("Microsoft_Excel_Worksheet1.xlsx")
+   &&ppTxt.includes("c:barChart")&&ppTxt.includes("numCache"),
+   "V45 PPTX native editable chart with embedded workbook");
+ A(EC.pptxEditableChart(rows49.slice(0,1),ctx49).abstained,
+   "V45 fewer than 2 rows abstains");
+ // V46 excel formulas + PowerQuery
+ const xl=EC.excelFormulas(rows49,ctx49);
+ const xlTxt=Buffer.from(xl.bytes).toString("latin1");
+ A(xl.ok&&xl.liveFormulas&&xlTxt.includes("<f>SUM(B2:B")
+   &&xlTxt.includes("AVERAGE(B2:B")&&xlTxt.includes("PowerQuery_M"),
+   "V46 XLSX live SUM/AVERAGE formulas plus PowerQuery sheet");
+ A(xl.powerQueryM.includes("Csv.Document")&&xl.instructions.includes("Power Query")
+   &&EC.excelFormulas([],ctx49).abstained,
+   "V46 PowerQuery M code and instructions, empty abstains");
+ // V47 PowerBI pack: files, honest no-connector
+ const pb=EC.powerBIPack(rows49,ctx49);
+ A(pb.ok&&Object.keys(pb.files).length===5&&pb.liveConnector===false
+   &&pb.pbix===false&&pb.instructions.includes("ليس ملف PBIX"),
+   "V47 PowerBI import pack, no live connector or PBIX claimed");
+ A(pb.files["economic-compass-measures.dax"].includes("SUM")
+   &&JSON.parse(pb.files["economic-compass-theme.json"]).name==="Economic Compass"
+   &&EC.powerBIPack([],ctx49).abstained,
+   "V47 DAX measures and theme JSON valid, empty abstains");
+ // V48 parquet/sdmx/json
+ const pq=EC.parquetExport(
+  [{name:"label",type:"string"},{name:"value",type:"double"}],
+  [["a",1.5],["ب",2.25]]);
+ A(pq.ok&&Buffer.from(pq.bytes.slice(0,4)).toString()==="PAR1"
+   &&Buffer.from(pq.bytes.slice(-4)).toString()==="PAR1"
+   &&pq.gaps.some(g=>g.includes("pyarrow")),
+   "V48 Parquet magic/footer, declared minimal subset");
+ A(EC.parquetExport([{name:"v",type:"double"}],[[null]]).abstained
+   &&EC.parquetExport([{name:"v",type:"double"}],[["x"]]).abstained,
+   "V48 Parquet null/mixed abstains instead of corrupting");
+ const sd=EC.sdmxJson(rows49,ctx49);
+ A(sd.ok&&JSON.parse(sd.text).data.dataSets[0].series
+   &&sd.gaps.some(g=>g.includes("not_registry_validated")),
+   "V48 SDMX-JSON structure with registry gap declared");
+ const js48=EC.jsonExport(rows49,ctx49);
+ A(js48.ok&&JSON.parse(js48.text).approved_forecasts===0
+   &&EC.jsonExport([],ctx49).abstained,
+   "V48 JSON export zero approved, empty abstains");
+ // V49 bilingual parity
+ const bi=EC.bilingualReport(ctx49);
+ A(bi.ok&&bi.parity.ok&&bi.md.includes("الفجوة المتبقية")
+   &&bi.md.includes("Residual gap")&&bi.html.includes('dir=ltr'),
+   "V49 bilingual report numeric parity machine-checked");
+ A(EC.bilingualReport({fx:{gap:1}}).abstained,
+   "V49 missing figures abstain");
+ const st49=EC.sanitizeState({reportBlocks:["gaps","bogus","title"],
+  v49Inputs:{dbD0:"95","bad key":"x",n:5}});
+ A(st49.reportBlocks.join(",")==="gaps,title"&&st49.v49Inputs.dbD0==="95"
+   &&!("bad key" in st49.v49Inputs),
+   "V43/V49 state sanitized: blocks filtered, inputs kept safely");
+ A(appSrc.includes("V49_NAV")&&appSrc.includes("draggable")
+   &&appSrc.includes("مختبرات V40–V49")&&EC.V40_V49.length===10,
+   "V40-V49 UI wired: nav group, drag-drop builder, 10 engines");
+ console.log(`V40-V49 TOTAL ${n} tests passed`);
+}
+
+// V50–V59 local institutional (static, honest limits)
+{
+ const A=(c,m)=>{assert(c,m);n++;console.log("✓",m)};
+ const ctx59={snapshot:D.snapshot_id,as_of:D.as_of,lang:"ar",
+  fx:{gap:2.744,fin:2,residual:0.744,peak:7.014,peakMonth:3},
+  items:["عنصر"],rows:[]};
+ // V50 SHA-256 known vectors + fingerprint verify/tamper
+ A(EC.sha256Hex("abc")==="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+  &&EC.sha256Hex("")==="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "V50 SHA-256 known test vectors exact");
+ const fp=EC.reportFingerprint(ctx59);
+ A(fp.ok&&/^[0-9a-f]{64}$/.test(fp.hash)&&fp.signatureAuthority===false
+  &&fp.qr.ok&&fp.qr.svg.includes("<svg"),
+  "V50 fingerprint + QR svg, no signature authority claimed");
+ A(EC.verifyFingerprint(ctx59,fp.hash).ok
+  &&!EC.verifyFingerprint({...ctx59,fx:{...ctx59.fx,residual:9.999}},fp.hash).ok
+  &&EC.reportFingerprint({fx:{gap:1}}).abstained,
+  "V50 verify passes, tampered figure fails, missing abstains");
+ // QR structural decode: extract codewords, payload roundtrip, RS syndrome 0
+ const qrDecode=q=>{const size=q.size,mod=q.matrix;
+  const fn=Array.from({length:size},()=>Array(size).fill(false));
+  for(let i=0;i<size;i++){fn[i][6]=fn[6][i]=true}
+  const finder=(cx,cy)=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
+   const x=cx+dx,y=cy+dy;if(x>=0&&x<size&&y>=0&&y<size)fn[y][x]=true}};
+  finder(3,3);finder(size-4,3);finder(3,size-4);
+  const align={1:[],2:[6,18],3:[6,22],4:[6,26],5:[6,30],6:[6,34]}[q.version];
+  for(const ay of align)for(const ax of align){if(fn[ay][ax])continue;
+   for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)fn[ay+dy][ax+dx]=true}
+  for(let i=0;i<=5;i++)fn[i][8]=true;fn[7][8]=fn[8][8]=fn[8][7]=true;
+  for(let i=9;i<15;i++)fn[8][14-i]=true;
+  for(let i=0;i<8;i++)fn[8][size-1-i]=true;
+  for(let i=8;i<15;i++)fn[size-15+i][8]=true;fn[size-8][8]=true;
+  const bits=[];
+  for(let right=size-1;right>=1;right-=2){if(right===6)right=5;
+   for(let vert=0;vert<size;vert++)for(let j=0;j<2;j++){const x=right-j;
+    const y=Math.floor((right+1)/2)%2===0?size-1-vert:vert;
+    if(!fn[y][x]){let b=mod[y][x];if((x+y)%2===0)b^=1;bits.push(b)}}}
+  const cw=[];for(let i=0;i+8<=bits.length;i+=8)
+   cw.push(bits.slice(i,i+8).reduce((a,b)=>(a<<1)|b,0));
+  const[ecPer,blocks,dataCw]={1:[10,1,16],2:[16,1,28],3:[26,1,44],
+   4:[18,2,64],5:[24,2,86],6:[16,4,108]}[q.version];
+  const per=dataCw/blocks,db=[],eb=[];
+  for(let i=0;i<blocks;i++){db.push([]);eb.push([])}
+  let idx=0;
+  for(let i=0;i<per;i++)for(let b=0;b<blocks;b++)db[b].push(cw[idx++]);
+  for(let i=0;i<ecPer;i++)for(let b=0;b<blocks;b++)eb[b].push(cw[idx++]);
+  const dbits=[];db.flat().forEach(b=>{for(let i=7;i>=0;i--)dbits.push((b>>>i)&1)});
+  const len=parseInt(dbits.slice(4,12).join(""),2),bytes=[];
+  for(let i=0;i<len;i++)
+   bytes.push(parseInt(dbits.slice(12+i*8,20+i*8).join(""),2));
+  const EXP=new Array(512),LOG=new Array(256);
+  for(let i=0,x=1;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&0x100)x^=0x11d}
+  for(let i=255;i<512;i++)EXP[i]=EXP[i-255];
+  const gmul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0;
+  let syn=true;
+  db.forEach((blk,bi)=>{const msg=[...blk,...eb[bi]];
+   for(let i=0;i<ecPer;i++){let s=0;
+    msg.forEach(c=>{s=gmul(s,EXP[i])^c});if(s!==0)syn=false}});
+  return{text:new TextDecoder().decode(new Uint8Array(bytes)),syn};};
+ for(const txt of["HELLO WORLD",fp.payload,"بوصلة الاقتصاد","x".repeat(106)]){
+  const d=qrDecode(EC.qrMatrix(txt));
+  A(d.text===txt&&d.syn,"V50 QR decodes to payload, RS syndrome zero ("+txt.slice(0,12)+")");}
+ A(EC.qrMatrix("x".repeat(107)).abstained,
+  "V50 QR over 106 bytes abstains instead of corrupting");
+ // V51 schedule next/due/ops
+ const weekly={id:"s1",title:"أسبوعي",freq:"weekly",weekday:1,
+  time:"09:00",enabled:true,lastRun:""};
+ const nx=EC.scheduleNext(weekly,"2026-12-22T10:00:00");
+ A(nx.ok&&new Date(nx.next).getDay()===1
+  &&new Date(nx.next)>new Date("2026-12-22T10:00:00"),
+  "V51 weekly next run is next Monday local");
+ A(EC.scheduleNext({freq:"monthly",day:1,time:"09:00"},
+   "2026-12-22T10:00:00").next.startsWith("2027-01-01")
+  ||new Date(EC.scheduleNext({freq:"monthly",day:1,time:"09:00"},
+   "2026-12-22T10:00:00").next).getDate()===1,
+  "V51 monthly next run on day 1");
+ const due=EC.scheduleDue(weekly,"2026-12-28T10:00:00");
+ A(due.due&&!EC.scheduleDue({...weekly,lastRun:due.dueAt},
+   "2026-12-28T10:00:00").due
+  &&!EC.scheduleDue({...weekly,enabled:false},"2026-12-28T10:00:00").due,
+  "V51 due once, not after markRun, not when disabled");
+ let sl=EC.scheduleOp([],{type:"add",title:"تقرير",freq:"daily",at:"2026-12-22"});
+ A(sl.ok&&sl.list.length===1&&EC.scheduleOp(sl.list,
+   {type:"toggle",id:sl.item.id}).list[0].enabled===false
+  &&EC.scheduleOp([],{type:"add",title:""}).abstained,
+  "V51 schedule add/toggle, empty title abstains");
+ // V52 archive search/compare
+ let ar=EC.archiveOp([],{type:"add",entry:{title:"تقرير أول",
+  at:"2026-12-22T09:00:00Z",snapshot:D.snapshot_id,hash:fp.hash,
+  gap:2.744,residual:0.744,peak:7.014,items:["أ"]}});
+ ar=EC.archiveOp(ar.list,{type:"add",entry:{title:"تقرير ثانٍ",
+  at:"2026-12-23T09:00:00Z",snapshot:D.snapshot_id,hash:"0".repeat(64),
+  gap:3.744,residual:1.744,peak:8.014,items:["ب"]}});
+ A(ar.list.length===2&&EC.archiveSearch(ar.list,"أول").hits.length===1
+  &&EC.archiveSearch(ar.list,"").total===2,
+  "V52 archive add and search local");
+ const cmp=EC.archiveCompare(ar.list[0],ar.list[1]);
+ A(cmp.ok&&Math.abs(cmp.gapDiff-1)<1e-9&&cmp.sameSnapshot&&!cmp.sameHash
+  &&EC.archiveCompare(ar.list[0],null).abstained
+  &&EC.archiveOp([],{type:"add",entry:{title:"x"}}).abstained,
+  "V52 compare diffs exact, missing figures abstain");
+ // V53 OpenAPI static honest
+ const oa=EC.openApiStatic(ctx59);
+ A(oa.ok&&oa.liveApi===false&&oa.openapi.openapi==="3.1.0"
+  &&Object.keys(oa.openapi.paths).length===2
+  &&JSON.parse(oa.json).info["x-approved-forecasts"]===0
+  &&oa.markdown.includes("no live API server")
+  &&oa.openapi["x-local-engines"].engines.length===51
+  &&EC.openApiStatic(null).ok&&EC.nowcast(null,null).abstained
+  &&EC.qualityAudit(null).ok===false,
+  "V53 OpenAPI 3.1 static only, 51 local engines V20-V70, null-safe");
+ // V54 workspaces
+ let ws=EC.workspaceOp([],{type:"save",name:"أزمة",at:"2026-12-22",
+  scenario:{oilShock:40,gasShock:40,fxShock:10,fin:2,finMonth:5},
+  reportItems:["x"]});
+ const loaded=EC.workspaceOp(ws.list,{type:"load",id:ws.item.id});
+ A(ws.ok&&loaded.ok&&loaded.scenario.oilShock===40
+  &&EC.workspaceOp(ws.list,{type:"load",id:"nope"}).abstained
+  &&EC.workspaceOp(ws.list,{type:"delete",id:ws.item.id}).list.length===0,
+  "V54 workspace save/load/delete local");
+ // V55 comments
+ let cm=EC.commentOp([],{type:"add",author:"ريم",text:"راجع الرقم",
+  at:"2026-12-22"});
+ cm=EC.commentOp(cm.list,{type:"resolve",id:cm.list[0].id});
+ A(cm.list[0].status==="resolved"
+  &&EC.commentOp(cm.list,{}).summary.resolved===1
+  &&EC.commentOp([],{type:"add",text:""}).abstained,
+  "V55 comment add/resolve summary, empty abstains");
+ const imp=EC.commentOp(cm.list,{type:"import",
+  comments:[{id:"c-ext",author:"أحمد",text:"تعليق خارجي",at:"2026-12-22"},
+   {text:""}]});
+ A(imp.imported===1&&imp.list.length===2,
+  "V55 comment import merges by id, invalid dropped");
+ // V56 approval workflow + hash chain tamper
+ let ap=EC.approvalOp({status:"draft",history:[]},
+  {to:"approved_local",actor:"أحمد",at:"2026-12-22"});
+ A(ap.abstained,"V56 draft cannot jump straight to approval");
+ ap=EC.approvalOp({status:"draft",history:[]},
+  {to:"in_review",actor:"أحمد",at:"2026-12-22T09:00:00Z",title:"تقرير"});
+ ap=EC.approvalOp(ap.state,{to:"approved_local",actor:"ريم",
+  at:"2026-12-22T10:00:00Z",note:"موافق محليًا"});
+ A(ap.ok&&ap.state.status==="approved_local"&&ap.officialApproval===false
+  &&ap.approvedForecasts===0
+  &&EC.approvalOp(ap.state,{type:"verify"}).ok,
+  "V56 approval flow local, hash chain verifies, not official");
+ const tampered=JSON.parse(JSON.stringify(ap.state));
+ tampered.history[0].actor="مزور";
+ A(!EC.approvalOp(tampered,{type:"verify"}).ok
+  &&EC.approvalOp({status:"draft",history:[]},
+   {to:"in_review",actor:""}).abstained,
+  "V56 tampered history detected, anonymous step abstains");
+ {let stC={status:"draft",history:[]};
+  for(let i=0;i<105;i++){const to=stC.status==="draft"?"in_review":"draft";
+   stC=EC.approvalOp(stC,{to,actor:"a",at:"2026-12-22"}).state;}
+  A(stC.history.length===100&&EC.approvalOp(stC,{type:"verify"}).ok,
+   "V56 hash chain still verifies after 100-entry truncation (baseHash)");}
+ // V57 health separate checks
+ const hl=EC.healthCheck({seriesCount:33,licenceCoveragePct:100,
+  snapshotAgeDays:1,storageBytes:1000,engineMs:2,recentErrors:0});
+ A(hl.ok&&hl.counts.pass===6&&hl.compositeScore===null
+  &&!EC.healthCheck({seriesCount:0,licenceCoveragePct:10,
+   snapshotAgeDays:90}).ok
+  &&EC.healthCheck({seriesCount:33,licenceCoveragePct:100,
+   snapshotAgeDays:-3}).checks.find(c=>c.id==="snapshot_age").level==="fail",
+  "V57 health checks separate, no composite, failures fail");
+ // V58 recovery backoff/restore/abstain
+ const rp=EC.recoveryPlan({failures:2,hasBackup:true});
+ A(rp.action==="retry_with_backoff"&&rp.delayMs===2000
+  &&rp.schedule.join(",")==="1000,2000,4000,8000,16000",
+  "V58 exponential backoff schedule exact");
+ A(EC.recoveryPlan({failures:5,hasBackup:true}).action
+   ==="restore_last_good_backup"
+  &&EC.recoveryPlan({failures:5,hasBackup:false}).abstained
+  &&EC.recoveryPlan({failures:0}).action==="none",
+  "V58 exhausted retries restore backup or abstain declared");
+ const backup=EC.workspaceExport(EC.sanitizeState(
+  {scenario:{oilShock:33}}),{at:"2026-12-22",lang:"ar"});
+ A(EC.recoveryRestore(backup).ok
+  &&EC.recoveryRestore(backup).state.scenario.oilShock===33
+  &&EC.recoveryRestore("{bad json").abstained
+  &&EC.recoveryRestore('{"random":1}').abstained,
+  "V58 restore valid backup, refuse corrupt/unknown keeping state");
+ // V59 fallback select/chains
+ const chains=EC.fallbackChainsFromSources(D.sources);
+ A(chains.length>=2&&chains.every(c=>
+   c.sources[c.sources.length-1].name==="local_snapshot_labelled"),
+  "V59 chains from snapshot sources, labelled snapshot last resort");
+ const chain={id:"c",sources:[{name:"A",licence:"CC BY"},
+  {name:"B",licence:"CC BY"}]};
+ A(EC.fallbackSelect(chain,{A:"available"}).chosen.name==="A"
+  &&EC.fallbackSelect(chain,{A:"unavailable",B:"available"}).usedFallback
+  &&EC.fallbackSelect(chain,{}).abstained
+  &&EC.fallbackSelect(chain,{A:"unavailable",B:"unavailable"}).abstained,
+  "V59 primary, fallback, unknown abstains, all-down abstains");
+ // state sanitization V50-V59
+ const st59=EC.sanitizeState({schedules:[{id:"s",title:"t",freq:"bogus"}],
+  reportArchive:[{id:"r",title:"t",gap:1,residual:2}],
+  workspaces:[{id:"w",name:"n",scenario:{oilShock:999}}],
+  comments:[{id:"c",text:"x",status:"bogus"}],
+  approval:{status:"bogus",history:[{actor:"a"}]},
+  sourceStatus:{A:"available",B:"bogus"},
+  v59Inputs:{vfHash:"abc","bad key":"x"}});
+ A(st59.schedules[0].freq==="weekly"&&st59.reportArchive.length===1
+  &&st59.workspaces[0].scenario.oilShock===100
+  &&st59.comments[0].status==="open"&&st59.approval.status==="draft"
+  &&st59.sourceStatus.A==="available"&&!("B" in st59.sourceStatus)
+  &&st59.v59Inputs.vfHash==="abc"&&!("bad key" in st59.v59Inputs),
+  "V50-V59 state sanitized: enums, clamps, unknown dropped");
+ const appSrc59=require("fs").readFileSync("assets/app.js","utf8");
+ A(appSrc59.includes("V59_NAV")&&appSrc59.includes("مختبرات V50–V59")
+  &&EC.V50_V59.length===10,
+  "V50-V59 UI wired: nav group, 10 engines");
+ console.log(`V50-V59 TOTAL ${n} tests passed`);
+}
+
+// V60–V64 honest local operations (simulation/plan/PWA/package/audit)
+{
+ const A=(c,m)=>{assert(c,m);n++;console.log("✓",m)};
+ // V60 load simulation exact arithmetic, saturation, abstention
+ const ld=EC.loadStressSimulation({users:1000,requestsPerUser:20,
+  serviceMs:5,thinkMs:1000,workers:8});
+ A(ld.ok&&ld.totalRequests===20000&&Math.abs(ld.offeredRps-995.025)<1e-9
+  &&ld.capacityRps===1600&&Math.abs(ld.utilization-0.622)<1e-9
+  &&Math.abs(ld.estResponseMs-13.224)<1e-9&&!ld.saturated
+  &&ld.verdict==="stable_declared_model",
+  "V60 load simulation exact offered/capacity/utilization/response");
+ const sat=EC.loadStressSimulation({users:10000,requestsPerUser:10,
+  serviceMs:10,thinkMs:100,workers:4});
+ A(sat.saturated&&sat.estResponseMs===null&&sat.queueGrowthPerSec>0
+  &&sat.verdict==="saturated_queue_grows_declared_model",
+  "V60 saturated queue grows, response estimate abstains (null)");
+ A(EC.loadStressSimulation({users:0}).abstained
+  &&EC.loadStressSimulation({users:10,serviceMs:0}).abstained
+  &&ld.serverClaim===false&&ld.realUsersTested===0
+  &&ld.approvedForecasts===0,
+  "V60 invalid inputs abstain, no server or real-user claim");
+ // V61 DR plan checks + bundle fingerprint roundtrip/tamper
+ const dr=EC.disasterRecoveryPlan({backupAgeHours:12,copies:3,
+  offsiteCopy:true,restoreTestedDaysAgo:30,restoreMinutes:60,
+  rpoHours:24,rtoHours:4});
+ A(dr.ok&&dr.counts.pass===6&&dr.compositeScore===null
+  &&dr.planMarkdown.includes("RPO: 24h"),
+  "V61 DR plan all separate checks pass, plan markdown");
+ const drBad=EC.disasterRecoveryPlan({backupAgeHours:200,copies:1,
+  offsiteCopy:false,restoreTestedDaysAgo:null,restoreMinutes:null});
+ A(!drBad.ok&&drBad.counts.fail>=3
+  &&EC.disasterRecoveryPlan({rpoHours:0}).abstained,
+  "V61 stale single untested backup fails, bad target abstains");
+ const bundle=EC.drBackupBundle({b:1,a:"x",n:2.5},{snapshot:"s"});
+ A(bundle.ok&&bundle.hash
+   ==="a30a56512d00734aa81d64abf1171437d7ac8a528ca7141d761e676dad8ee6ae"
+  &&EC.drBackupVerify(bundle.text).ok
+  &&!EC.drBackupVerify(bundle.text.replace('"b": 1','"b": 9')).ok
+  &&EC.drBackupVerify("{bad").abstained
+  &&EC.drBackupVerify('{"schema":"x"}').abstained,
+  "V61 backup bundle canonical hash, verify, tamper refused");
+ // V62 PWA readiness + local notification plan
+ const pwa=EC.pwaReadiness({hasManifest:true,
+  serviceWorker:"registered",secureContext:true,hasIcons:true,
+  displayStandalone:true,notificationPermission:"granted",online:true});
+ A(pwa.ok&&pwa.counts.pass===7&&pwa.nativeApp===false
+  &&pwa.pushServer===false&&pwa.compositeScore===null,
+  "V62 PWA readiness separate checks, no native/push claim");
+ const pwaBad=EC.pwaReadiness({hasManifest:false,
+  serviceWorker:"unsupported",secureContext:false,
+  notificationPermission:"denied"});
+ A(!pwaBad.ok&&pwaBad.counts.fail===4,
+  "V62 missing manifest/SW/insecure/denied fails honestly");
+ A(EC.notificationPlan({permission:"granted",title:"تنبيه",body:"نص"}).ok
+  &&EC.notificationPlan({permission:"denied",title:"x"}).abstained
+  &&EC.notificationPlan({permission:"granted",title:"  "}).abstained,
+  "V62 local notification only with permission and title");
+ // V63 on-prem pack files, repo parity, invalid port
+ const pack=EC.onPremPack({port:8080,host:"localhost",
+  snapshot:D.snapshot_id});
+ A(pack.ok&&pack.fileNames.length===6&&pack.deployed===false
+  &&pack.testedOnOperatorInfra===false
+  &&pack.files["deploy/nginx.conf"].includes("X-Content-Type-Options")
+  &&pack.files["deploy/docker-compose.yml"].includes("read_only: true"),
+  "V63 on-prem pack generated, not deployed claim");
+ const fs64=require("fs");
+ A(pack.fileNames.every(f=>fs64.readFileSync(f,"utf8")===pack.files[f]),
+  "V63 repo deploy/ files identical to generated pack");
+ A(EC.onPremPack({port:0}).abstained
+  &&EC.onPremPack({port:70000}).abstained
+  &&EC.onPremPack({host:"bad host!"}).host==="localhost",
+  "V63 invalid port abstains, bad host falls back declared");
+ // V64 quality audit evidence checks + report
+ const qa=EC.qualityAudit({snapshot:D.snapshot_id,as_of:D.as_of,
+  approvedForecasts:0,licenceCoveragePct:100,seriesCount:33,
+  hypotheticalLabelled:true,snapshotAgeDays:1,testsRun:506,
+  testsDom:189,testsPython:16,cspPresent:true,externalScripts:0,
+  secretsFound:0,evalUsed:false,secureContext:true,localDataOnly:true,
+  noTrackingDeclared:true});
+ A(qa.ok&&qa.counts.pass===13&&qa.compositeScore===null
+  &&qa.certificationClaimed===false
+  &&qa.reportMarkdown.includes("صفر توقعات معتمدة")
+  &&qa.byCategory.security.pass===5,
+  "V64 audit all evidence checks pass, no certification/composite");
+ const qaBad=EC.qualityAudit({approvedForecasts:3,
+  licenceCoveragePct:10,seriesCount:0,cspPresent:false,
+  externalScripts:2,secretsFound:1,evalUsed:true});
+ A(!qaBad.ok&&qaBad.counts.fail>=7,
+  "V64 bad evidence fails quality/security checks");
+ const qaUnknown=EC.qualityAudit({});
+ A(!qaUnknown.ok&&qaUnknown.counts.warn>=4,
+  "V64 unknown evidence warns/fails, never assumed pass");
+ // state sanitization + UI wiring + service worker honesty
+ const st64=EC.sanitizeState({v64Inputs:{ldUsers:"1000","bad key":"x",n:5}});
+ A(st64.v64Inputs.ldUsers==="1000"&&!("bad key" in st64.v64Inputs),
+  "V60-V64 state sanitized inputs kept safely");
+ const appSrc64=fs64.readFileSync("assets/app.js","utf8");
+ const sw64=fs64.readFileSync("sw.js","utf8");
+ A(appSrc64.includes("V64_NAV")&&appSrc64.includes("مختبرات V60–V64")
+  &&EC.V60_V64.length===5
+  &&!sw64.includes('addEventListener("push"')
+  &&sw64.includes("economic-compass-v70"),
+  "V60-V64 UI wired: nav group, 5 engines, SW without push");
+ console.log(`V60-V64 TOTAL ${n} tests passed`);
+}
+
+// V65–V70 composite/inaction/conflict/evaluation/memory/operations room
+{
+ const A=(c,m)=>{assert(c,m);n++;console.log("✓",m)};
+ const comps65=[{id:"energy",score:70,weight:30},{id:"fx",score:65,weight:25},
+  {id:"debt",score:60,weight:20},{id:"food",score:55,weight:15},
+  {id:"external",score:50,weight:10}];
+ const ci=EC.compositeIndex({components:comps65});
+ A(ci.ok&&ci.index===62.5&&ci.band==="elevated_declared_band"
+  &&ci.coveragePct===100&&ci.equalWeightIndex===60
+  &&ci.contributions[0].id==="energy"
+  &&ci.contributions[0].contribution===21
+  &&Math.abs(ci.contributions.reduce((s,c)=>s+c.contribution,0)-62.5)<1e-9,
+  "V65 composite 62.5/100 declared weights, contributions sum to index");
+ A(ci.sensitivityRange[0]===59.5&&ci.sensitivityRange[1]===65.5
+  &&ci.maxLeaveOneOutSwing===3.214
+  &&ci.sensitivity[0].leaveOneOutIndex===59.286,
+  "V65 sensitivity range and leave-one-out swing exact");
+ const ciMiss=EC.compositeIndex({components:comps65.map(c=>
+  c.id==="energy"?{...c,score:null}:c)});
+ A(ciMiss.ok&&ciMiss.coveragePct===70&&ciMiss.index===59.286
+  &&ciMiss.missing[0]==="energy",
+  "V65 coverage exactly at declared minimum passes renormalized, missing named");
+ const ciLow=EC.compositeIndex({components:comps65.map(c=>
+  ["energy","fx"].includes(c.id)?{...c,score:null}:c)});
+ A(ciLow.abstained&&ciLow.coveragePct===45&&ciLow.index===null,
+  "V65 coverage below declared minimum abstains, missing not zero");
+ const ciRenorm=EC.compositeIndex({minCoveragePct:40,components:
+  comps65.map(c=>["energy","fx"].includes(c.id)?{...c,score:null}:c)});
+ A(ciRenorm.ok&&Math.abs(ciRenorm.index-56.111)<1e-9
+  &&ciRenorm.missing.length===2,
+  "V65 renormalized over scored only when declared minimum lowered");
+ A(EC.compositeIndex({components:[{id:"a",score:101,weight:1},
+    {id:"b",score:1,weight:1}]}).abstained
+  &&EC.compositeIndex({components:[{id:"a",score:1,weight:0},
+    {id:"b",score:1,weight:1}]}).abstained
+  &&EC.compositeIndex({components:[{id:"a",score:1,weight:1},
+    {id:"a",score:1,weight:1}]}).abstained,
+  "V65 invalid score/weight/duplicate id abstain");
+ const ia=EC.costOfInaction({monthlyExposureBn:0.5,
+  escalationPctPerMonth:2,actionCostNowBn:2,uncertaintyPct:30});
+ A(ia.ok&&ia.rows.map(r=>r.months).join()=== "1,3,6"
+  &&ia.rows[0].totalDelayCost===0.05
+  &&ia.rows[1].totalDelayCost===0.183
+  &&ia.rows[2].totalDelayCost===0.469
+  &&ia.rows[2].uncertaintyLow===0.329
+  &&ia.rows[2].uncertaintyHigh===0.61,
+  "V66 inaction 1/3/6mo exact totals with declared uncertainty band");
+ const ia10=EC.costOfInaction({monthlyExposureBn:1,
+  escalationPctPerMonth:10,actionCostNowBn:0,uncertaintyPct:0});
+ A(ia10.rows[2].cumulativeExtra===2.487
+  &&ia10.rows[1].cumulativeExtra===0.641,
+  "V66 compounding cumulative extra exact at 10%/mo");
+ A(EC.costOfInaction({monthlyExposureBn:1,escalationPctPerMonth:0})
+    .verdict==="zero_delay_cost_under_declared_assumptions"
+  &&EC.costOfInaction({monthlyExposureBn:1,escalationPctPerMonth:-5})
+    .rows[2].totalDelayCost<0
+  &&EC.costOfInaction({monthlyExposureBn:-1,escalationPctPerMonth:2})
+    .abstained
+  &&EC.costOfInaction({monthlyExposureBn:1}).abstained,
+  "V66 zero/negative escalation honest, invalid/missing abstain");
+ const pc=EC.policyConflict({objectives:["fx","inflation","growth","fiscal"],
+  policies:[
+   {id:"tightening",effects:{fx:40,inflation:50,growth:-30,fiscal:10}},
+   {id:"support",effects:{fx:-35,inflation:-40,growth:45,fiscal:-25}},
+   {id:"subsidy",effects:{fx:-10,inflation:-15,growth:20,fiscal:-40}}]});
+ A(pc.ok&&pc.pairsWithConflict===2&&pc.totalPairs===3
+  &&pc.pairs[0].conflictIntensity===28.75
+  &&pc.pairs[2].alignmentIntensity===17.5
+  &&pc.pairs[2].conflictObjectives.length===0,
+  "V67 conflict/alignment intensities exact, no winner");
+ A(pc.recommendation===null&&pc.winner===null
+  &&pc.summaries.every(s=>s.internalTradeoff&&s.pareto)
+  &&pc.summaries[0].netMeanDeclaredEqualWeight===17.5,
+  "V67 internal trade-offs, Pareto set, declared mean does not decide");
+ const pcDom=EC.policyConflict({objectives:["a","b"],policies:[
+  {id:"strong",effects:{a:50,b:50}},{id:"weak",effects:{a:10,b:10}}]});
+ A(pcDom.summaries[1].dominatedBy[0]==="strong"
+  &&!pcDom.summaries[1].pareto&&pcDom.winner===null,
+  "V67 dominance mapped without declaring a winner");
+ A(EC.policyConflict({objectives:["a","b"],policies:[
+    {id:"x",effects:{a:101,b:1}},{id:"y",effects:{a:1,b:1}}]}).abstained
+  &&EC.policyConflict({objectives:["a","b"],policies:[
+    {id:"x",effects:{a:null,b:1}},{id:"y",effects:{a:1,b:1}}]}).abstained,
+  "V67 out-of-range effect and single complete policy abstain");
+ const ev=EC.decisionEvaluation({targets:[
+  {id:"residual_gap",target:0.744,actual:0.594,
+   direction:"lower_better",tolerancePct:10},
+  {id:"peak",target:3,actual:3.2,direction:"lower_better",tolerancePct:10},
+  {id:"coverage",target:90,actual:85,direction:"higher_better",
+   tolerancePct:5},
+  {id:"response_days",target:30,actual:null,
+   direction:"lower_better",tolerancePct:10}]});
+ A(ev.ok&&ev.counts.exceeded===1&&ev.counts.met===1
+  &&ev.counts.missed===1&&ev.counts.missing===1
+  &&ev.coveragePct===75&&ev.weightedMetSharePct===66.667
+  &&ev.compositeScore===null
+  &&ev.verdict==="incomplete_missing_actuals",
+  "V68 exceeded/met/missed/missing separate, no composite score");
+ A(ev.items[0].deviationPct===-20.161
+  &&ev.items[0].favourableDeviationPct===20.161
+  &&EC.decisionEvaluation({targets:[{id:"z",target:0,actual:0,
+    direction:"lower_better",tolerancePct:0.1}]}).items[0].status==="met"
+  &&EC.decisionEvaluation({targets:[{id:"z",target:0,actual:null,
+    direction:"lower_better"}]}).abstained,
+  "V68 deviation signs, zero-target band, all-missing abstains");
+ const memEntries=[
+  {id:"a",label:"Brent licensed latest",kind:"licensed",
+   source:"World Bank CC BY 4.0",date:"2026-11-01",detail:"90.2 $/bbl"},
+  {id:"b",label:"FX hypothetical reference",kind:"hypothetical",
+   source:"EC.fxRef (hypothetical)",date:"2026-12-21"},
+  {id:"c",label:"Unsourced claim",kind:"licensed",source:"",
+   date:"2026-01-01"},
+  {id:"a",label:"Duplicate",kind:"licensed",source:"X",
+   date:"2026-01-02"}];
+ const mem=EC.economicMemory({entries:memEntries});
+ A(mem.ok&&mem.matched===2&&mem.countsByKind.licensed===1
+  &&mem.countsByKind.hypothetical===1&&mem.rejected.length===2
+  &&mem.entries[0].id==="b",
+  "V69 labelled memory only, unsourced/duplicate rejected, newest first");
+ A(EC.economicMemory({entries:memEntries,query:"brent"}).matched===1
+  &&EC.economicMemory({entries:memEntries,kind:"hypothetical"}).matched===1
+  &&EC.economicMemory({entries:memEntries,query:"no-such-thing"})
+    .abstained
+  &&EC.economicMemory({entries:[{id:"x",label:"y",kind:"invented",
+    source:"z",date:"2026-13-01"}]}).abstained,
+  "V69 query/kind filters, no-match and invented-kind abstain");
+ const ops=EC.operationsRoom({snapshot:D.snapshot_id,as_of:D.as_of,
+  index:{value:62.5,coveragePct:100},delay:{total6:0.469},
+  conflict:{pairsWithConflict:2,totalPairs:3},
+  evaluation:{missed:1,missing:1,total:4},
+  memory:{entries:37,licensed:34},approvedForecasts:0,
+  snapshotAgeDays:1});
+ A(ops.ok&&ops.counts.pass===5&&ops.counts.warn===2&&ops.counts.fail===0
+  &&ops.verdict==="discuss_with_declared_gaps"
+  &&ops.recommendation===null&&ops.compositeScore===null
+  &&ops.briefMarkdown.includes("صفر توقعات معتمدة"),
+  "V70 operations room separate panel checks, brief, no recommendation");
+ const opsBad=EC.operationsRoom({approvedForecasts:2});
+ A(!opsBad.ok&&opsBad.counts.fail>=5
+  &&opsBad.verdict==="not_ready_missing_or_failed_panels",
+  "V70 missing panels and nonzero approved forecasts fail honestly");
+ const st70=EC.sanitizeState({v70Inputs:{ci_energy_score:"70",
+  "bad key":"x",n:5,memQuery:"brent"}});
+ A(st70.v70Inputs.ci_energy_score==="70"
+  &&st70.v70Inputs.memQuery==="brent"
+  &&!("bad key" in st70.v70Inputs),
+  "V65-V70 state sanitized inputs kept safely");
+ const appSrc70=require("fs").readFileSync("assets/app.js","utf8");
+ const sw70=require("fs").readFileSync("sw.js","utf8");
+ A(appSrc70.includes("V70_NAV")&&appSrc70.includes("مختبرات V65–V70")
+  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v70")
+  &&EC.openApiStatic({snapshot:D.snapshot_id,as_of:D.as_of})
+    .openapi.info.version==="V70",
+  "V65-V70 UI wired: nav group, 6 engines, SW cache v70, OpenAPI V70");
+ A([EC.compositeIndex,EC.costOfInaction,EC.policyConflict,
+    EC.decisionEvaluation,EC.economicMemory].every(f=>f(null).abstained)
+  &&EC.operationsRoom(null).counts.fail>=5
+  &&EC.compositeIndex({components:[{id:"a",score:NaN,weight:1},
+    {id:"b",score:50,weight:1}]}).abstained,
+  "V65-V70 null/NaN inputs abstain, never crash or emit NaN");
+ console.log(`V65-V70 TOTAL ${n} tests passed`);
+}
