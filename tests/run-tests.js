@@ -138,7 +138,7 @@ A(appSrc.includes('data-chart="${esc(sec.slug)}"')&&appSrc.includes("sectionFigu
 for(const sec of D.sections){
  const ch=EC.sectionChart(D,sec.slug),svg=EC.chartSVG(ch,"ar"),svgEn=EC.chartSVG(ch,"en");
  const hasData=ch.series.some(x=>x.pts.length>1)||ch.items.length>0||(ch.groups||[]).length>0;
- A(hasData&&svg.includes("<svg")&&svg.includes('role=img')&&!svg.includes("NaN")
+ A(hasData&&svg.includes("<svg")&&svg.includes('role="img"')&&!svg.includes("NaN")
    &&!svgEn.includes("NaN")&&ch.title_ar&&ch.title_en&&ch.unit&&ch.window,
    "chart "+sec.slug+" ("+ch.kind+")");
  A(EC.chartTableRows(ch).length>0,"chart table alternative "+sec.slug);
@@ -1232,7 +1232,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  A(appSrc64.includes("V64_NAV")&&appSrc64.includes("مختبرات V60–V64")
   &&EC.V60_V64.length===5
   &&!sw64.includes('addEventListener("push"')
-  &&sw64.includes("economic-compass-v71.5"),
+  &&sw64.includes("economic-compass-v71.6"),
   "V60-V64 UI wired: nav group, 5 engines, SW without push");
  console.log(`V60-V64 TOTAL ${n} tests passed`);
 }
@@ -1387,7 +1387,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  const appSrc70=require("fs").readFileSync("assets/app.js","utf8");
  const sw70=require("fs").readFileSync("sw.js","utf8");
  A(appSrc70.includes("V70_NAV")&&appSrc70.includes("مختبرات V65–V70")
-  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v71.5")
+  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v71.6")
   &&EC.openApiStatic({snapshot:D.snapshot_id,as_of:D.as_of})
     .openapi.info.version==="V71.1",
   "V65-V70 UI wired: nav group, 6 engines, SW cache, OpenAPI current");
@@ -1497,9 +1497,9 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&src.includes("EC.CHART_HEX")&&!src.includes("var(--chart"),
   "V71.4 svg direction=ltr attribute + explicit hex, no chart CSS vars");
  {const idx714=fs.readFileSync("index.html","utf8"),sw714=fs.readFileSync("sw.js","utf8");
-  ok(idx714.includes("assets/app.js?v=71.5")&&idx714.includes("assets/style.css?v=71.5")
-   &&sw714.includes("economic-compass-v71.5"),
-   "V71.5 cache-bust ?v=71.5 + SW cache v71.5");}
+  ok(idx714.includes("assets/app.js?v=71.6")&&idx714.includes("assets/style.css?v=71.6")
+   &&sw714.includes("economic-compass-v71.6"),
+   "V71.6 cache-bust ?v=71.6 + SW cache v71.6");}
  // V71.4 geometry regression: every section chart path multi-point,
  // inside frame, non-diagonal; gridlines horizontal solid.
  for(const sec of D.sections){
@@ -1550,13 +1550,22 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&sw715.includes('cache: "reload"')&&sw715.includes('"no-cache"')
    &&sw715.includes("public-updates")&&sw715.includes("navigationPreload"),
    "V71.5 SW per-item reload install, revalidated shell, no-store updates");
-  ok(idx715.includes('name="ec-build" content="71.5"')
-   &&idx715.includes("manifest.webmanifest?v=71.5")
-   &&idx715.includes("assets/logo.jpg?v=71.5")
-   &&man715.includes("icon-192.png?v=71.5")
+  ok(idx715.includes('name="ec-build" content="71.6"')
+   &&idx715.includes("manifest.webmanifest?v=71.6")
+   &&idx715.includes("assets/logo.jpg?v=71.6")
+   &&man715.includes("icon-192.png?v=71.6")
    &&!src.includes('src="assets/logo.jpg"'),
    "V71.5 every shell asset versioned (manifest/icons/logo/build meta)");
   ok(ng715.includes('location = /sw.js')&&ng715.includes('"no-store"')
    &&ng715.includes("immutable")&&ng715.includes("location /data/"),
    "V71.5 nginx sw no-store, html/data no-cache, assets immutable");}
  console.log(`V71.5 TOTAL ${n} tests passed`);}
+// V71.6: chart svg well-formed attrs + build mismatch purge
+{const svg716=EC.chartSVG(EC.sectionChart(D,"target-prices"),"ar");
+ ok(svg716.includes('preserveAspectRatio="xMidYMid meet"')&&svg716.includes('role="img"')
+  &&!svg716.includes('role=img"')&&svg716.includes('width="680" height="348"'),
+  "V71.6 chart viewBox/preserveAspectRatio/intrinsic size, quoted role");
+ const app716=fs.readFileSync("assets/app.js","utf8");
+ ok(app716.includes('EC.BUILD="71.6"')&&app716.includes("ec-purged-71.6")
+  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="71.6"'),
+  "V71.6 build stamp match + stale-shell purge once");}

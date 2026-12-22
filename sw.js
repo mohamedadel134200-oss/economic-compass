@@ -1,17 +1,17 @@
-/* بوصلة الاقتصاد — عامل خدمة PWA V71.5: شبكة أولًا مع إعادة تحقق،
+/* بوصلة الاقتصاد — عامل خدمة PWA V71.6: شبكة أولًا مع إعادة تحقق،
    وذاكرة عند الانقطاع فقط. لا دفع خلفي، لا مزامنة، لا بيانات مستخدم.
-   Economic Compass PWA service worker V71.5 (cache hardening):
+   Economic Compass PWA service worker V71.6 (cache hardening):
    network-first with revalidation for shell/data, versioned immutable
    assets, cache ONLY as offline fallback. No push, no background sync. */
 "use strict";
-const CACHE = "economic-compass-v71.5";
-const SHELL = ["./", "index.html", "404.html", "manifest.webmanifest?v=71.5",
-  "assets/app.js?v=71.5", "assets/style.css?v=71.5",
-  "assets/logo.jpg?v=71.5", "assets/icon-192.png?v=71.5",
-  "assets/icon-512.png?v=71.5", "assets/icon-maskable-512.png?v=71.5",
-  "assets/apple-touch-icon.png?v=71.5", "data/data.json"];
-const CORE = ["index.html", "assets/app.js?v=71.5",
-  "assets/style.css?v=71.5", "data/data.json"];
+const CACHE = "economic-compass-v71.6";
+const SHELL = ["./", "index.html", "404.html", "manifest.webmanifest?v=71.6",
+  "assets/app.js?v=71.6", "assets/style.css?v=71.6",
+  "assets/logo.jpg?v=71.6", "assets/icon-192.png?v=71.6",
+  "assets/icon-512.png?v=71.6", "assets/icon-maskable-512.png?v=71.6",
+  "assets/apple-touch-icon.png?v=71.6", "data/data.json"];
+const CORE = ["index.html", "assets/app.js?v=71.6",
+  "assets/style.css?v=71.6", "data/data.json"];
 const shellPaths = new Set(SHELL.map(s =>
   new URL(s, self.registration.scope).pathname));
 self.addEventListener("install", event => {

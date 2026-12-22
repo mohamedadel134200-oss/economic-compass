@@ -924,7 +924,7 @@ body.mode-simple .labstrip,body.mode-simple [data-labstrip]{display:none!importa
    still leaves every series, bar and dot fully visible. Series
    colours are explicit hex inline in the SVG (app.js CHART_HEX), so
    charts render even with a stale cached stylesheet. */
-svg.chart{min-width:0;width:100%;max-width:100%;direction:ltr}
+svg.chart{min-width:0;width:100%;max-width:100%;height:auto;direction:ltr}
 .chartfig{overflow-x:visible}
 svg.chart .gridline{stroke:#B9C6D6;stroke-width:1.2;stroke-dasharray:none;opacity:.85}
 svg.chart .axisline{stroke:#5A6B80;stroke-width:2;stroke-dasharray:none;opacity:1}

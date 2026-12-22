@@ -675,7 +675,7 @@ EC.chartSVG=(ch,lang)=>{const L=(a,e)=>lang==="ar"?a:e,esc=EC.esc;
    `<text class=tick ${TXT} x=${pad.l-8} y=${(y+4).toFixed(1)} text-anchor=end>${tick(v)}</text>`}).join("")};
  const frame=(inner,mn,mx,x0,x1,xtitle)=>{
   const xmid=x0&&x1&&x0!==x1?short(new Date((Date.parse(x0)+Date.parse(x1))/2).toISOString()):"";
-  return `<svg class=chart direction="ltr" viewBox="0 0 ${W} ${H}" role=img" `+
+  return `<svg class="chart" direction="ltr" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" width="${W}" height="${H}" role="img" `+
   `aria-label="${esc(L(ch.title_ar,ch.title_en))}"><desc>${esc(L(ch.note_ar,ch.note_en))}</desc>`+
   `<text class=axis-title ${TT} x=${pad.l} y=18>${esc(L("الوحدة: ","Unit: ")+ch.unit)}</text>`+
   (mx!=null?yGrid(mn,mx):"")+
@@ -859,7 +859,7 @@ function lineChart(pts,w=760,h=270){if(pts.length<2)return`<p class=muted>${T("�
  const grid=[0,.25,.5,.75,1].map(f=>{const y=30+f*(h-78);return `<line class=gridline style="stroke:#B9C6D6;stroke-width:1.2;stroke-dasharray:none;opacity:.85" x1=64 x2=${w-28} y1=${y} y2=${y}/><text class=tick style="fill:currentColor;font-size:15px" x=56 y=${y+4} text-anchor=end>${EC.fmt(mx-f*rg,Math.abs(mx)>=100?0:1)}</text>`}).join("");
  const area=d+` L${xy[xy.length-1][0].toFixed(1)} ${h-48} L${xy[0][0].toFixed(1)} ${h-48} Z`;
  const mid=pts[Math.floor(pts.length/2)][0];
- return `<svg class=chart direction="ltr" viewBox="0 0 ${w} ${h}" role=img aria-label="${T("رسم خطي","Line chart")}">${grid}
+ return `<svg class="chart" direction="ltr" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" width="${w}" height="${h}" role="img" aria-label="${T("رسم خطي","Line chart")}">${grid}
  <line class=axisline style="stroke:#5A6B80;stroke-width:2;stroke-dasharray:none" x1=64 y1=30 x2=64 y2=${h-48}/><line class=axisline style="stroke:#5A6B80;stroke-width:2;stroke-dasharray:none" x1=64 y1=${h-48} x2=${w-28} y2=${h-48}/>
  <path class=chart-area d="${area}" fill="#2F6FBE" style="fill:#2F6FBE;animation:ec-fade-safe .9s ease-out backwards;clip-path:none;transform:none" opacity=.16/><path class="chart-line" d="${d}" fill="none" stroke="#2F6FBE" style="stroke:#2F6FBE;animation:ec-fade-safe .9s ease-out backwards;clip-path:none;transform:none;stroke-dasharray:none" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round"/>
  <circle class=chart-dot cx=${xy[0][0].toFixed(1)} cy=${xy[0][1].toFixed(1)} r=4 fill="#0E9A8B" style="fill:#0E9A8B;animation:ec-fade-safe .9s ease-out backwards;clip-path:none;transform:none"/>
@@ -879,7 +879,7 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
  <a class=skiplink href="#main" id=skipLink>${T("تخطَّ إلى المحتوى","Skip to content")}</a>
  <div id=storeWarn class="notice err" role=alert hidden></div>
  <header class=top><button class=ghost id=menuBtn aria-label="${T("القائمة","Menu")}" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
- <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=71.5" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=71.6" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=brand><h1>${T("بوصلة الاقتصاد","Economic Compass")}</h1>
  <p>${T("افهم الحاضر، اختبر المستقبل، وقارن قراراتك قبل تنفيذها","Reading indicators, anticipating the future")}</p>
  <div class=team>${T("فريق بوصلة القرار","Decision Compass Team")}</div></div>
@@ -1054,7 +1054,7 @@ VIEWS.home=()=>{const fx=EC.fxRef(2,5);
  <p class=hero-actions><button class="gold btn-lg" data-go=whatif>${T("جرّب أزمة طاقة","Try an energy crisis")}</button>
  <button class=btn-lg data-go=ops>${T("افتح المنصة","Open platform")}</button>
  <button class="ghost-light btn-lg" data-go=method>${T("المنهجية والحدود","Methodology & limits")}</button></p></div>
- <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=71.5" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=71.6" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=hero-meta><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span><span>${T("تاريخ المعرفة","As of")} <b>${esc(D.as_of)}</b></span>
  <span>${T("فجوة افتراضية","Hypothetical gap")} <b>${EC.fmt(fx.gap)} ${T("مليار دولار","bn USD")}</b></span>
  <span>${T("متبقٍ افتراضي بعد تمويل 2 مليار","Hypothetical residual after 2bn")} <b>${EC.fmt(fx.residual)} ${T("مليار","bn")}</b></span></div></div></div>
@@ -2860,7 +2860,7 @@ VIEWS.home=()=>{const r=curR();const all=Object.values(ALL());
  </div><p class="persona-benefit"><b>${T("ماذا تستفيد؟","What do you gain?")}</b> ${T(persona[4],persona[5])}</p>
  <p class="muted">${T("تجربتك مضبوطة كـ","Your experience is set as")} <b>${T(persona[1],persona[2])}</b> —
  <button data-go="${persona[3]}">${T("ابدأ من الشاشة الأنسب","Start at the best screen")}</button></p></details></div>
- <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=71.5" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
+ <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=71.6" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
  <div class="hero-meta"><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span>
  <span>${T("فجوة سيناريوك","Your scenario gap")} <b>${EC.fmt(r.fx.gap)} ${T("مليار $","$bn")}</b></span>
  <span>${T("متبقٍ بسيناريوك","Your residual")} <b>${EC.fmt(r.fx.residual)}</b></span>
@@ -3500,7 +3500,7 @@ VIEWS.home=()=>{const r=curR();
   <p class="herowarn" role="note">${T("نسخة بحثية تجريبية: الأرقام الافتراضية موسومة، ولا توقعات معتمدة ولا اعتماد حكومي.",
   "Experimental research: hypothetical figures are labelled; no approved forecasts, no government approval.")}</p>
   </div>
-  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=71.5" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
+  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=71.6" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
   </div><svg class="motif-wave" aria-hidden="true" focusable="false" viewBox="0 0 600 24" preserveAspectRatio="none"><path d="M0 10 Q37.5 1 75 10 T150 10 T225 10 T300 10 T375 10 T450 10 T525 10 T600 10" fill="none" stroke="currentColor" stroke-width="2"/></svg></section>
   ${(()=>{const card=c=>`<button class="card v19-choice" data-go="${c[0]}">${v19Icon(c[0])}
    <b>${T(c[1],c[2])}</b><span>${T(c[3],c[4])}</span></button>`;
@@ -5119,6 +5119,25 @@ let deferredInstall64=null;
 if(typeof window!=="undefined"&&window.addEventListener)
  window.addEventListener("beforeinstallprompt",e=>{
   e.preventDefault();deferredInstall64=e;});
+/* V71.6: build stamp must match index.html ec-build. A mixed stale
+   shell (fresh index + old app.js or vice versa, the live diagonal
+   chart failure) purges platform caches + SW once and reloads. */
+EC.BUILD="71.6";
+if(typeof document!=="undefined"&&typeof location!=="undefined"){
+ const meta=document.querySelector('meta[name="ec-build"]');
+ const pageBuild=meta&&meta.getAttribute("content");
+ let purged=false;
+ try{purged=sessionStorage.getItem("ec-purged-71.6")==="1"}catch(e){}
+ if(pageBuild&&pageBuild!==EC.BUILD&&!purged){
+  try{sessionStorage.setItem("ec-purged-71.6","1")}catch(e){}
+  const done=()=>location.reload();
+  const jobs=[];
+  if(typeof caches!=="undefined")jobs.push(caches.keys().then(ks=>Promise.all(
+   ks.filter(k=>k.startsWith("economic-compass-")).map(k=>caches.delete(k)))));
+  if(typeof navigator!=="undefined"&&"serviceWorker" in navigator)
+   jobs.push(navigator.serviceWorker.getRegistrations()
+    .then(rs=>Promise.all(rs.map(r=>r.unregister()))));
+  Promise.allSettled(jobs).then(done,done);}}
 /* V71.5 cache hardening: never let HTTP cache pin an old sw.js/shell.
    updateViaCache:"none" forces a fresh sw.js check; periodic update()
    on return-to-tab + hourly; one guarded reload when a NEW worker takes
