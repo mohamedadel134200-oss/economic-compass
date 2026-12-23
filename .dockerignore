@@ -15,6 +15,7 @@ tests
 !V88-TRACKB-CHANGELOG-AR.md
 !V88-TRACKC-CHANGELOG-AR.md
 !V88-TRACKD-CHANGELOG-AR.md
+!V89-CHANGELOG-AR.md
 
 .env.*
 !deploy/.env.example

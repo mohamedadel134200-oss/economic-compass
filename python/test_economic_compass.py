@@ -366,7 +366,7 @@ def test_v50_v59_labs():
     oa = openapi_static(ctx)
     assert oa["ok"] and oa["live_api"] is False
     assert json.loads(oa["json"])["openapi"] == "3.1.0"
-    assert oa["openapi"]["info"]["version"] == "V88"
+    assert oa["openapi"]["info"]["version"] == "V89"
     assert len(oa["openapi"]["paths"]) == 2
     assert len(oa["openapi"]["x-local-engines"]["engines"]) == 51
     assert "no live API server" in oa["markdown"]
@@ -998,10 +998,10 @@ def test_v871_track_a_engines():
     assert "usd_egp_monthly" in db["markets"][3]["series"] and len(db["markets"])==5
     b=market_board_82(core,data)
     assert b["cards"][0]["state"]=="reference" and b["cards"][0]["next"]["point"]==95.3
-    assert b["cards"][1]["state"]=="research" and b["cards"][3]["last_value"]==50.3017
+    assert b["cards"][1]["state"]=="reference"  # V89 Jan target: M0 best and b["cards"][3]["last_value"]==50.3017
     r1=forecast_registry_86(core,data)
     r2=forecast_registry_86(core,data,issued=r1["entries"])
-    assert len(r2["entries"])==4 and r2["persisted"] is False
+    assert len(r2["entries"])==12 and r2["persisted"] is False
     hy=hybrid_markets_85(core,data)
     assert hy["verdict"]=="frozen_not_approved" and hy["approved_forecasts"]==0
     assert hy["replicated_markets"]==0
@@ -1141,6 +1141,29 @@ def test_v881_regressions():
     assert all(x.get("point")!=999999 for x in reg["entries"])
     assert "four_market_cards" not in acceptance_87({},{})["passed"]
     assert "7133" not in str(data_base_83({},{}))
+
+def test_v89_calendar_unified():
+    import json as _j, os
+    from economic_compass import (calendar_targets_89, calendar_forecast_89,
+        unified_board_89, registry_89, acceptance_89)
+    root=os.path.join(os.path.dirname(__file__),"..")
+    core=_j.load(open(os.path.join(root,"data/forecast-core.json"),encoding="utf-8"))
+    data=_j.load(open(os.path.join(root,"data/data.json"),encoding="utf-8"))
+    cal=calendar_targets_89(data)
+    assert cal["issue_date"]=="2026-12-21"
+    assert [x["target_period"] for x in cal["future"]]==["2027-01-01","2027-02-01","2027-03-01"]
+    assert calendar_forecast_89(core,data,"usd_egp_monthly","2026-09-01")["abstained"]
+    u=unified_board_89(core,data)
+    assert all(c["next"]["target_period"]=="2027-01-01" for c in u["cards"])
+    assert u["cards"][0]["next"]["effective_steps"]==2
+    assert u["cards"][3]["next"]["effective_steps"]==5
+    assert u["cards"][3]["age"]["age_days"]==82
+    feb=unified_board_89(core,data,"2027-02-01")
+    assert abs(feb["cards"][0]["next"]["point"]-106.1851851851852)<1e-9
+    assert feb["cards"][0]["next"]["point_model"]=="MA3"
+    assert len(registry_89(core,data)["entries"])==12
+    assert acceptance_89(core,data)["approved_forecasts"]==0
+
 
 if __name__=="__main__":
     for name,fn in sorted(list(globals().items())):

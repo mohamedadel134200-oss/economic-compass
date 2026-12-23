@@ -1233,7 +1233,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  A(appSrc64.includes("V64_NAV")&&appSrc64.includes("مختبرات V60–V64")
   &&EC.V60_V64.length===5
   &&!sw64.includes('addEventListener("push"')
-  &&sw64.includes("economic-compass-v88.1"),
+  &&sw64.includes("economic-compass-v89"),
   "V60-V64 UI wired: nav group, 5 engines, SW without push");
  console.log(`V60-V64 TOTAL ${n} tests passed`);
 }
@@ -1388,9 +1388,9 @@ console.log(`V2 TOTAL ${n} tests passed`);
  const appSrc70=require("fs").readFileSync("assets/app.js","utf8");
  const sw70=require("fs").readFileSync("sw.js","utf8");
  A(appSrc70.includes("V70_NAV")&&appSrc70.includes("مختبرات V65–V70")
-  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v88.1")
+  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v89")
   &&EC.openApiStatic({snapshot:D.snapshot_id,as_of:D.as_of})
-    .openapi.info.version==="V88",
+    .openapi.info.version==="V89",
   "V65-V70 UI wired: nav group, 6 engines, SW cache, OpenAPI current");
  A([EC.compositeIndex,EC.costOfInaction,EC.policyConflict,
     EC.decisionEvaluation,EC.economicMemory].every(f=>f(null).abstained)
@@ -1498,8 +1498,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&src.includes("EC.CHART_HEX")&&!src.includes("var(--chart"),
   "V71.4 svg direction=ltr attribute + explicit hex, no chart CSS vars");
  {const idx714=fs.readFileSync("index.html","utf8"),sw714=fs.readFileSync("sw.js","utf8");
-  ok(idx714.includes("assets/app.js?v=88.1")&&idx714.includes("assets/style.css?v=88.1")
-   &&sw714.includes("economic-compass-v88.1"),
+  ok(idx714.includes("assets/app.js?v=89")&&idx714.includes("assets/style.css?v=89")
+   &&sw714.includes("economic-compass-v89"),
    "V71.7 cache-bust ?v=71.7 + SW cache v71.7");}
  // V71.4 geometry regression: every section chart path multi-point,
  // inside frame, non-diagonal; gridlines horizontal solid.
@@ -1552,10 +1552,10 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&sw715.includes('cache: "reload"')&&sw715.includes('"no-cache"')
    &&sw715.includes("public-updates")&&sw715.includes("navigationPreload"),
    "V71.5 SW per-item reload install, revalidated shell, no-store updates");
-  ok(idx715.includes('name="ec-build" content="88.1"')
-   &&idx715.includes("manifest.webmanifest?v=88.1")
-   &&idx715.includes("assets/logo.jpg?v=88.1")
-   &&man715.includes("icon-192.png?v=88.1")
+  ok(idx715.includes('name="ec-build" content="89"')
+   &&idx715.includes("manifest.webmanifest?v=89")
+   &&idx715.includes("assets/logo.jpg?v=89")
+   &&man715.includes("icon-192.png?v=89")
    &&!src.includes('src="assets/logo.jpg"'),
    "V71.5 every shell asset versioned (manifest/icons/logo/build meta)");
   ok(ng715.includes('location = /sw.js')&&ng715.includes('"no-store"')
@@ -1568,8 +1568,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&!svg716.includes('role=img"')&&svg716.includes('width="680" height="348"'),
   "V71.7 chart viewBox/preserveAspectRatio/intrinsic size, quoted role");
  const app716=fs.readFileSync("assets/app.js","utf8");
- ok(app716.includes('EC.BUILD="88.1"')&&app716.includes("ec-purged-88.1")
-  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="88.1"'),
+ ok(app716.includes('EC.BUILD="89"')&&app716.includes("ec-purged-89")
+  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="89"'),
   "V71.7 build stamp match + stale-shell purge once");}
 
 // V71.7: Canvas screen charts — every section paints coloured multi-point
@@ -2313,7 +2313,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&css817.includes("container-type:inline-size"),
   "V81.8 cards key off actual container width, not viewport");
  ok(idx817.includes("V81.8 critical explorer table")
-   &&idx817.indexOf("V81.8 critical")>idx817.indexOf("assets/style.css?v=88.1"),
+   &&idx817.indexOf("V81.8 critical")>idx817.indexOf("assets/style.css?v=89"),
   "V81.8 inline critical table CSS after stylesheet survives stale CSS");
  console.log(`V81.8 explorer cascade TOTAL ${n} tests passed`);}
 
@@ -2351,7 +2351,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  ok(h85.verdict==="frozen_not_approved"&&h85.approvedForecasts===0,
   "V85 hybrid adoption frozen until criteria");
  const r86=EC.forecastRegistry86(D);
- ok(r86.immutable&&r86.entries.length===4
+ ok(r86.immutable&&r86.entries.length===12
   &&r86.entries.every(e=>e.actual===null&&e.status==="awaiting_actual"),
   "V88 registry immutable awaiting actuals incl USD monthly");
  const a87=EC.acceptance87(D);
@@ -2361,7 +2361,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  ok(app87.includes("EC.SECTIONS82")&&app87.includes("markets82")
   &&app87.includes("نتوقّع التغيّر"),"V82 six sections + slogan in UI layer");
  ok(a87.jury_en.length===4&&a87.jury_ar.length===4,"V87.1 jury answers AR+EN");
- ok(app87.includes('EC.BUILD="88.1"'),"V88 build stamp");
+ ok(app87.includes('EC.BUILD="89"'),"V88 build stamp");
  ok(!app87.includes("لا سلسلة ذهب مرخصة معروضة")&&app87.includes("جرام الذهب المحلي"),
   "V87.1 no stale gold-gap text vs licensed global gold");
  ok(app87.includes('"decisionroom80","decision"')&&app87.includes("coreOnlySearch"),
@@ -2385,7 +2385,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
   "V87.1 engine cache keyed by history fingerprint, not as_of alone");
  const prior=EC.forecastRegistry86(D).entries;
  const reg871=EC.forecastRegistry86(D,prior);
- ok(reg871.entries.length===4&&reg871.persisted===false
+ ok(reg871.entries.length===12&&reg871.persisted===false
   &&Object.isFrozen(reg871.entries[0]),
   "V87.1 registry dedupes prior issues, frozen copies, not auto-persisted");
  const synth871=revise=>{const pts=[];let v=100;
@@ -2538,3 +2538,40 @@ const _eng88b=EC.marketEngine84(_D88b,"brent");
 ok(_eng88b.lastValue===95.3,"V88.1 future-available 999 excluded JS");
 ok(_D88.counters.usable===12172&&_D88.counters.rows-_D88.counters.usable===264,"V88.1 counters 12436=12172+264");
 console.log(`V88.1 TOTAL ${n} tests passed`);
+
+// V89 calendar future targets / unified source / actual model / age / registry
+{const cal89=EC.calendarTargets89(D);
+ ok(cal89.issueDate==="2026-12-21"&&cal89.current.targetPeriod==="2026-12-01"
+  &&cal89.future.map(x=>x.targetPeriod).join(",")==="2027-01-01,2027-02-01,2027-03-01",
+  "V89 Jan/Feb/Mar 2027 future, Dec current month");
+ ok(EC.calendarForecast89(D,"usd_egp_monthly","2026-09-01").abstained
+  &&EC.calendarForecast89(D,"brent","2026-12-01").kind==="current_month",
+  "V89 Sep past and Dec current never future next point");
+ const u89=EC.unifiedBoard89(D);
+ ok(u89.cards.every(c=>c.next.targetPeriod==="2027-01-01")
+  &&u89.cards[0].next.effectiveSteps===2&&u89.cards[3].next.effectiveSteps===5,
+  "V89 effective steps Brent 2 USD 5 to Jan");
+ ok(u89.cards[3].age.ageDays===82&&u89.cards[3].age.level==="stale"
+  &&u89.cards[3].age.notToday,"V89 USD age 82d stale warning not today");
+ const feb89=EC.unifiedBoard89(D,"2027-02-01");
+ ok(Math.abs(feb89.cards[0].next.point-106.1851851851852)<1e-9
+  &&feb89.cards[0].next.pointModel==="MA3"
+  &&Math.abs(feb89.cards[1].next.point-3861.05)<0.01
+  &&Math.abs(feb89.cards[2].next.point-16.13)<0.01
+  &&feb89.cards[3].next.point===50.3017,
+  "V89 Feb 2027 points match review MA3/Drift/AR2/M0");
+ const cur89=u89.cards[0].currentMonthEstimate;
+ ok(cur89.kind==="current_month"&&cur89.point===95.3
+  &&cur89.pointModel==="M0_last_value"&&cur89.rejected.model==="Ridge_lag3"
+  &&Math.abs(cur89.rejected.rawPoint-77.71)<0.01,
+  "V89 Brent Dec reference M0, rejected Ridge separate");
+ ok(EC.marketBoard82(D).cards.every(c=>c.next.targetPeriod==="2027-01-01"
+  &&c.next.bestModel===c.next.pointModel),
+  "V89 unified board actual model name");
+ ok(EC.registry89(D).entries.length===12
+  &&EC.registry89(D,EC.registry89(D).entries).entries.length===12,
+  "V89 central registry 12 deduped");
+ ok(u89.cards.every(c=>c.next.evaluation.approvalEligible===false)
+  &&EC.acceptance89(D).approvedForecasts===0,
+  "V89 per-market/target evaluation, zero approved");
+ console.log(`V89 TOTAL ${n} tests passed`);}

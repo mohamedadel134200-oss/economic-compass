@@ -244,28 +244,22 @@ function makeWorld(storage, opts) { opts = opts || {};
   // V19: سؤال وسبعة اختيارات، ربط مؤشرات صريح، أوضاع، خمسة أسئلة، بلا إيموجي
   const w8 = makeWorld({}); await w8.start();
   const home8 = w8.main();
-  ok(home8.includes("ماذا تريد أن تعرف اليوم؟") &&
-     (home8.match(/v19-choice"/g) || []).length === 7,
-    "V19 home: one question, seven choices");
-  ok(home8.includes("أسعار الغذاء — عدس تجزئة") &&
-     !home8.includes("الاستقرار النقدي</span><div") &&
-     home8.includes("تضخم/احتياطي بلا ذهب حتى 2026-10"),
-    "V88 mapping: lentils labelled food, monetary IMF series disclosed with staleness");
-  ok(!home8.includes("التضخم العالمي") && home8.includes("التضخم الرسمي في مصر"),
-    "V19 mapping: no Turkey-as-global inflation; Egypt inflation gap disclosed");
-  ok(home8.includes("تحويلات المصريين بالخارج") &&
-     !home8.includes("السيولة الدولارية"),
-    "V19 mapping: remittances named as remittances, not dollar liquidity");
-  ok(home8.includes('data-mode="simple"') && home8.includes('data-mode="pro"') &&
-     home8.includes('data-mode="executive"'),
+  ok(home8.includes("v89-home") && home8.includes("يناير 2027")
+     && home8.includes("فبراير 2027") && home8.includes("مارس 2027")
+     && home8.includes("الشهر الجاري") && !home8.includes("سبتمبر 2026"),
+    "V89 home: Jan/Feb/Mar future, Dec current, no Sep past");
+  ok((home8.match(/v89-card/g) || []).length === 4
+     && home8.includes("اعرف أسباب التغير")
+     && home8.includes("جرّب تأثيره على مصر")
+     && home8.includes("نزّل التقرير") && !home8.includes('class="card v88-home"'),
+    "V89 decluttered home: 4 cards + chart + 3 buttons");
+  ok(home8.includes("82") && home8.includes("ليست سعر اليوم"),
+    "V89 USD age warning on home");
+  ok(w8.pool().includes('data-mode="simple"') && w8.pool().includes('data-mode="pro"') &&
+     w8.pool().includes('data-mode="executive"'),
     "V19 three modes present");
-  ok(home8.includes("ماذا حدث؟") && home8.includes("ما البدائل المتاحة وما مخاطرها؟"),
-    "V19 five questions on home result");
   ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(home8.replace(/[☀☾]/g,"")),
-    "V19 home: no emoji");
-  ok(!home8.split("v19-hero")[1].includes("snapshot") &&
-     !/لقطة [A-Za-z0-9-]/.test(home8.split("v19-hero")[1]),
-    "V19 home: no technical snapshot details");
+    "V89 home: no emoji");
   w8.go("lab");
   ok(w8.main().includes("متى نحتاج إلى التمويل؟"),
     "V19 simplified term: financing timing heading");
@@ -511,11 +505,10 @@ function makeWorld(storage, opts) { opts = opts || {};
   // Persona UX (decision-maker first visit): curated order, stale badges, guide hide, primary memo
   const w18 = makeWorld({}); await w18.start();
   const home18 = w18.main();
-  ok(home18.indexOf("نفط دبي") < home18.indexOf("عدس تجزئة") &&
-     home18.includes("الذهب العالمي") && home18.includes("جرام الذهب المحلي") &&
-     (home18.match(/رقم قديم — تحقق قبل الاستخدام/g) || []).length === 2,
-    "UX home: oil before lentils, licensed global gold + local-gram gap, 2 stale badges");
-  ok(!home18.includes("بتعمل ايه هنا؟") && home18.includes("ماذا تريد أن تعرف اليوم؟"), "V70.3 home question first, no guide strip");
+  ok(home18.indexOf("البترول (برنت)") < home18.indexOf("الذهب العالمي") &&
+     home18.includes("يناير 2027") && home18.includes("ليست سعر اليوم"),
+    "V89 home: Brent first, global gold, USD age warning");
+  ok(!home18.includes("بتعمل ايه هنا؟") && home18.includes("نتوقّع التغيّر"), "V89 home slogan first, no guide strip");
   w18.go("ops");
   ok(!w18.main().includes("فضة") && w18.main().includes("الاحتياطي بالأشهر") &&
      w18.main().includes("اختيار معلن لصانع القرار"),
@@ -533,12 +526,11 @@ function makeWorld(storage, opts) { opts = opts || {};
   // V70.4 friction: 3 primary choices, result-first whatif with presets, simple core nav
   const w20 = makeWorld({}); await w20.start();
   const home20 = w20.main();
-  ok(home20.includes("أسئلة أخرى (4)") &&
-     home20.indexOf("ماذا يحدث لو ارتفع سعر النفط؟") < home20.indexOf("أسئلة أخرى (4)") &&
-     home20.indexOf("أريد تقريرًا جاهزًا") > home20.indexOf("أسئلة أخرى (4)"),
-    "V70.4 home simple: 3 primary choices, other 4 collapsed");
-  ok(home20.indexOf("ماذا تريد أن تعرف اليوم؟") < home20.indexOf("مستوى العرض (اختياري"),
-    "V70.4 home: question before display-level selector");
+  ok((home20.match(/v89-card/g) || []).length === 4 &&
+     home20.includes("اعرف أسباب التغير") && home20.includes("نزّل التقرير"),
+    "V89 home simple: 4 cards + 3 buttons, rest advanced");
+  ok(home20.indexOf("يناير 2027") < home20.indexOf("باحث / محلل"),
+    "V89 home: future targets before display-level selector");
   w20.go("whatif");
   const wi = w20.main();
   ok(wi.includes('data-wpreset="3"') && wi.indexOf("اختر سيناريو جاهزًا") < wi.indexOf("id=w_oilShock") &&
@@ -551,15 +543,15 @@ function makeWorld(storage, opts) { opts = opts || {};
     "V87.1 simple/executive note count is live from CORE82, no stale 8/10");
   ok(w20.pool().includes('data-view="markets82"') && w20.pool().includes('data-view="decisionroom80"'),
     "V87.1 simple bottom nav uses core markets/decision-room screens");
-  ok(!home20.includes("لا سلسلة ذهب مرخصة معروضة") && home20.includes("جرام الذهب المحلي"),
+  ok(!home20.includes("لا سلسلة ذهب مرخصة معروضة") && home20.includes("الذهب العالمي"),
     "V87.1 home gold gap text matches licensed global gold (local gram blocked)");
   const w21 = makeWorld({}); await w21.start(); w21.go("gaps71");
   ok(w21.main().includes("سجل الفجوات المثبتة") && w21.main().includes("G71-10") &&
      w21.main().includes("3/10") && !w21.main().includes("NaN"),
     "V71 gap ledger screen renders 3/10 closed, no NaN");
   const w22 = makeWorld({}); await w22.start();
-  ok(w22.main().includes("data-persona=") && w22.main().includes('id="presentBtn"'),
-    "V71.1 home personas + presentation buttons present");
+  ok(w22.main().includes("v89-home") && w22.pool().includes("data-view="),
+    "V89 home decluttered, tools preserved in nav");
   w22.go("gaps71");
   ok(!w22.main().includes("دي نقطة البداية") && w22.main().includes("سجل الفجوات المثبتة"),
     "V71.1 gaps71 guide text is its own, not Home");

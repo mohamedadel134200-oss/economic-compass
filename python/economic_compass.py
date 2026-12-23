@@ -3250,7 +3250,7 @@ def openapi_static(ctx=None):
     ctx = ctx or {}
     doc = {"openapi": "3.1.0",
            "info": {"title": "Economic Compass — static data & local engines",
-                    "version": "V88",
+                    "version": "V89",
                     "description": "Static demo. Only HTTP resources are "
                     "data files; V20-V71 engines run locally. NO live API "
                     "server, no authentication, no write endpoint. "
@@ -3862,7 +3862,7 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         "# Economic Compass static image only: no secrets, no database.",
         "FROM nginx:1.27-alpine",
         "COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf",
-        "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE TRACKB-MODEL-COMPETITION-AR.md V88-CHANGELOG-AR.md V88-TRACKA-CHANGELOG-AR.md V88-TRACKB-CHANGELOG-AR.md V88-TRACKC-CHANGELOG-AR.md V88-TRACKD-CHANGELOG-AR.md NO-FORGETTING-LEDGER-AR.md P0-DEFINITIONS-UNAPPROVED-AR.md UPDATE-ACTIVATION-OWNER-AR.md /usr/share/nginx/html/",
+        "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE TRACKB-MODEL-COMPETITION-AR.md V88-CHANGELOG-AR.md V88-TRACKA-CHANGELOG-AR.md V88-TRACKB-CHANGELOG-AR.md V88-TRACKC-CHANGELOG-AR.md V88-TRACKD-CHANGELOG-AR.md V89-CHANGELOG-AR.md NO-FORGETTING-LEDGER-AR.md P0-DEFINITIONS-UNAPPROVED-AR.md UPDATE-ACTIVATION-OWNER-AR.md /usr/share/nginx/html/",
         "COPY assets/app.js assets/style.css assets/logo.jpg assets/icon-192.png assets/icon-512.png assets/icon-maskable-512.png assets/apple-touch-icon.png /usr/share/nginx/html/assets/",
         "COPY data/data.json data/licensed-history-embedded.csv data/forecast-core.json data/forecast-core.csv data/trackb-model-competition.json /usr/share/nginx/html/data/",
         "COPY data/public-updates/ /usr/share/nginx/html/data/public-updates/",
@@ -6768,3 +6768,270 @@ def public_update_report_88(doc, lang="ar", current_year=None):
                 latest_year=v["latest_year"],
                 latest_value_percent=v["latest_value_percent"],
                 approved_forecasts=0)
+
+
+# ===== V89 مرآة Python: أهداف تقويمية مستقبلية من تاريخ الإصدار =====
+def _month_key_89(p):
+    m = re.match(r"^(\d{4})-(\d{2})-\d{2}$", str(p or ""))
+    return int(m.group(1)) * 12 + int(m.group(2)) - 1 if m else None
+
+def _add_months_89(p, n):
+    k = _month_key_89(p)
+    if k is None:
+        return None
+    t = k + n
+    return f"{t // 12}-{t % 12 + 1:02d}-01"
+
+def calendar_targets_89(data):
+    issue = (data or {}).get("as_of")
+    if not _valid_date(issue):
+        return dict(issue_date=None, current=None, future=[],
+                    approved_forecasts=0)
+    cur = issue[:7] + "-01"
+    return dict(issue_date=issue,
+                current=dict(target_period=cur, kind="current_month"),
+                future=[dict(target_period=_add_months_89(cur, n),
+                             calendar_months_ahead=n, kind="future")
+                        for n in (1, 2, 3)],
+                approved_forecasts=0)
+
+def data_age_89(data, last_period, last_available):
+    import datetime as _dt
+    issue = (data or {}).get("as_of")
+    def days(a, b):
+        if not (_valid_date(a) and _valid_date(b)):
+            return None
+        return (_dt.date.fromisoformat(a) - _dt.date.fromisoformat(b)).days
+    age = days(issue, last_available)
+    level = ("unknown" if age is None else "fresh" if age <= 45
+             else "watch" if age <= 75 else "stale")
+    return dict(issue_date=issue, last_period=last_period,
+                last_available=last_available, age_days=age,
+                period_age_days=days(issue, last_period), level=level,
+                not_today=True)
+
+_CAL_CACHE_89 = {}
+
+def calendar_forecast_89(core, data, sid, target_period, allow_current=False):
+    issue = (data or {}).get("as_of")
+    def abstain(kind, ar):
+        return dict(id=sid, ok=False, abstained=True, kind=kind,
+                    target_period=target_period, issue_date=issue,
+                    state="insufficient", point=None, approved_forecasts=0,
+                    reason_ar=ar)
+    if not _valid_date(issue) or not _valid_date(target_period):
+        return abstain("invalid", "تاريخ إصدار/هدف غير صالح — امتناع.")
+    cur = issue[:7] + "-01"
+    kind = ("current_month" if target_period == cur
+            else "future" if target_period > cur else "past")
+    if kind == "past":
+        return abstain(kind, "هدف ماضٍ عند الإصدار — لا يُعرض كنقطة قادمة.")
+    if kind == "current_month" and not allow_current:
+        return abstain(kind, "الشهر الجاري: تقدير آني موسوم فقط.")
+    s = _core_series_83(core, data, sid)
+    if not s or not s.get("history"):
+        return abstain(kind, "لا سلسلة مرخصة — امتناع بلا رقم.")
+    hist = [x for x in s["history"] if len(x) > 2 and _valid_date(x[0])
+            and isinstance(x[1], (int, float)) and math.isfinite(x[1])
+            and _valid_date(x[2]) and x[2] <= issue]
+    if len(hist) < 60:
+        return abstain(kind, "أقل من 60 نقطة متاحة عند الإصدار — امتناع.")
+    last = hist[-1]
+    steps = _month_key_89(target_period) - _month_key_89(last[0])
+    if steps < 1:
+        return abstain(kind, "الهدف لا يبعد خطوة عن آخر بيانات — امتناع.")
+    ck = (sid, target_period, issue, hash(json.dumps(hist)))
+    if ck in _CAL_CACHE_89:
+        return json.loads(json.dumps(_CAL_CACHE_89[ck]))
+    bt = ml_backtest_horizons(hist, min_train=60, horizons=(steps,),
+                              as_of=issue)
+    hz = bt["horizons"][0]
+    ranked = [m for m in hz["models"] if m.get("mae") is not None]
+    best = ranked[0] if ranked else None
+    m0 = next((m for m in ranked if m["model"] == "M0_last_value"), None)
+    if not best:
+        return abstain(kind, "حالات تقييم غير كافية — امتناع.")
+    vals = [x[1] for x in hist]
+    try:
+        raw = forecast_models()[best["model"]](
+            vals, steps, dict(seasonal_period=12))[0]
+        if not _finite_any(raw):
+            raw = None
+    except Exception:
+        raw = None
+    if raw is None:
+        return abstain(kind, "تعذر حساب النقطة — امتناع.")
+    unstable = bool(best["mae"] > 0 and abs(raw - last[1]) > 2.5 * best["mae"])
+    point_model = "M0_last_value" if unstable else best["model"]
+    point = last[1] if unstable else raw
+    met = _metrics_84(hz.get("oos"), point_model)
+    age = data_age_89(data, last[0], last[2])
+    checks = dict(
+        n_ge_60=hz["n"] >= 60,
+        beats_m0=bool(m0 and best["mae"] < m0["mae"]),
+        rel_mae_le_098=bool(m0 and m0["mae"] > 0
+                            and best["mae"] / m0["mae"] <= 0.98),
+        dir_acc_ge_055=best.get("dir_acc") is not None
+        and best["dir_acc"] >= 0.55,
+        coverage80_in_range=bool(met and 0.70 <= met["coverage80"] <= 0.90),
+        stability_ok=not unstable,
+        data_not_stale=age["level"] != "stale",
+        significance_dm_placebo=False, untouched_future=False)
+    out = dict(
+        id=sid, ok=True, abstained=False, kind=kind,
+        target_period=target_period, issue_date=issue,
+        calendar_months_ahead=_month_key_89(target_period) - _month_key_89(cur),
+        effective_steps=steps, last_value=last[1], last_period=last[0],
+        last_available=last[2], age=age, unit=s["unit"],
+        source=s["source"], licence=s["licence"],
+        label_ar=s["label_ar"], label_en=s["label_en"], point=point,
+        lo=point - met["q80"] if met else None,
+        hi=point + met["q80"] if met else None,
+        pct_vs_last=round((point / last[1] - 1) * 100, 3) if last[1] else None,
+        point_model=point_model, point_mae=met["mae"] if met else None,
+        metrics=met, n=hz["n"], dir_acc=best.get("dir_acc"),
+        m0_mae=m0["mae"] if m0 else None, best_model=best["model"],
+        best_mae=best["mae"],
+        rejected=dict(model=best["model"], raw_point=raw,
+                      best_mae=best["mae"]) if unstable else None,
+        unstable=unstable, raw_point=raw,
+        state=("reference" if best["model"] == "M0_last_value" or unstable
+               else "research"),
+        evaluation=dict(scope="per_market_per_calendar_target",
+                        checks=checks,
+                        descriptive_pass=all(
+                            v for k, v in checks.items()
+                            if k not in ("significance_dm_placebo",
+                                         "untouched_future")),
+                        approval_eligible=False, approved_forecasts=0),
+        approved_forecasts=0)
+    _CAL_CACHE_89[ck] = json.loads(json.dumps(out))
+    return out
+
+def unified_board_89(core, data, selected_target=None):
+    cal = calendar_targets_89(data)
+    future = [t["target_period"] for t in cal["future"]]
+    selected = selected_target if selected_target in future else (
+        future[0] if future else None)
+    cards = []
+    for mid, ar, en in [("brent", "البترول (برنت)", "Oil (Brent)"),
+                        ("gold", "الذهب العالمي", "Gold (global)"),
+                        ("lng_japan", "الغاز المسال (اليابان)", "LNG (Japan)"),
+                        ("usd_egp_monthly", "الدولار مقابل الجنيه — شهري IMF",
+                         "USD/EGP — monthly IMF")]:
+        fut = calendar_forecast_89(core, data, mid, selected)
+        cur = calendar_forecast_89(
+            core, data, mid,
+            cal["current"]["target_period"] if cal["current"] else None,
+            allow_current=True)
+        cards.append(dict(
+            id=mid, label_ar=ar, label_en=en, unit=fut.get("unit"),
+            last_value=fut.get("last_value"),
+            last_period=fut.get("last_period"),
+            last_available=fut.get("last_available"), age=fut.get("age"),
+            source=fut.get("source"), licence=fut.get("licence"),
+            current_month_estimate=cur if cur.get("ok") else None,
+            next=fut if fut.get("ok") else None,
+            future=[calendar_forecast_89(core, data, mid, t)
+                    for t in future],
+            state=fut.get("state", "insufficient")))
+    return dict(issue_date=cal["issue_date"], current_month=cal["current"],
+                future_targets=cal["future"], selected_target=selected,
+                cards=cards, approved_forecasts=0)
+
+def registry_89(core, data, issued=()):
+    u = unified_board_89(core, data)
+    entries = []
+    for c in u["cards"]:
+        for f in c["future"]:
+            if not f.get("ok"):
+                continue
+            entries.append(dict(
+                market=c["id"], issued_at=u["issue_date"],
+                target_period=f["target_period"],
+                calendar_months_ahead=f["calendar_months_ahead"],
+                effective_steps=f["effective_steps"],
+                horizon_months=f["effective_steps"],
+                model=f["point_model"], point_model=f["point_model"],
+                rejected_model=f["rejected"]["model"] if f["rejected"] else None,
+                raw_point=f["rejected"]["raw_point"] if f["rejected"] else None,
+                origin_period=f["last_period"],
+                origin_available=f["last_available"],
+                age_days=f["age"]["age_days"], point=f["point"],
+                lo=f["lo"], hi=f["hi"], state=f["state"],
+                evaluation=f["evaluation"], actual=None, error=None,
+                status="awaiting_actual"))
+    seen, out = set(), []
+    for e in list(issued or ()) + entries:
+        if not isinstance(e, dict):
+            continue
+        if e.get("market") not in ("brent", "gold", "lng_japan",
+                                   "usd_egp_monthly") \
+           or not _valid_date(e.get("target_period")) \
+           or isinstance(e.get("point"), bool) \
+           or not isinstance(e.get("point"), (int, float)) \
+           or not math.isfinite(e["point"]) or abs(e["point"]) > 1e5:
+            continue
+        key = (e.get("market"), e.get("target_period"),
+               e.get("issued_at", e.get("issuedAt")))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(json.loads(json.dumps(e)))
+    return dict(entries=out, immutable=True, persisted=False,
+                issue_date=u["issue_date"], approved_forecasts=0)
+
+def acceptance_89(core, data):
+    u = unified_board_89(core, data)
+    r = registry_89(core, data)
+    items = [
+        ("future_targets_after_issue_month", len(u["future_targets"]) == 3 and all(
+            t["target_period"] > u["current_month"]["target_period"]
+            for t in u["future_targets"])),
+        ("no_past_target_as_next", all(
+            c["next"] and c["next"]["target_period"]
+            > u["current_month"]["target_period"] for c in u["cards"])),
+        ("unified_source_four_cards", len(u["cards"]) == 4 and all(
+            c["last_value"] is not None and c["next"] for c in u["cards"])),
+        ("usd_age_warning", u["cards"][3]["age"]["level"] == "stale"),
+        ("registry_all_future_targets", len(r["entries"]) == 12),
+        ("approved_forecasts_zero", u["approved_forecasts"] == 0),
+        ("scheduled_update_active", False),
+        ("daily_usd_licensed", False), ("real_users_tested", False),
+        ("independent_security_review", False),
+        ("government_approval", False)]
+    return dict(verdict="VERIFIED WITH LIMITATIONS",
+                passed=[k for k, v in items if v],
+                open=[k for k, v in items if not v],
+                issue_date=u["issue_date"],
+                selected_target=u["selected_target"],
+                approved_forecasts=0)
+
+# توحيد اللوحة/السجل القديمين على المصدر التقويمي الجديد
+_market_board_82_pre89 = market_board_82
+def market_board_82(core, data):  # noqa: F811
+    u = unified_board_89(core, data)
+    cards = []
+    for c in u["cards"]:
+        nxt = dict(c["next"]) if c["next"] else None
+        if nxt:
+            nxt["best_model"] = nxt["point_model"]
+            nxt["horizon_months"] = nxt["effective_steps"]
+            nxt["target_period"] = nxt["target_period"]
+        cards.append(dict(id=c["id"], label_ar=c["label_ar"],
+                          label_en=c["label_en"], unit=c["unit"],
+                          last_value=c["last_value"],
+                          last_period=c["last_period"],
+                          last_available=c["last_available"],
+                          age=c["age"],
+                          current_month_estimate=c["current_month_estimate"],
+                          next=nxt, state=c["state"], source=c["source"],
+                          licence=c["licence"]))
+    return dict(cards=cards, approved_forecasts=0,
+                issue_date=u["issue_date"],
+                selected_target=u["selected_target"],
+                slogan_ar="نتوقّع التغيّر، نقيس الأثر، وندعم القرار")
+
+_forecast_registry_86_pre89 = forecast_registry_86
+def forecast_registry_86(core, data, issued=()):  # noqa: F811
+    return registry_89(core, data, issued)

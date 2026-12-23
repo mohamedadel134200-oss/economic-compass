@@ -2565,7 +2565,7 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
  <a class=skiplink href="#main" id=skipLink>${T("تخطَّ إلى المحتوى","Skip to content")}</a>
  <div id=storeWarn class="notice err" role=alert hidden></div>
  <header class=top><button class=ghost id=menuBtn aria-label="${T("القائمة","Menu")}" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
- <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=88.1" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=89" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=brand><h1>${T("بوصلة الاقتصاد","Economic Compass")}</h1>
  <p>${T("افهم الحاضر، اختبر المستقبل، وقارن قراراتك قبل تنفيذها","Reading indicators, anticipating the future")}</p>
  <div class=team>${T("فريق بوصلة القرار","Decision Compass Team")}</div></div>
@@ -2746,7 +2746,7 @@ VIEWS.home=()=>{const fx=EC.fxRef(2,5);
  <p class=hero-actions><button class="gold btn-lg" data-go=whatif>${T("جرّب أزمة طاقة","Try an energy crisis")}</button>
  <button class=btn-lg data-go=ops>${T("افتح المنصة","Open platform")}</button>
  <button class="ghost-light btn-lg" data-go=method>${T("المنهجية والحدود","Methodology & limits")}</button></p></div>
- <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=88.1" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=89" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=hero-meta><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span><span>${T("تاريخ المعرفة","As of")} <b>${esc(D.as_of)}</b></span>
  <span>${T("فجوة افتراضية","Hypothetical gap")} <b>${EC.fmt(fx.gap)} ${T("مليار دولار","bn USD")}</b></span>
  <span>${T("متبقٍ افتراضي بعد تمويل 2 مليار","Hypothetical residual after 2bn")} <b>${EC.fmt(fx.residual)} ${T("مليار","bn")}</b></span></div></div></div>
@@ -4774,7 +4774,7 @@ VIEWS.home=()=>{const r=curR();const all=Object.values(ALL());
  </div><p class="persona-benefit"><b>${T("ماذا تستفيد؟","What do you gain?")}</b> ${T(persona[4],persona[5])}</p>
  <p class="muted">${T("تجربتك مضبوطة كـ","Your experience is set as")} <b>${T(persona[1],persona[2])}</b> —
  <button data-go="${persona[3]}">${T("ابدأ من الشاشة الأنسب","Start at the best screen")}</button></p></details></div>
- <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=88.1" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
+ <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=89" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
  <div class="hero-meta"><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span>
  <span>${T("فجوة سيناريوك","Your scenario gap")} <b>${EC.fmt(r.fx.gap)} ${T("مليار $","$bn")}</b></span>
  <span>${T("متبقٍ بسيناريوك","Your residual")} <b>${EC.fmt(r.fx.residual)}</b></span>
@@ -5432,7 +5432,7 @@ VIEWS.home=()=>{const r=curR();
   <p class="herowarn" role="note">${T("نسخة بحثية تجريبية: الأرقام الافتراضية موسومة، ولا توقعات معتمدة ولا اعتماد حكومي.",
   "Experimental research: hypothetical figures are labelled; no approved forecasts, no government approval.")}</p>
   </div>
-  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=88.1" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
+  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=89" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
   </div><svg class="motif-wave" aria-hidden="true" focusable="false" viewBox="0 0 600 24" preserveAspectRatio="none"><path d="M0 10 Q37.5 1 75 10 T150 10 T225 10 T300 10 T375 10 T450 10 T525 10 T600 10" fill="none" stroke="currentColor" stroke-width="2"/></svg></section>
   ${(()=>{const card=c=>`<button class="card v19-choice" data-go="${c[0]}">${v19Icon(c[0])}
    <b>${T(c[1],c[2])}</b><span>${T(c[3],c[4])}</span></button>`;
@@ -7067,14 +7067,14 @@ if(typeof window!=="undefined"&&window.addEventListener)
 /* V71.7: build stamp must match index.html ec-build. A mixed stale
    shell (fresh index + old app.js or vice versa, the live diagonal
    chart failure) purges platform caches + SW once and reloads. */
-EC.BUILD="88.1";
+EC.BUILD="89";
 if(typeof document!=="undefined"&&typeof location!=="undefined"){
  const meta=document.querySelector('meta[name="ec-build"]');
  const pageBuild=meta&&meta.getAttribute("content");
  let purged=false;
- try{purged=sessionStorage.getItem("ec-purged-88.1")==="1"}catch(e){}
+ try{purged=sessionStorage.getItem("ec-purged-89")==="1"}catch(e){}
  if(pageBuild&&pageBuild!==EC.BUILD&&!purged){
-  try{sessionStorage.setItem("ec-purged-88.1","1")}catch(e){}
+  try{sessionStorage.setItem("ec-purged-89","1")}catch(e){}
   const done=()=>location.reload();
   const jobs=[];
   if(typeof caches!=="undefined")jobs.push(caches.keys().then(ks=>Promise.all(
@@ -8636,7 +8636,7 @@ EC.archiveCompare=(a,b)=>{
 EC.openApiStatic=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
  const doc={openapi:"3.1.0",
   info:{title:"Economic Compass — static data & local engines",
-   version:"V88",
+   version:"V89",
    description:"Static GitHub Pages demo. The only HTTP resource is "
     +"data/data.json. All V20-V71 engines run locally in the browser or "
     +"the downloadable Python package; there is NO live API server, "
@@ -9117,7 +9117,7 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "# Economic Compass static image only: no secrets, no database.",
   "FROM nginx:1.27-alpine",
   "COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf",
-  "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE TRACKB-MODEL-COMPETITION-AR.md V88-CHANGELOG-AR.md V88-TRACKA-CHANGELOG-AR.md V88-TRACKB-CHANGELOG-AR.md V88-TRACKC-CHANGELOG-AR.md V88-TRACKD-CHANGELOG-AR.md NO-FORGETTING-LEDGER-AR.md P0-DEFINITIONS-UNAPPROVED-AR.md UPDATE-ACTIVATION-OWNER-AR.md /usr/share/nginx/html/",
+  "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE TRACKB-MODEL-COMPETITION-AR.md V88-CHANGELOG-AR.md V88-TRACKA-CHANGELOG-AR.md V88-TRACKB-CHANGELOG-AR.md V88-TRACKC-CHANGELOG-AR.md V88-TRACKD-CHANGELOG-AR.md V89-CHANGELOG-AR.md NO-FORGETTING-LEDGER-AR.md P0-DEFINITIONS-UNAPPROVED-AR.md UPDATE-ACTIVATION-OWNER-AR.md /usr/share/nginx/html/",
   "COPY assets/app.js assets/style.css assets/logo.jpg assets/icon-192.png assets/icon-512.png assets/icon-maskable-512.png assets/apple-touch-icon.png /usr/share/nginx/html/assets/",
   "COPY data/data.json data/licensed-history-embedded.csv data/forecast-core.json data/forecast-core.csv data/trackb-model-competition.json /usr/share/nginx/html/data/",
   "COPY data/public-updates/ /usr/share/nginx/html/data/public-updates/",
@@ -11175,7 +11175,7 @@ VIEWS.forecast84=()=>{
 VIEWS.hybrid85=()=>{
  const h=EC.hybridMarkets85(D);
  return head80("V85","النموذج الهجين — أوزان أداء سابقة واعتماد مجمد بمعايير","Hybrid — past-performance weights, adoption frozen by criteria",
-  "تجميع متساوٍ وأوزان عكس MAE وديناميكية وتكديس وبقايا، كلها بماضٍ مؤهل فقط بلا تسرب. لا يُعتمد الهجين لمجرد تشغيله؛ يبقى الأفضل فعليًا هو المعروض بحالته.",
+  "تجميع متساوٍ وأوزان عكس MAE وديناميكية وتكديس وبقايا، كلها بماضٍ مؤهل فقط بلا تسرب. التقييم الوصفي لكل سوق وهدف تقويمي مستقل في محركات التنبؤ؛ لا يُعتمد الهجين لمجرد تشغيله.",
   "Equal/inverse-MAE/dynamic/stacking/residual ensembles, eligible past only, no leakage. Running is not adoption; the actual best stays displayed with its state.")
  +kpi80([[h.replicatedMarkets,T("أسواق يتفوق فيها الأفضل على M0 بكل الآفاق","markets beating M0 at all horizons")],
   ["0",T("توقعات معتمدة","approved forecasts")],
@@ -11922,3 +11922,424 @@ render=function(){_render88();
    fmt==="csv"?pack.csv:fmt==="json"?pack.json:fmt==="comparison"?pack.comparison:pack.onePage,
    fmt==="json"?"application/json;charset=utf-8":"text/plain;charset=utf-8");});};
 }
+
+/* ===== V89 إصلاح مراجعة V88.1: تواريخ مستقبلية تقويمية، مصدر موحد،
+   اسم النموذج الفعلي، رئيسية مختصرة، تقييم لكل سوق/هدف مستقل.
+   تاريخ الإصدار = D.as_of (لقطة 2026-12-21): ديسمبر 2026 شهر جارٍ
+   (تقدير آني موسوم، لا «نقطة قادمة»)، والأهداف المستقبلية القابلة
+   للاختيار يناير/فبراير/مارس 2027. سبتمبر 2026 للدولار شهر ماضٍ ولا
+   يُعرض أبدًا كنقطة قادمة. الخطوات الفعلية من آخر فترة بيانات لكل سوق
+   (برنت ليناير خطوتان، دولار ليناير 5 خطوات) والتقييم التاريخي بنفس
+   عدد الخطوات وبنفس الحالات. صفر توقعات معتمدة: معايير الاعتماد
+   المعلنة تتضمن دلالة DM/placebo وتقييمًا مستقبليًا لم يُلمس، وهي غير
+   مكتملة هنا فلا اعتماد حتى لو تفوق نموذج وصفيًا في سوق/هدف واحد. */
+EC.issueDate89=D=>(D&&EC.validDate(D.as_of))?D.as_of:null;
+EC._monthKey89=p=>{const m=/^(\d{4})-(\d{2})-\d{2}$/.exec(String(p||""));
+ return m?(+m[1])*12+(+m[2]-1):null};
+EC._addMonths89=(p,n)=>{const k=EC._monthKey89(p);if(k==null)return null;
+ const t=k+n,y=Math.floor(t/12),m=t-y*12+1;
+ return y+"-"+String(m).padStart(2,"0")+"-01";};
+EC.calendarTargets89=D=>{const issue=EC.issueDate89(D);
+ if(!issue)return{issueDate:null,current:null,future:[],approvedForecasts:0};
+ const cur=issue.slice(0,7)+"-01";
+ return{issueDate:issue,
+  current:{targetPeriod:cur,kind:"current_month",
+   label_ar:"الشهر الجاري — تقدير آني، ليس توقعًا مستقبليًا",
+   label_en:"Current month — nowcast, not a future forecast"},
+  future:[1,2,3].map(n=>({targetPeriod:EC._addMonths89(cur,n),
+   calendarMonthsAhead:n,kind:"future",
+   label_ar:"هدف مستقبلي بعد "+n+" شهر تقويمي من الإصدار",
+   label_en:"Future target "+n+" calendar month(s) after issue"})),
+  approvedForecasts:0};};
+EC.dataAge89=(D,lastPeriod,lastAvailable)=>{
+ const issue=EC.issueDate89(D);
+ const days=(a,b)=>a&&b&&EC.validDate(a)&&EC.validDate(b)
+  ?Math.round((Date.parse(a)-Date.parse(b))/864e5):null;
+ const ageDays=days(issue,lastAvailable);
+ const periodAgeDays=days(issue,lastPeriod);
+ const level=ageDays==null?"unknown":ageDays<=45?"fresh":ageDays<=75?"watch":"stale";
+ return{issueDate:issue,lastPeriod:lastPeriod||null,
+  lastAvailable:lastAvailable||null,ageDays,periodAgeDays,level,
+  notToday:true,
+  warning_ar:level==="stale"
+   ?"تحذير قدم: آخر قيمة متاحة منذ "+ageDays+" يومًا عند الإصدار — ليست سعر اليوم، والنقطة المستقبلية أبعد خطوات بسبب تأخر البيانات."
+   :level==="watch"
+   ?"تنبيه: آخر قيمة متاحة منذ "+ageDays+" يومًا عند الإصدار — ليست سعر اليوم."
+   :"آخر قيمة متاحة منذ "+ageDays+" يومًا عند الإصدار — ليست سعر اليوم.",
+  warning_en:level==="stale"
+   ?"Staleness warning: last value was available "+ageDays+" days before issue — not today's price; the future point spans more steps because data lag."
+   :level==="watch"
+   ?"Note: last value was available "+ageDays+" days before issue — not today's price."
+   :"Last value was available "+ageDays+" days before issue — not today's price."};};
+/* معايير معلنة مسبقًا لكل سوق وهدف تقويمي مستقل (لا شرط كل الآفاق معًا
+   للتقييم الوصفي؛ الاعتماد نفسه يبقى مشروطًا باكتمالها كلها ومنها
+   الدلالة والتقييم المستقبلي غير الملموس). */
+EC.evaluationCriteria89=()=>({scope:"per_market_per_calendar_target_independent",
+ criteria:["n>=60_same_cases","best_mae_below_m0_mae_same_cases",
+  "rel_mae<=0.98","direction_accuracy>=0.55",
+  "coverage80_between_0.70_and_0.90","stability_gate_not_rejected",
+  "data_age_not_stale","diebold_mariano_and_placebo_significance",
+  "untouched_future_evaluation"],
+ approvedForecasts:0,
+ note_ar:"التقييم مستقل لكل سوق وهدف؛ عدم اكتمال الدلالة/المستقبل غير الملموس يمنع الاعتماد فتبقى النقطة بحثية/مرجعية.",
+ note_en:"Evaluation is independent per market/target; incomplete significance/untouched-future evidence blocks approval, so points stay research/reference."});
+EC._calCache89={};
+EC.calendarForecast89=(D,id,targetPeriod,opts={})=>{
+ const issue=EC.issueDate89(D),s=EC.coreSeries83(D,id);
+ const abstain=(kind,ar,en)=>({id,ok:false,abstained:true,kind,
+  targetPeriod:targetPeriod||null,issueDate:issue,state:"insufficient",
+  point:null,approvedForecasts:0,reason_ar:ar,reason_en:en});
+ if(!issue||!EC.validDate(targetPeriod))
+  return abstain("invalid","تاريخ إصدار/هدف غير صالح — امتناع.",
+   "Invalid issue/target date — abstention.");
+ const cur=issue.slice(0,7)+"-01";
+ const kind=targetPeriod===cur?"current_month"
+  :targetPeriod>cur?"future":"past";
+ if(kind==="past")
+  return abstain("past","الهدف "+targetPeriod+" شهر ماضٍ عند الإصدار "+issue+" — لا يُعرض كنقطة قادمة ولا توقع مستقبلي.",
+   "Target "+targetPeriod+" is in the past at issue "+issue+" — never shown as next point or future forecast.");
+ if(kind==="current_month"&&!opts.allowCurrent)
+  return abstain("current_month","الهدف "+targetPeriod+" هو الشهر الجاري عند الإصدار — تقدير آني موسوم فقط، لا توقع مستقبلي.",
+   "Target "+targetPeriod+" is the current month at issue — labelled nowcast only, not a future forecast.");
+ if(!s||!Array.isArray(s.history))
+  return abstain(kind,"لا سلسلة مرخصة — امتناع بلا رقم.",
+   "No licensed series — abstention, no number.");
+ const hist=s.history.filter(x=>Array.isArray(x)&&EC.validDate(x[0])
+  &&typeof x[1]==="number"&&isFinite(x[1])&&EC.validDate(x[2])&&x[2]<=issue);
+ if(hist.length<60)
+  return abstain(kind,"أقل من 60 نقطة متاحة عند الإصدار — امتناع.",
+   "Fewer than 60 points available at issue — abstention.");
+ const last=hist[hist.length-1];
+ const steps=EC._monthKey89(targetPeriod)-EC._monthKey89(last[0]);
+ if(!(steps>=1))
+  return abstain(kind,"الهدف لا يبعد خطوة كاملة عن آخر فترة بيانات — امتناع.",
+   "Target is not at least one full step beyond last data period — abstention.");
+ const ck=[id,targetPeriod,issue,EC._historyFingerprint84(hist)].join("|");
+ if(EC._calCache89[ck])return EC._calCache89[ck];
+ const bt=EC.mlBacktestHorizons(hist,{minTrain:60,horizons:[steps],asOf:issue});
+ const hz=(bt.horizons||[])[0]||{};
+ const ranked=(hz.models||[]).filter(m=>m.mae!=null);
+ const best=ranked[0]||null;
+ const m0=ranked.find(m=>m.model==="M0_last_value")||null;
+ if(!best){const o=abstain(kind,"حالات تقييم غير كافية لهذه الخطوات — امتناع.",
+   "Insufficient evaluation cases for these steps — abstention.");
+  EC._calCache89[ck]=o;return o;}
+ const vals=hist.map(x=>x[1]),models=EC.forecastModels();
+ let raw=null;try{const r=models[best.model](vals,steps,{seasonalPeriod:12});
+  raw=r&&isFinite(r.pred)?r.pred:null}catch(e){raw=null}
+ if(raw==null){const o=abstain(kind,"تعذر حساب نقطة النموذج الأفضل — امتناع.",
+   "Best-model point could not be computed — abstention.");
+  EC._calCache89[ck]=o;return o;}
+ const unstable=best.mae>0&&Math.abs(raw-last[1])>2.5*best.mae;
+ const pointModel=unstable?"M0_last_value":best.model;
+ const point=unstable?last[1]:raw;
+ const met=EC._metrics84(hz.oos,pointModel);
+ const age=EC.dataAge89(D,last[0],last[2]);
+ const checks={
+  n_ge_60:hz.n>=60,
+  beats_m0:!!(m0&&best.mae<m0.mae),
+  rel_mae_le_098:!!(m0&&m0.mae>0&&best.mae/m0.mae<=0.98),
+  dir_acc_ge_055:best.dirAcc!=null&&best.dirAcc>=0.55,
+  coverage80_in_range:!!(met&&met.coverage80>=0.70&&met.coverage80<=0.90),
+  stability_ok:!unstable,
+  data_not_stale:age.level!=="stale",
+  significance_dm_placebo:false,
+  untouched_future:false};
+ const descriptivePass=Object.entries(checks)
+  .filter(([k])=>k!=="significance_dm_placebo"&&k!=="untouched_future")
+  .every(([,v])=>v);
+ const out={id,ok:true,abstained:false,kind,targetPeriod,issueDate:issue,
+  calendarMonthsAhead:EC._monthKey89(targetPeriod)-EC._monthKey89(cur),
+  effectiveSteps:steps,lastValue:last[1],lastPeriod:last[0],
+  lastAvailable:last[2],age,unit:s.unit,source:s.source,licence:s.licence,
+  label_ar:s.label_ar,label_en:s.label_en,
+  point,lo:met?point-met.q80:null,hi:met?point+met.q80:null,
+  pctVsLast:last[1]?EC.round3((point/last[1]-1)*100):null,
+  /* اسم النموذج المعروض = نموذج النقطة الفعلية ومقاييسه هو؛
+     المرفوض بالثبات في قسم منفصل لا يلتبس بالأداء المعروض. */
+  pointModel,pointMae:met?met.mae:null,metrics:met,n:hz.n,
+  dirAcc:best.dirAcc,m0Mae:m0?m0.mae:null,
+  bestModel:best.model,bestMae:best.mae,
+  rejected:unstable?{model:best.model,rawPoint:raw,bestMae:best.mae,
+   reason_ar:"رفضته بوابة الثبات (انحراف >2.5×MAE) — تفاصيله هنا منفصلة، والنقطة والمقاييس المعروضة لنموذج M0 المرجعي.",
+   reason_en:"Rejected by the stability gate (>2.5xMAE) — shown separately; displayed point/metrics are the M0 reference."}:null,
+  unstable:!!unstable,rawPoint:raw,
+  state:best.model==="M0_last_value"||unstable?"reference":"research",
+  evaluation:{scope:"per_market_per_calendar_target",checks,
+   descriptivePass,approvalEligible:false,approvedForecasts:0,
+   reason_ar:"لا اعتماد: دلالة DM/placebo والتقييم المستقبلي غير الملموس غير مكتملين لهذا السوق/الهدف.",
+   reason_en:"No approval: DM/placebo significance and untouched-future evaluation are incomplete for this market/target."},
+  approvedForecasts:0};
+ EC._calCache89[ck]=out;return out;};
+/* مصدر موحد واحد للأسعار/النقاط: الرئيسية والأسواق والمحركات والسجل
+   والتقارير والمساعد تقرأ منه، فلا رسائل لقطة قديمة متناقضة. */
+EC.MARKETS89=[["brent","البترول (برنت)","Oil (Brent)"],
+ ["gold","الذهب العالمي","Gold (global)"],
+ ["lng_japan","الغاز المسال (اليابان)","LNG (Japan)"],
+ ["usd_egp_monthly","الدولار مقابل الجنيه — شهري IMF","USD/EGP — monthly IMF"]];
+EC.unifiedBoard89=(D,selectedTarget)=>{
+ const cal=EC.calendarTargets89(D);
+ const future=cal.future.map(x=>x.targetPeriod);
+ const selected=future.includes(selectedTarget)?selectedTarget:future[0];
+ const cards=EC.MARKETS89.map(([id,ar,en])=>{
+  const fut=EC.calendarForecast89(D,id,selected);
+  const curEst=cal.current?EC.calendarForecast89(D,id,cal.current.targetPeriod,
+   {allowCurrent:true}):{ok:false};
+  const allFuture=future.map(t=>EC.calendarForecast89(D,id,t));
+  return{id,ar,en,unit:fut.unit||null,lastValue:fut.lastValue??null,
+   lastPeriod:fut.lastPeriod||null,lastAvailable:fut.lastAvailable||null,
+   age:fut.age||null,source:fut.source||null,licence:fut.licence||null,
+   currentMonthEstimate:curEst.ok?curEst:null,
+   next:fut.ok?fut:null,future:allFuture,
+   state:fut.ok?fut.state:"insufficient",
+   blockedNote_ar:(EC.BLOCKED88&&EC.BLOCKED88[id]||{}).ar||null,
+   blockedNote_en:(EC.BLOCKED88&&EC.BLOCKED88[id]||{}).en||null};});
+ return{issueDate:cal.issueDate,currentMonth:cal.current,
+  futureTargets:cal.future,selectedTarget:selected,cards,
+  slogan_ar:"نتوقّع التغيّر، نقيس الأثر، وندعم القرار",
+  slogan_en:"Forecast the change, measure the impact, support the decision",
+  sourceNote_ar:"مصدر موحد: كل الشاشات والتقارير من نفس محرك الأسواق التقويمي؛ المختبرات التاريخية القديمة للبحث فقط ولا تناقض الأسعار الحالية.",
+  sourceNote_en:"Unified source: all screens/reports read the same calendar market engine; old historical labs are research-only and do not contradict current prices.",
+  approvedForecasts:0};};
+/* توحيد اللوحة القديمة على المصدر الجديد: next = أول هدف مستقبلي
+   (يناير 2027) لا ديسمبر الجاري ولا سبتمبر الماضي، وbestModel المعروض
+   = نموذج النقطة الفعلية. */
+const _marketBoard82_89=EC.marketBoard82;
+EC.marketBoard82=D=>{const u=EC.unifiedBoard89(D);
+ return{cards:u.cards.map(c=>({id:c.id,ar:c.ar,en:c.en,unit:c.unit,
+   lastValue:c.lastValue,lastPeriod:c.lastPeriod,
+   lastAvailable:c.lastAvailable,age:c.age,
+   currentMonthEstimate:c.currentMonthEstimate,
+   next:c.next?{...c.next,bestModel:c.next.pointModel,
+    horizonMonths:c.next.effectiveSteps}:null,
+   state:c.state,source:c.source,licence:c.licence})),
+  slogan_ar:u.slogan_ar,slogan_en:u.slogan_en,
+  pillars:["Predict — نتنبأ","Explain — نفسّر","Simulate — نحاكي","Decide — ندعم القرار"],
+  issueDate:u.issueDate,selectedTarget:u.selectedTarget,
+  approvedForecasts:0};};
+/* سجل مركزي مستمر: كل الأهداف المستقبلية × الأسواق الأربعة من المصدر
+   الموحد، بلا تكرار ونسخ مجمدة؛ التصحيح إصدار جديد. */
+EC.registry89=(D,issued=[])=>{const u=EC.unifiedBoard89(D);
+ const entries=[];
+ for(const c of u.cards)for(const f of c.future){
+  if(!f.ok)continue;
+  entries.push({market:c.id,issuedAt:u.issueDate,
+   targetPeriod:f.targetPeriod,calendarMonthsAhead:f.calendarMonthsAhead,
+   effectiveSteps:f.effectiveSteps,horizonMonths:f.effectiveSteps,
+   model:f.pointModel,pointModel:f.pointModel,
+   rejectedModel:f.rejected?f.rejected.model:null,
+   rawPoint:f.rejected?f.rejected.rawPoint:null,
+   originPeriod:f.lastPeriod,originAvailable:f.lastAvailable,
+   ageDays:f.age?f.age.ageDays:null,
+   point:f.point,lo:f.lo,hi:f.hi,state:f.state,
+   evaluation:f.evaluation,actual:null,error:null,
+   status:"awaiting_actual"});}
+ const seen=new Set(),all=[];
+ for(const e of [...(Array.isArray(issued)?issued:[]),...entries]){
+  if(!e||typeof e!=="object")continue;
+  if(!EC.MARKETS89.some(m=>m[0]===e.market)||!EC.validDate(e.targetPeriod)
+   ||typeof e.point!=="number"||!isFinite(e.point)||Math.abs(e.point)>1e5)continue;
+  const key=[e.market,e.targetPeriod,e.issuedAt].join("|");
+  if(seen.has(key))continue;seen.add(key);
+  all.push(Object.freeze(JSON.parse(JSON.stringify(e))));}
+ return{entries:all,immutable:true,persisted:false,approvedForecasts:0,
+  issueDate:u.issueDate,
+  rule_ar:"سجل مركزي من المصدر الموحد لكل الأهداف المستقبلية؛ النقطة الصادرة لا تُعدّل بعد الفعلي والتصحيح إصدار مستقل. لا حفظ تلقائي — نزّل JSON سجلًا للإصدار.",
+  rule_en:"Central registry from the unified source for all future targets; issued points are never edited after actuals, corrections are separate issues. Not auto-persisted — download JSON as the issue record."};};
+const _forecastRegistry86_89=EC.forecastRegistry86;
+EC.forecastRegistry86=(D,issued=[])=>EC.registry89(D,issued);
+EC.acceptance89=D=>{const u=EC.unifiedBoard89(D),r=EC.registry89(D);
+ const items=[
+  ["future_targets_after_issue_month",
+   u.futureTargets.length===3&&u.futureTargets.every(t=>t.targetPeriod>u.currentMonth.targetPeriod)],
+  ["current_month_labelled_nowcast_not_future",
+   u.cards.every(c=>!c.currentMonthEstimate
+    ||c.currentMonthEstimate.kind==="current_month")],
+  ["no_past_target_as_next",
+   u.cards.every(c=>c.next&&c.next.targetPeriod>u.currentMonth.targetPeriod)],
+  ["unified_source_four_cards",u.cards.length===4
+   &&u.cards.every(c=>c.lastValue!=null&&c.next)],
+  ["point_model_name_matches_metrics",
+   u.cards.every(c=>c.next&&c.next.pointModel
+    &&(c.next.rejected?c.next.pointModel==="M0_last_value":true))],
+  ["usd_age_warning",!!(u.cards[3]&&u.cards[3].age&&u.cards[3].age.level==="stale"
+   &&u.cards[3].age.ageDays>75)],
+  ["registry_all_future_targets",r.entries.length===12],
+  ["approved_forecasts_zero",u.approvedForecasts===0],
+  ["scheduled_update_active",false],
+  ["daily_usd_licensed",false],["jeweller_premium_licensed",false],
+  ["real_users_tested",false],["independent_security_review",false],
+  ["government_approval",false]];
+ return{verdict:"VERIFIED WITH LIMITATIONS",
+  passed:items.filter(x=>x[1]).map(x=>x[0]),
+  open:items.filter(x=>!x[1]).map(x=>x[0]),
+  issueDate:u.issueDate,selectedTarget:u.selectedTarget,
+  approvedForecasts:0};};
+
+if(typeof document!=="undefined"){
+ let selTarget89=null,selMarket89="brent";
+ const stateTag82=st=>`<span class="tag ${st==="insufficient"?"block":st==="reference"?"hyp":"res"}">${esc(T(EC.FORECAST_STATES82[st].ar,EC.FORECAST_STATES82[st].en))}</span>`;
+ const monthName89=p=>{const m=String(p||"").slice(0,7);
+  const ar={"01":"يناير","02":"فبراير","03":"مارس","04":"أبريل","05":"مايو",
+   "06":"يونيو","07":"يوليو","08":"أغسطس","09":"سبتمبر","10":"أكتوبر",
+   "11":"نوفمبر","12":"ديسمبر"};
+  return lang==="en"?m:(ar[m.slice(5)]+" "+m.slice(0,4));};
+ const card89=c=>{const n=c.next;
+  return `<div class="card market-card v89-card"><h3>${esc(T(c.ar,c.en))}</h3>
+  ${stateTag82(c.state)}
+  <p>${T("آخر سعر","Last")}: <b>${EC.fmt(c.lastValue,2)}</b> ${esc(EC.unitLabel(c.unit,lang))} (${esc(c.lastPeriod)}، ${T("متاح","available")} ${esc(c.lastAvailable)})</p>
+  <p class="${c.age&&c.age.level==="stale"?"notice":"muted"}">${esc(T(c.age.warning_ar,c.age.warning_en))}</p>
+  ${c.currentMonthEstimate?`<p class="muted">${T("تقدير الشهر الجاري","Current-month estimate")} (${esc(monthName89(c.currentMonthEstimate.targetPeriod))}): <b>${EC.fmt(c.currentMonthEstimate.point,2)}</b> — ${T("آني موسوم، ليس توقعًا مستقبليًا","labelled nowcast, not a future forecast")}</p>`:""}
+  <p>${T("التوقع المستقبلي","Future forecast")} (${esc(monthName89(n.targetPeriod))}): <b>${EC.fmt(n.point,2)}</b>
+   ${n.pctVsLast>0?"▲":n.pctVsLast<0?"▼":"■"} ${EC.fmt(n.pctVsLast,2)}%<br>
+   <span class="muted">${T("نطاق 80%","80% band")} ${EC.fmt(n.lo,2)} – ${EC.fmt(n.hi,2)} ·
+   ${T("النموذج المستخدم فعليًا","Actual model used")} ${esc(n.pointModel)} ·
+   MAE ${EC.fmt(n.pointMae,3)} (n=${n.n}) · ${n.effectiveSteps} ${T("خطوة من آخر بيانات","steps from last data")}</span></p>
+  ${n.rejected?`<details><summary>${T("النموذج المرفوض بالثبات (منفصل)","Stability-rejected model (separate)")}</summary>
+   <p class="muted">${esc(n.rejected.model)}: ${EC.fmt(n.rejected.rawPoint,2)} — ${esc(T(n.rejected.reason_ar,n.rejected.reason_en))}</p></details>`:""}
+  ${c.blockedNote_ar?`<p class="muted">${esc(T(c.blockedNote_ar,c.blockedNote_en))}</p>`:""}
+  <p class="muted">${esc(EC.publicText(c.source,lang,state.mode==="pro"))} | ${esc(c.licence)}</p>
+  <p><button data-go="forecast84" class="gold">${T("التفاصيل","Details")}</button></p></div>`;};
+ const home89=()=>{const u=EC.unifiedBoard89(D,selTarget89);
+  selTarget89=u.selectedTarget;
+  const _card=u.cards.find(c=>c.id===selMarket89);
+  const _hist=EC._hist88?EC._hist88(D,selMarket89):null;
+  const chart=_hist?{unit:_card.unit,legend_ar:"متصل: تاريخ مرخص · متقطع: أهداف مستقبلية موحدة يناير–مارس · مظلل: نطاق 80٪ وصفي",legend_en:"Solid: licensed history · Dashed: unified Jan-Mar future targets · Shaded: descriptive 80% band",spec:{kind:"forecast88",unit:_card.unit,history:_hist.rows.slice(-36).map(x=>[x[0],x[1]]),forecast:_card.future.map(f=>({period:f.targetPeriod,point:f.point,lo:f.lo,hi:f.hi,state:f.state})),title_ar:_card.ar,title_en:_card.en}}:null;
+  return `<section data-suppress="v88-home" class="card markets82 v89-home" aria-label="${T("الأسواق الأربعة","Four markets")}">
+  <div class="hero-visual"><img class="hero-logo" width="72" height="72" src="assets/logo.jpg?v=89" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}"></div>
+  <h2>${T("بوصلة الاقتصاد","Economic Compass")} — ${esc(T(u.slogan_ar,u.slogan_en))}</h2>
+  <svg class="motif-wave" aria-hidden="true" focusable="false" viewBox="0 0 600 24" preserveAspectRatio="none"><path d="M0 10 Q37.5 1 75 10 T150 10 T225 10 T300 10 T375 10 T450 10 T525 10 T600 10" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+  <p class="muted">${T("تاريخ إصدار التوقع","Forecast issue date")}: ${esc(u.issueDate)} ·
+  ${T("الشهر الجاري","Current month")} ${esc(monthName89(u.currentMonth.targetPeriod))} ${T("تقدير آني فقط","nowcast only")} ·
+  ${T("صفر توقعات معتمدة","Zero approved forecasts")}</p>
+  <p role="group" aria-label="${T("اختر شهر التوقع المستقبلي","Choose future target month")}">
+  ${u.futureTargets.map(t=>`<button data-target89="${t.targetPeriod}" class="${t.targetPeriod===u.selectedTarget?"gold":""}" aria-pressed="${t.targetPeriod===u.selectedTarget}">${esc(monthName89(t.targetPeriod))}</button>`).join(" ")}</p>
+  <div class="grid">${u.cards.map(card89).join("")}</div>
+  <div class="card v89-chart"><h3>${T("الرسم الرئيسي — تاريخ وتوقع","Main chart — history and forecast")}</h3>
+  <p>${u.cards.map(c=>`<button data-market89="${c.id}" class="${c.id===selMarket89?"gold":""}">${esc(T(c.ar,c.en))}</button>`).join(" ")}</p>
+  ${chart?`<figure class="chartfig v89-chart" tabindex="0">${EC.chartCanvas(chart.spec,lang)}</figure>
+  <p class="muted">${esc(T(chart.legend_ar,chart.legend_en))} · ${T("النقاط المستقبلية في الرسم من المصدر الموحد","Future chart points from the unified source")}: ${u.cards.find(c=>c.id===selMarket89).future.map(f=>esc(monthName89(f.targetPeriod))+" "+EC.fmt(f.point,2)).join(" · ")}</p>`
+   :`<p class="notice">${T("الرسم غير متاح لهذا السوق — امتناع معلن.","Chart unavailable for this market — declared abstention.")}</p>`}
+  </div>
+  <p><button data-go="forecast84" class="gold">${T("اعرف أسباب التغير","Why it may change")}</button>
+  <button data-go="whatif">${T("جرّب تأثيره على مصر","Try its Egypt impact")}</button>
+  <button data-go="exec79">${T("نزّل التقرير","Download report")}</button></p>
+  <div class="v19-modes" role="group" aria-label="${T("مستوى العرض","Display level")}">
+  ${[["simple","مواطن / طالب","Citizen / student"],["pro","باحث / محلل","Researcher / analyst"],["executive","صانع قرار","Decision maker"]].map(m=>`<button data-mode="${m[0]}" class="${state.mode===m[0]?"gold":""}" aria-pressed="${state.mode===m[0]}">${T(m[1],m[2])}</button>`).join("")}</div>
+  <p class="muted">${esc(T(u.sourceNote_ar,u.sourceNote_en))}
+  ${state.mode!=="pro"?T("بقية الأدوات في وضع الباحث المتقدم — لم يُحذف شيء.","Remaining tools are in advanced researcher mode — nothing deleted."):""}</p>
+  </section>`;};
+ /* رئيسية مختصرة: 4 بطاقات + رسم + 3 أزرار؛ القديم كله باقٍ في
+    الشاشات/الوضع المتقدم بلا حذف، لكنه لا يزحم الرئيسية. */
+ const _home89orig=VIEWS.home;
+ VIEWS.home=()=>home89();
+ VIEWS.markets82=()=>home89()
+  +`<div class="card"><h3>${T("قاعدة بيانات الأسعار الأربعة — نفس المصدر الموحد","Four-price database — same unified source")}</h3>
+  ${tbl80([T("السوق","Market"),T("آخر سعر","Last"),T("الفترة","Period"),T("عمر البيانات","Data age"),T("المصدر/الترخيص","Source/licence")],
+   EC.unifiedBoard89(D,selTarget89).cards.map(c=>`<tr><td>${esc(T(c.ar,c.en))}</td>
+    <td>${EC.fmt(c.lastValue,2)}</td><td>${esc(c.lastPeriod)}</td>
+    <td>${c.age.ageDays} ${T("يوم","days")}</td>
+    <td>${esc(EC.publicText(c.source,lang,state.mode==="pro"))} | ${esc(c.licence)}</td></tr>`))}
+  <p><a class="btn" href="data/forecast-core.csv" download>${T("بيانات الأسواق المرخصة CSV","Licensed market data CSV")}</a>
+  <a class="btn" href="data/forecast-core.json" download>JSON</a></p></div>`;
+ /* محركات: جدول تقويمي موحد أولًا، ثم تفاصيل الآفاق التاريخية القديمة
+    كمختبر بحثي موسوم لا يناقض المصدر الحالي. */
+ const _forecast84_89=VIEWS.forecast84;
+ VIEWS.forecast84=()=>{const u=EC.unifiedBoard89(D,selTarget89);
+  return head80("V89","محركات التنبؤ — أهداف تقويمية مستقبلية من تاريخ الإصدار",
+   "Forecast engines — calendar future targets from issue date",
+   "يناير/فبراير/مارس 2027 أهداف مستقبلية قابلة للاختيار؛ ديسمبر 2026 شهر جارٍ بتقدير آني موسوم. الخطوات الفعلية والتقييم لكل سوق وهدف مستقلان، واسم النموذج هو نموذج النقطة الفعلية ومقاييسه.",
+   "Jan/Feb/Mar 2027 are selectable future targets; Dec 2026 is the current month with a labelled nowcast. Effective steps and evaluation are independent per market/target; the model name is the actual point model with its metrics.")
+  +`<p role="group">${u.futureTargets.map(t=>`<button data-target89="${t.targetPeriod}" class="${t.targetPeriod===u.selectedTarget?"gold":""}">${esc(monthName89(t.targetPeriod))}</button>`).join(" ")}</p>`
+  +tbl80([T("السوق","Market"),T("آخر سعر","Last"),T("الهدف المستقبلي","Future target"),
+    T("النقطة","Point"),T("التغير %","Change %"),T("نطاق 80%","80% band"),
+    T("النموذج المستخدم فعليًا","Actual model"),"MAE","M0 MAE","n",
+    T("خطوات فعلية","Effective steps"),T("عمر البيانات","Age"),T("الحالة","State"),
+    T("تقييم مستقل","Independent evaluation")],
+   u.cards.map(c=>{const n=c.next;return `<tr><td>${esc(T(c.ar,c.en))}</td>
+    <td>${EC.fmt(c.lastValue,2)} (${esc(c.lastPeriod)})</td>
+    <td>${esc(monthName89(n.targetPeriod))}</td><td><b>${EC.fmt(n.point,2)}</b></td>
+    <td>${EC.fmt(n.pctVsLast,2)}%</td><td>${EC.fmt(n.lo,2)} – ${EC.fmt(n.hi,2)}</td>
+    <td>${esc(n.pointModel)}${n.rejected?`<br><span class="muted">${T("مرفوض منفصل","rejected separately")}: ${esc(n.rejected.model)} ${EC.fmt(n.rejected.rawPoint,2)}</span>`:""}</td>
+    <td>${EC.fmt(n.pointMae,3)}</td><td>${EC.fmt(n.m0Mae,3)}</td><td>${n.n}</td>
+    <td>${n.effectiveSteps}</td><td>${c.age.ageDays}d</td>
+    <td>${stateTag82(n.state)}</td>
+    <td>${n.evaluation.descriptivePass?T("وصفيًا مجتاز، الاعتماد محجوب بالدلالة/المستقبل","descriptive pass, approval blocked by significance/future"):T("غير مجتاز وصفيًا — بحثي/مرجعي","descriptive fail — research/reference")}</td></tr>`}))
+  +`<p class="notice">${esc(T(EC.evaluationCriteria89().note_ar,EC.evaluationCriteria89().note_en))}</p>`
+  +`<details><summary>${T("مختبر الآفاق التاريخية 1/3/6/12 (بحثي، نفس البيانات المرخصة)","Historical 1/3/6/12 horizon lab (research, same licensed data)")}</summary>`
+  +_forecast84_89()+`</details></div>`;};
+ /* شاشة «هل نقدر نتوقع؟» القديمة: تُفتح بالمصدر الموحد أولًا حتى لا
+    تناقض رسائل اللقطة القديمة الأسعار الحالية. */
+ if(VIEWS.forecast){const _fc89=VIEWS.forecast;
+  VIEWS.forecast=()=>`<div class="card v89-unified"><h2>${T("هل نقدر نتوقع؟ — من المصدر الموحد الحالي","Can we forecast? — from the current unified source")}</h2>
+  <p>${EC.unifiedBoard89(D,selTarget89).cards.map(c=>
+   `${esc(T(c.ar,c.en))}: ${EC.fmt(c.lastValue,2)} (${esc(c.lastPeriod)}) ← ${esc(monthName89(c.next.targetPeriod))} <b>${EC.fmt(c.next.point,2)}</b> (${esc(c.next.pointModel)})`).join(" · ")}</p>
+  <p class="muted">${T("ما أسفل مختبر تاريخي بحثي على لقطة المؤشرات القديمة؛ أسعار الأسواق الأربعة الحالية هي أعلاه من المصدر الموحد فقط.","Below is a historical research lab on the old indicator snapshot; current four-market prices are above, from the unified source only.")}</p></div>`
+  +_fc89();}
+ const _render89=render;
+ render=function(){_render89();
+  document.querySelectorAll("[data-target89]").forEach(b=>
+   b.onclick=()=>{selTarget89=b.dataset.target89;render()});
+  document.querySelectorAll("[data-market89]").forEach(b=>
+   b.onclick=()=>{selMarket89=b.dataset.market89;render()});
+  document.querySelectorAll(".v89-home [data-go],.v89-unified [data-go]")
+   .forEach(b=>b.onclick=()=>go(b.dataset.go));
+};
+}
+/* V89 توحيد الموجز/الرسم/لماذا تغيرت على الهدف المستقبلي التقويمي */
+const _marketBrief88_89=EC.marketBrief88;
+EC.marketBrief88=(D,id)=>{const b=_marketBrief88_89(D,id);
+ if(b.abstained)return b;
+ const cal=EC.calendarTargets89(D);
+ const fut=EC.calendarForecast89(D,id,cal.future[0].targetPeriod);
+ const cur=EC.calendarForecast89(D,id,cal.current.targetPeriod,{allowCurrent:true});
+ if(!fut.ok)return b;
+ return{...b,state:fut.state,stalenessDays:fut.age.ageDays,age:fut.age,
+  currentMonthEstimate:cur.ok?cur:null,
+  next:{point:fut.point,lo:fut.lo,hi:fut.hi,targetPeriod:fut.targetPeriod,
+   kind:"future",effectiveSteps:fut.effectiveSteps,
+   model:fut.pointModel,pointModel:fut.pointModel,
+   mae:fut.pointMae,n:fut.n,unstable:fut.unstable,
+   rawPoint:fut.rawPoint,rejectedModel:fut.rejected?fut.rejected.model:null,
+   rejected:fut.rejected,evaluation:fut.evaluation}};};
+const _homeChart88_89=EC.homeChart88;
+EC.homeChart88=(D,id,months=36)=>{const c=_homeChart88_89(D,id,months);
+ if(c.abstained)return c;
+ const cal=EC.calendarTargets89(D);
+ const fc=cal.future.map(t=>EC.calendarForecast89(D,id,t.targetPeriod))
+  .filter(f=>f.ok).map(f=>({period:f.targetPeriod,
+   horizonMonths:f.effectiveSteps,calendarMonthsAhead:f.calendarMonthsAhead,
+   point:f.point,lo:f.lo,hi:f.hi,state:f.state,pointModel:f.pointModel}));
+ return{...c,forecast:fc};};
+EC.whyChanged88=(D,id)=>{
+ const cal=EC.calendarTargets89(D),target=cal.future[0].targetPeriod;
+ const cur=EC.calendarForecast89(D,id,target);
+ if(!cur.ok)return{id,abstained:true,approvedForecasts:0,
+  reason_ar:cur.reason_ar,reason_en:cur.reason_en};
+ const h=EC._hist88(D,id),rows=h.rows.filter(x=>x[2]<=cal.issueDate);
+ const prev=rows[rows.length-2];
+ const priorKnown=rows.filter(x=>x[2]<=prev[2]);
+ const steps=EC._monthKey89(target)-EC._monthKey89(prev[0]);
+ const models=EC.forecastModels();let priorPoint=null;
+ try{const r=models[cur.pointModel](priorKnown.map(x=>x[1]),steps,
+  {seasonalPeriod:12});priorPoint=r&&isFinite(r.pred)?r.pred:null}catch(e){}
+ if(priorPoint==null)return{id,abstained:true,approvedForecasts:0,
+  reason_ar:"تعذرت إعادة حساب الأصل السابق — امتناع.",
+  reason_en:"Prior origin could not be recomputed — abstention."};
+ return{id,abstained:false,approvedForecasts:0,targetPeriod:target,
+  currentPoint:EC.round3(cur.point),priorPoint:EC.round3(priorPoint),
+  revision:EC.round3(cur.point-priorPoint),
+  revisionPct:EC.round3(EC._pct88(cur.point,priorPoint)),
+  model:cur.pointModel,pointModel:cur.pointModel,unstable:cur.unstable,
+  rejectedModel:cur.rejected?cur.rejected.model:null,
+  rawPoint:cur.rawPoint==null?null:EC.round3(cur.rawPoint),
+  components:[{id:"new_observation",ar:"المشاهدة الجديدة مقابل السابقة",
+    en:"New observation vs previous",value:EC.round3(cur.lastValue-prev[1])}],
+  causal:false,
+  note_ar:"تفكيك وصفي غير سببي لنفس الهدف المستقبلي "+target+"؛ السابق إعادة حساب بنموذج النقطة الفعلية على ما كان متاحًا عند الأصل السابق، وليس إصدارًا محفوظًا.",
+  note_en:"Non-causal descriptive decomposition for the same future target "+target+"; prior is recomputed with the actual point model on then-available data, not a stored issue."};};
+if(typeof document!=="undefined"){
+ const _render89b=render;
+ render=function(){_render89b();
+  if(view==="home")document.querySelectorAll(".v88-home,.doors78-strip")
+   .forEach(el=>el.remove&&el.remove());};}

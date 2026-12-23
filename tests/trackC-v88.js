@@ -30,11 +30,11 @@ ok(!brief.markets[4].abstained && brief.markets[4].lastValue === 6241.9292
   && brief.markets[4].blockedNote_en.includes("not a jeweller price"),
   "gold gram 21k theoretical 6241.9292, premium blocked, not jeweller");
 const chart = EC.homeChart88(D, "brent");
-ok(chart.history.length === 36 && chart.forecast.map(f => f.horizonMonths).join() === "1,3,6,12",
-  "home chart: 36m history + 1/3/6/12 forecast");
+ok(chart.history.length === 36 && chart.forecast.map(f => f.period).join() === "2027-01-01,2027-02-01,2027-03-01",
+  "home chart V89: 36m history + Jan/Feb/Mar 2027 future");
 ok(chart.forecast.every(f => f.lo <= f.point && f.point <= f.hi),
   "home chart: point inside uncertainty band at every horizon");
-ok(!EC.homeChart88(D, "usd_egp_monthly").abstained && EC.homeChart88(D, "usd_egp_monthly").forecast.length === 4, "home chart USD/EGP monthly IMF history+forecast");
+ok(!EC.homeChart88(D, "usd_egp_monthly").abstained && EC.homeChart88(D, "usd_egp_monthly").forecast.length === 3, "home chart USD/EGP monthly IMF history+forecast");
 const imp = EC.egyptImpact88({ oilShock: 20, gasShock: 40, fxShock: 10, fin: 2, finMonth: 5 });
 ok(imp.hypothetical && imp.gap > imp.residual && imp.peakImprovement >= 0,
   "Egypt impact hypothetical, gap>residual");
@@ -150,18 +150,19 @@ const makeWorld = eval(smoke.slice(smoke.indexOf("function makeWorld"), cut)
   const clean = (html, v) => ok(!/NaN|undefined/.test(html), v + " rendered clean (no NaN/undefined)");
 
   w.go("home"); let html = w.main(); clean(html, "home");
-  ok(html.includes("v88-home"), "home renders V88 strip");
-  for (const m of ["البترول (برنت)", "الذهب العالمي", "الغاز المسال (اليابان)", "الدولار/جنيه شهري (IMF)", "جرام الذهب 21 نظري"])
+  ok(html.includes("v89-home") && !html.includes('class="card v88-home"'),
+    "V89 home decluttered, V88 strip suppressed");
+  for (const m of ["البترول (برنت)", "الذهب العالمي", "الغاز المسال (اليابان)", "الدولار مقابل الجنيه"])
     ok(html.includes(m), "home ≤2 clicks: market visible — " + m);
-  ok((html.match(/data-m88=/g) || []).length === 5, "home market selector 5 buttons (1 click switch)");
+  ok((html.match(/data-market89=/g) || []).length === 4, "V89 home market selector 4 buttons");
   ok(/<canvas[^>]*role="img"[^>]*aria-label=/.test(html), "home chart canvas role=img + aria-label");
   ok(html.includes("متقطع") && html.includes("نطاق 80"), "home chart legend: dashed forecast + 80% band");
-  ok(html.includes("أهم 3 عوامل وصفية") && html.includes("ماذا تغير منذ آخر تحديث؟"),
-    "home top-3 factors + what-changed rendered");
-  ok(html.includes("أثر مصر") && html.includes('data-go="whatif"')
+  ok(html.includes("يناير 2027") && html.includes("الشهر الجاري")
+    && html.includes("ليست سعر اليوم"),
+    "V89 home future/current/age labels rendered");
+  ok(html.includes("جرّب تأثيره على مصر") && html.includes('data-go="whatif"')
     && html.includes('data-go="exec79"') && html.includes('data-go="forecast84"'),
     "home Egypt impact + scenario/report/detail buttons (1 click)");
-  ok(html.includes(EC.fmt(risk.index, 1) + "/100"), "home risk index value matches engine");
   const homeA11y = EC.a11yCheck88(CSS, html);
   ok(homeA11y.checks.canvasRoleImg && homeA11y.checks.canvasAriaLabel
     && homeA11y.checks.buttonsHaveText, "home rendered HTML passes canvas/button a11y checks");
