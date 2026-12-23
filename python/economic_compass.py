@@ -3250,7 +3250,7 @@ def openapi_static(ctx=None):
     ctx = ctx or {}
     doc = {"openapi": "3.1.0",
            "info": {"title": "Economic Compass — static data & local engines",
-                    "version": "V90.1",
+                    "version": "V91",
                     "description": "Static demo. Only HTTP resources are "
                     "data files; V20-V71 engines run locally. NO live API "
                     "server, no authentication, no write endpoint. "
@@ -3862,9 +3862,9 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         "# Economic Compass static image only: no secrets, no database.",
         "FROM nginx:1.27-alpine",
         "COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf",
-        "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE TRACKB-MODEL-COMPETITION-AR.md V88-CHANGELOG-AR.md V88-TRACKA-CHANGELOG-AR.md V88-TRACKB-CHANGELOG-AR.md V88-TRACKC-CHANGELOG-AR.md V88-TRACKD-CHANGELOG-AR.md V89-CHANGELOG-AR.md V90-CHANGELOG-AR.md V90.1-CHANGELOG-AR.md V90-DATA-SOURCES-AR.md V90-USER-TEST-PROTOCOL-AR.md V90-PERMISSION-REQUESTS-AR.md SECURITY.md NO-FORGETTING-LEDGER-AR.md P0-DEFINITIONS-UNAPPROVED-AR.md UPDATE-ACTIVATION-OWNER-AR.md /usr/share/nginx/html/",
+        "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE TRACKB-MODEL-COMPETITION-AR.md V88-CHANGELOG-AR.md V88-TRACKA-CHANGELOG-AR.md V88-TRACKB-CHANGELOG-AR.md V88-TRACKC-CHANGELOG-AR.md V88-TRACKD-CHANGELOG-AR.md V89-CHANGELOG-AR.md V90-CHANGELOG-AR.md V90.1-CHANGELOG-AR.md V91-CHANGELOG-AR.md V91-MULTIVARIATE-AR.md V91-TRACKB-AUDIT-AR.md V90-DATA-SOURCES-AR.md V90-USER-TEST-PROTOCOL-AR.md V90-PERMISSION-REQUESTS-AR.md SECURITY.md NO-FORGETTING-LEDGER-AR.md P0-DEFINITIONS-UNAPPROVED-AR.md UPDATE-ACTIVATION-OWNER-AR.md /usr/share/nginx/html/",
         "COPY assets/app.js assets/style.css assets/logo.jpg assets/icon-192.png assets/icon-512.png assets/icon-maskable-512.png assets/apple-touch-icon.png /usr/share/nginx/html/assets/",
-        "COPY data/data.json data/licensed-history-embedded.csv data/forecast-core.json data/forecast-core.csv data/trackb-model-competition.json /usr/share/nginx/html/data/",
+        "COPY data/data.json data/licensed-history-embedded.csv data/forecast-core.json data/forecast-core.csv data/trackb-model-competition.json data/multivariate-v91.json /usr/share/nginx/html/data/",
         "COPY data/public-updates/ /usr/share/nginx/html/data/public-updates/",
         "COPY python/economic_compass.py python/test_economic_compass.py python/README-AR.md python/run_trackb_competition.py python/requirements-trackb.txt /usr/share/nginx/html/python/",
         "EXPOSE 80",
@@ -7076,3 +7076,67 @@ def market_board_82(core, data):  # noqa: F811
 _forecast_registry_86_pre89 = forecast_registry_86
 def forecast_registry_86(core, data, issued=()):  # noqa: F811
     return registry_89(core, data, issued)
+
+# V91: الشهر المختار في حزمة التقرير + عقد التواريخ (مرآة JS)
+def date_contract_91(data):
+    return dict(issue_date=(data or {}).get("as_of"),
+                snapshot=(data or {}).get("snapshot_id"),
+                forecast_core_file_assembled="2026-12-23",
+                note_ar="تاريخ إصدار التوقع هو تاريخ معرفة اللقطة؛ تاريخ تجميع ملف البيانات (23 ديسمبر) إعداد ملف فقط وليس بيانات أحدث ولا إصدارًا جديدًا.",
+                approved_forecasts=0)
+
+def report_pack_91(core, data, selected_target=None):
+    """حزمة تقرير للأسواق الأربعة عند الشهر المختار نفسه؛ كل صيغة
+    نصية تحمل الشهر المختار وتاريخ الإصدار ونقطة كل سوق ونموذجها."""
+    u = unified_board_89(core, data, selected_target)
+    target, issue = u["selected_target"], u["issue_date"]
+    rows = []
+    for c in u["cards"]:
+        n = c["next"]
+        rows.append([c["id"], c["last_period"], c["last_value"], target,
+                     round(n["point"], 3) if n else "",
+                     round(n["lo"], 3) if n and n["lo"] is not None else "",
+                     round(n["hi"], 3) if n and n["hi"] is not None else "",
+                     n["state"] if n else "insufficient",
+                     n["point_model"] if n else "", issue])
+    head = ["market", "last_period", "last", "target", "point",
+            "band_lo", "band_hi", "state", "model", "issue_date"]
+    csv = "\n".join([",".join(head)]
+                    + [",".join(str(x) for x in r) for r in rows]
+                    + ["selected_target," + str(target),
+                       "issue_date," + str(issue)]) + "\n"
+    lines = ["بوصلة الاقتصاد — حزمة تقرير",
+             f"تاريخ إصدار التوقع {issue} | شهر التوقع المختار {target}",
+             date_contract_91(data)["note_ar"],
+             "صفر توقعات معتمدة. لا اعتماد حكومي/تشغيلي."]
+    for c, r in zip(u["cards"], rows):
+        n = c["next"]
+        lines.append(
+            f"{c['label_ar']}: {c['last_value']} ({c['last_period']}) -> "
+            f"{r[4]} ({target}) [{r[5]}-{r[6]}] {r[7]} {r[8]}"
+            if n else f"{c['label_ar']}: امتناع لهدف {target}.")
+    one_page = "\n".join(lines)
+    payload = dict(issue_date=issue, selected_target=target,
+                   date_contract=date_contract_91(data),
+                   approved_forecasts=0,
+                   markets=[dict(id=c["id"], last_value=c["last_value"],
+                                 last_period=c["last_period"],
+                                 next=(dict(target_period=c["next"]["target_period"],
+                                            point=c["next"]["point"],
+                                            lo=c["next"]["lo"],
+                                            hi=c["next"]["hi"],
+                                            point_model=c["next"]["point_model"],
+                                            state=c["next"]["state"])
+                                       if c["next"] else None))
+                            for c in u["cards"]])
+    return dict(ok=True, approved_forecasts=0, issue_date=issue,
+                selected_target=target, one_page=one_page, csv=csv,
+                comparison=csv,
+                json=json.dumps(payload, ensure_ascii=False, indent=2),
+                sheets=[dict(name="الأسواق", lines=[
+                    "الشهر_المختار\t" + str(target),
+                    "تاريخ_الإصدار\t" + str(issue),
+                    "\t".join(head)]
+                    + ["\t".join(str(x) for x in r) for r in rows])],
+                slides=[dict(title="الأسواق الأربعة — " + str(target),
+                             lines=lines[1:])])

@@ -366,7 +366,7 @@ def test_v50_v59_labs():
     oa = openapi_static(ctx)
     assert oa["ok"] and oa["live_api"] is False
     assert json.loads(oa["json"])["openapi"] == "3.1.0"
-    assert oa["openapi"]["info"]["version"] == "V90.1"
+    assert oa["openapi"]["info"]["version"] == "V91"
     assert len(oa["openapi"]["paths"]) == 2
     assert len(oa["openapi"]["x-local-engines"]["engines"]) == 51
     assert "no live API server" in oa["markdown"]
@@ -1163,7 +1163,7 @@ def test_v89_calendar_unified():
     assert feb["cards"][0]["next"]["point_model"]=="MA3"
     assert len(registry_89(core,data)["entries"])==12
     assert acceptance_89(core,data)["approved_forecasts"]==0
-    # V90.1 A6/A7 parity: duplicate/future vintage injection is inert,
+    # V91 A6/A7 parity: duplicate/future vintage injection is inert,
     # acceptance guards null current month, Arabic model label
     from economic_compass import model_label_90, _dedupe_hist_901
     assert model_label_90("M0_last_value","ar")=="آخر قيمة (خط أساس)"
@@ -1178,6 +1178,27 @@ def test_v89_calendar_unified():
     assert calendar_forecast_89(_core2,data,"brent","2027-01-01")["point"]==\
         calendar_forecast_89(core,data,"brent","2027-01-01")["point"]
 
+def test_v91_report_pack_selected_month():
+    import json as _j
+    from economic_compass import report_pack_91, date_contract_91
+    core=_j.load(open("data/forecast-core.json"))
+    data=_j.load(open("data/data.json"))
+    expect={"2027-01-01":[95.3,3821.0,16.66,50.3017],
+            "2027-02-01":[106.19,3861.05,16.13,50.3017],
+            "2027-03-01":[96.76,3736.27,16.66,50.3017]}
+    for t,pts in expect.items():
+        pack=report_pack_91(core,data,t)
+        assert pack["selected_target"]==t
+        assert pack["issue_date"]=="2026-12-21"
+        j=_j.loads(pack["json"])
+        assert j["selected_target"]==t and len(j["markets"])==4
+        for m,pt in zip(j["markets"],pts):
+            assert m["next"]["target_period"]==t
+            assert abs(m["next"]["point"]-pt)<0.01
+        for text in [pack["one_page"],pack["csv"],pack["comparison"],
+                     pack["json"],str(pack["sheets"]),str(pack["slides"])]:
+            assert t in text and "2026-12-21" in text
+    assert date_contract_91(data)["forecast_core_file_assembled"]=="2026-12-23"
 
 if __name__=="__main__":
     for name,fn in sorted(list(globals().items())):

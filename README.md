@@ -1,5 +1,7 @@
 # بوصلة الاقتصاد | Economic Compass
 
+> **V91 إصلاح مراجعة V90.1 (غير منشورة):** الشهر المختار (يناير/فبراير/مارس 2027) يصل إلى حزمة التقارير والتقرير التنفيذي والمذكرة وكل صيغ التنزيل ببوابة تطابق تشمل الشهر/النموذج/تاريخ الإصدار، توحيد التواريخ (إصدار 2026-12-21؛ تجميع ملف البيانات 2026-12-23 إعداد فقط)، بطاقات مبسطة بتفاصيل متقدمة مطوية، وتقييم متعدد المتغيرات صادق بلا مرشح. التفاصيل `V91-CHANGELOG-AR.md`. صفر توقعات معتمدة.
+
 > **V90.1 إصلاح عيوب تدقيق V90 (غير منشورة):** أزرار حزمة التقرير السبعة تعمل ببوابة تطابق على السيناريو الحالي وCSV يحمل الفجوة/المتبقي وعبث 9.999 مرفوض، لا تسرب إتاحة مستقبلية (999@2030 لا يغيّر شيئًا)، عوامل النطاق من نطاق يناير المعروض (برنت 11.962٪)، أسماء نماذج عربية، شريط لقطة بتوقيت القاهرة في شاشات إضافية، امتناع بلا انهيار، فصل اختبار PR عن نشر Pages، تحصين أداة التحديث ضد الحذف الجماعي والروابط الرمزية والحمولات المشوهة. التفاصيل `V90.1-CHANGELOG-AR.md`. صفر توقعات معتمدة.
 >
 > **V90 تنفيذ الباقي المشروع من V89 (غير منشورة):** فحص تراخيص دولار يومي/جرام محلي وبقاؤهما محجوبين بلا إذن موثق مع مسودات طلب، إصلاح عيوب تجربة (اسم نموذج عربي/أساس النسبة/شريط قدم اللقطة/ملاحظة ذهب/امتناع لا ينهار)، preflight وخطوات تفعيل نقر بنقر، تحصين أداة التحديث. التفاصيل `V90-CHANGELOG-AR.md`. صفر توقعات معتمدة.
@@ -98,6 +100,7 @@ node tests/run-quality-audit.js
 node tests/trackC-v88.js
 node tests/run-trackd-audit.js
 node tests/v901-regression.js
+node tests/v91-regression.js
 python3 python/economic_compass.py
 python3 python/test_economic_compass.py
 python3 tests/test_update_cycle.py
@@ -253,7 +256,7 @@ labelled as such in English mode. Run locally: `python3 -m http.server 8000`
 then open http://localhost:8000. Tests: `node tests/run-tests.js`,
 `node tests/dom-smoke.js`, `node tests/run-quality-audit.js`,
 `node tests/trackC-v88.js`, `node tests/run-trackd-audit.js`,
-`node tests/v901-regression.js`, `python3 python/test_economic_compass.py`,
+`node tests/v901-regression.js`, `node tests/v91-regression.js`, `python3 python/test_economic_compass.py`,
 `python3 tests/test_update_cycle.py`.
 V89 (unpublished in this package): calendar future targets Jan/Feb/Mar 2027
 from the 2026-12-21 issue date, December a labelled current-month nowcast,
@@ -265,6 +268,7 @@ gram licence checks staying blocked without documented permission (draft
 requests ready, unsent), UX fixes (Arabic model name, percentage basis,
 stale-snapshot strip, gold note, non-crashing abstention), activation
 preflight and click-by-click owner steps, update-tool hardening.
+V91: selected target month reaches the report pack, executive report, memo and every download format behind a parity gate covering target/model/issue date; unified dates (issue 2026-12-21, data-file assembly 2026-12-23 explained as preparation only); simplified cards with folded advanced details; honest multivariate evaluation with no candidate. Zero approved forecasts.
 V90.1: report-pack 7 download buttons fixed with a testable parity gate,
 pack CSV carries gap/residual and 9.999 tamper is refused, no
 future-availability leakage (999@2030 changes nothing), band factors from

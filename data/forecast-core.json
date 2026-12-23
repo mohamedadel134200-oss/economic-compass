@@ -1,6 +1,6 @@
 {
  "schema": "forecast-core-v88-trackA",
- "as_of": "2026-12-23",
+ "as_of": "2026-12-21",
  "source": "per-series (see series.source / CSV rows): World Bank Pink Sheet, IMF, WDI, derived",
  "licence": "per-series (see series.licence / CSV rows); NOT uniformly CC BY 4.0",
  "availability_basis": "period_end_plus_10d_conservative_publication_lag",
@@ -15254,5 +15254,8 @@
    "reason_ar": "تفصيل 264 غير موجود في اللقطة ولا في طبقة البحث المحلية بملف مصدر قبل اللقطة؛ لا نسبة مختلقة.",
    "next_ar": "ملف المصدر الأصلي قبل اللقطة/سجل استبعاد."
   }
- ]
+ ],
+ "file_assembled_at": "2026-12-23",
+ "forecast_issue_date": "2026-12-21",
+ "date_note_ar": "as_of/تاريخ إصدار التوقع 2026-12-21 (تاريخ معرفة اللقطة)؛ file_assembled_at 2026-12-23 تاريخ إعداد الملف فقط، لا بيانات أحدث ولا إصدار جديد. أحدث إتاحة مستخدمة حتى الإصدار."
 }
