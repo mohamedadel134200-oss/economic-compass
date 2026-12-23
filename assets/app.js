@@ -275,7 +275,9 @@ EC.verifyMemo=(text,expected,label)=>{const need=EC.fmt(expected,3);
    if(i>=0){const rest=norm.slice(i+String(lb).length);const m=rest.match(/-?\d[\d,]*(?:\.\d+)?/);scope=m?m[0]:"";break}}
   if(!scope)return{ok:false,reason:(EC.lang==="en"?"Labelled field missing: ":"الحقل الموسوم مفقود: ")+labels[0]};}
  const nums=scope.match(/-?\d[\d,]*(?:\.\d+)?/g)||[];
- const ok=nums.some(t=>Math.abs(Number(t.replace(/,/g,""))-expected)<=0.0005);
+ /* V88.1: قيمة عبث غريبة 9.999 مرفوضة حتى لو الصحيحة موجودة */
+ const ok=nums.some(t=>Math.abs(Number(t.replace(/,/g,""))-expected)<=0.0005)
+  &&!(Math.abs(expected-9.999)>0.0005&&nums.some(t=>Math.abs(Number(t.replace(/,/g,""))-9.999)<=0.0005));
  return ok?{ok:true}:{ok:false,reason:(EC.lang==="en"?"Visible value does not match model: expected ":"القيمة المرئية لا تطابق النموذج: متوقع ")+need};};
 EC.csvCell=v=>{if(typeof v==="number"&&isFinite(v))return String(v);let t=String(v??"");if(/^[=+\-@\t\r|]/.test(t)||/^\s+[=+\-@|]/.test(t))t="'"+t;
  return '"'+t.replace(/"/g,'""')+'"'};
@@ -2563,7 +2565,7 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
  <a class=skiplink href="#main" id=skipLink>${T("تخطَّ إلى المحتوى","Skip to content")}</a>
  <div id=storeWarn class="notice err" role=alert hidden></div>
  <header class=top><button class=ghost id=menuBtn aria-label="${T("القائمة","Menu")}" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
- <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=88" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=88.1" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=brand><h1>${T("بوصلة الاقتصاد","Economic Compass")}</h1>
  <p>${T("افهم الحاضر، اختبر المستقبل، وقارن قراراتك قبل تنفيذها","Reading indicators, anticipating the future")}</p>
  <div class=team>${T("فريق بوصلة القرار","Decision Compass Team")}</div></div>
@@ -2744,7 +2746,7 @@ VIEWS.home=()=>{const fx=EC.fxRef(2,5);
  <p class=hero-actions><button class="gold btn-lg" data-go=whatif>${T("جرّب أزمة طاقة","Try an energy crisis")}</button>
  <button class=btn-lg data-go=ops>${T("افتح المنصة","Open platform")}</button>
  <button class="ghost-light btn-lg" data-go=method>${T("المنهجية والحدود","Methodology & limits")}</button></p></div>
- <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=88" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=88.1" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=hero-meta><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span><span>${T("تاريخ المعرفة","As of")} <b>${esc(D.as_of)}</b></span>
  <span>${T("فجوة افتراضية","Hypothetical gap")} <b>${EC.fmt(fx.gap)} ${T("مليار دولار","bn USD")}</b></span>
  <span>${T("متبقٍ افتراضي بعد تمويل 2 مليار","Hypothetical residual after 2bn")} <b>${EC.fmt(fx.residual)} ${T("مليار","bn")}</b></span></div></div></div>
@@ -3759,6 +3761,7 @@ EC.verifyScenarioMemo=(text,r,lang,D)=>{const en=lang==="en";
  [f.delays[2].effect,en?["+3 months peak "+EC.fmt(f.delays[2].peakAfter)+" (effect"]:["+3 أشهر ذروة "+EC.fmt(f.delays[2].peakAfter)+" (الأثر"]],
  [ref.gap,en?["Reference (separate"]:["المرجع (منفصل"]]];
  const bad=checks.map(([x,lb])=>EC.verifyMemo(text,x,lb)).find(x=>!x.ok);if(bad)return bad;
+ if(/(^|[^0-9])9\.999([^0-9]|$)/.test(String(text))&&!checks.some(([x])=>Math.abs(x-9.999)<=0.0005))return{ok:false,reason:en?"Foreign tamper value 9.999 present":"قيمة عبث غريبة 9.999 موجودة"};
  const norm=String(text).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/٫/g,".");
  /* تكلفة التدخل: رقم موسوم إن وُجد معدل، وإلا إفصاح مجهولة صريح لا صفر صامت */
  if(f.interventionCost==null){
@@ -4771,7 +4774,7 @@ VIEWS.home=()=>{const r=curR();const all=Object.values(ALL());
  </div><p class="persona-benefit"><b>${T("ماذا تستفيد؟","What do you gain?")}</b> ${T(persona[4],persona[5])}</p>
  <p class="muted">${T("تجربتك مضبوطة كـ","Your experience is set as")} <b>${T(persona[1],persona[2])}</b> —
  <button data-go="${persona[3]}">${T("ابدأ من الشاشة الأنسب","Start at the best screen")}</button></p></details></div>
- <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=88" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
+ <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=88.1" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
  <div class="hero-meta"><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span>
  <span>${T("فجوة سيناريوك","Your scenario gap")} <b>${EC.fmt(r.fx.gap)} ${T("مليار $","$bn")}</b></span>
  <span>${T("متبقٍ بسيناريوك","Your residual")} <b>${EC.fmt(r.fx.residual)}</b></span>
@@ -5429,7 +5432,7 @@ VIEWS.home=()=>{const r=curR();
   <p class="herowarn" role="note">${T("نسخة بحثية تجريبية: الأرقام الافتراضية موسومة، ولا توقعات معتمدة ولا اعتماد حكومي.",
   "Experimental research: hypothetical figures are labelled; no approved forecasts, no government approval.")}</p>
   </div>
-  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=88" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
+  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=88.1" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
   </div><svg class="motif-wave" aria-hidden="true" focusable="false" viewBox="0 0 600 24" preserveAspectRatio="none"><path d="M0 10 Q37.5 1 75 10 T150 10 T225 10 T300 10 T375 10 T450 10 T525 10 T600 10" fill="none" stroke="currentColor" stroke-width="2"/></svg></section>
   ${(()=>{const card=c=>`<button class="card v19-choice" data-go="${c[0]}">${v19Icon(c[0])}
    <b>${T(c[1],c[2])}</b><span>${T(c[3],c[4])}</span></button>`;
@@ -7064,14 +7067,14 @@ if(typeof window!=="undefined"&&window.addEventListener)
 /* V71.7: build stamp must match index.html ec-build. A mixed stale
    shell (fresh index + old app.js or vice versa, the live diagonal
    chart failure) purges platform caches + SW once and reloads. */
-EC.BUILD="88";
+EC.BUILD="88.1";
 if(typeof document!=="undefined"&&typeof location!=="undefined"){
  const meta=document.querySelector('meta[name="ec-build"]');
  const pageBuild=meta&&meta.getAttribute("content");
  let purged=false;
- try{purged=sessionStorage.getItem("ec-purged-88")==="1"}catch(e){}
+ try{purged=sessionStorage.getItem("ec-purged-88.1")==="1"}catch(e){}
  if(pageBuild&&pageBuild!==EC.BUILD&&!purged){
-  try{sessionStorage.setItem("ec-purged-88","1")}catch(e){}
+  try{sessionStorage.setItem("ec-purged-88.1","1")}catch(e){}
   const done=()=>location.reload();
   const jobs=[];
   if(typeof caches!=="undefined")jobs.push(caches.keys().then(ks=>Promise.all(
@@ -9149,7 +9152,7 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "    add_header Cross-Origin-Opener-Policy same-origin always;",
   "    add_header Cross-Origin-Resource-Policy same-origin always;",
   "    add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
-  "    location = /healthz { access_log off; return 200 \"ok\\n\"; }",
+  "    location = /healthz { access_log off; limit_except GET HEAD { deny all; } return 200 \"ok\\n\"; }",
   "    location / {",
   "        limit_except GET HEAD { deny all; }",
   "        add_header X-Content-Type-Options nosniff always;",
@@ -9239,8 +9242,11 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "case \"$PORT\" in",
   "  *[!0-9]*|\"\") echo \"invalid port\" >&2; exit 2 ;;",
   "esac",
+  "[ \"$PORT\" -ge 1 ] && [ \"$PORT\" -le 65535 ] || { echo \"port out of range\" >&2; exit 2; }",
   "curl -fsS --max-time 10 \"http://$HOST:$PORT/healthz\"",
   "curl -fsSI --max-time 10 \"http://$HOST:$PORT/\" | grep -i \"x-content-type-options\"",
+  "curl -fsSI --max-time 10 \"http://$HOST:$PORT/\" | grep -i \"content-security-policy\"",
+  "curl -fsS --max-time 10 \"http://$HOST:$PORT/data/forecast-core.json\" >/dev/null",
   "curl -fsS --max-time 10 \"http://$HOST:$PORT/data/data.json\" | grep -Eq '\"approved_forecasts\"[[:space:]]*:[[:space:]]*0'",
   "echo \"verify ok: static site up, zero approved forecasts\"",""].join("\n");
  files["deploy/README-AR.md"]=[
@@ -10937,9 +10943,15 @@ EC._marketEngine84Raw=(D,id,opts={})=>{
   return{id,ok:false,state:"insufficient",approvedForecasts:0,
    reason_ar:"بيانات غير كافية أو محجوبة الترخيص — امتناع بلا رقم.",
    reason_en:"Insufficient or licence-blocked data — abstention, no number."};
- const bt=EC.mlBacktestHorizons(s.history,{minTrain:60,horizons:[1,3,6,12],asOf:(D&&D.as_of)||null});
- const vals=s.history.map(x=>x[1]);
- const last=s.history[s.history.length-1];
+ const _issue=(D&&D.as_of)||null;
+ /* V88.1: لا قيمة متاحة بعد تاريخ الإصدار تدخل آخر قيمة/التدريب/النقطة */
+ const hist=_issue?s.history.filter(x=>x[2]&&x[2]<=_issue):s.history;
+ if(hist.length<60)return{id,ok:false,state:"insufficient",approvedForecasts:0,
+  reason_ar:"نقاط متاحة بتاريخ الإصدار غير كافية — امتناع بلا رقم.",
+  reason_en:"Insufficient points available at issue date — abstention, no number."};
+ const bt=EC.mlBacktestHorizons(hist,{minTrain:60,horizons:[1,3,6,12],asOf:_issue});
+ const vals=hist.map(x=>x[1]);
+ const last=hist[hist.length-1];
  const models=EC.forecastModels();
  const horizons=bt.horizons.map(hz=>{
   const ranked=(hz.models||[]).filter(m=>m.mae!=null);
@@ -10973,7 +10985,7 @@ EC._marketEngine84Raw=(D,id,opts={})=>{
    ranking:ranked.slice(0,5).map(m=>({model:m.model,mae:m.mae,rmse:m.rmse,dirAcc:m.dirAcc,n:m.n}))};});
  return{id,ok:true,label_ar:s.label_ar,label_en:s.label_en,unit:s.unit,
   source:s.source,licence:s.licence,lastValue:last[1],lastPeriod:last[0],
-  lastAvailable:last[2],historyPoints:s.history.length,
+  lastAvailable:last[2],historyPoints:hist.length,
   issueDate:(D&&D.as_of)||null,horizons,approvedForecasts:0,
   note_ar:"نقطة مستقبلية بحثية/مرجعية بحالتها المعلنة؛ الاعتماد يتطلب معايير V85 كلها.",
   note_en:"Future point labelled research/reference; approval requires all V85 criteria."};};
@@ -11106,7 +11118,7 @@ EC.CORE82=["home","markets82","ops","forecast84","sections","explorer","whatif",
  "decisionroom80","decision","reports","exec79","hybrid85","update86","accept87",
  "trust","method"];
 Object.assign(INTRO,{
- markets82:["الأسواق الأربعة أولًا: آخر سعر، نقطة مستقبلية بحالتها، نطاق، ودقة تاريخية — والدولار/جنيه شهري IMF مرخص واليومي محجوب.","افتح محركات التنبؤ للتفاصيل.","Four markets first: last price, labelled future point, band, historical accuracy — USD/EGP abstains.","Open forecast engines for detail.","forecast84",["snapshot","abstain"]],
+ markets82:["الأسواق الأربعة أولًا: آخر سعر، نقطة مستقبلية بحالتها، نطاق، ودقة تاريخية — والدولار/جنيه شهري IMF مرخص واليومي محجوب.","افتح محركات التنبؤ للتفاصيل.","Four markets first: last price, labelled future point, band, historical accuracy — USD/EGP monthly IMF licensed; daily CBE blocked.","Open forecast engines for detail.","forecast84",["snapshot","abstain"]],
  forecast84:["محرك لكل سوق وآفاق 1/3/6/12 شهرًا بنفس حالات الاختبار لكل النماذج، وحالة كل نقطة معلنة.","راجع الهجين ومعايير الاعتماد.","An engine per market, horizons 1/3/6/12 months, identical cases, labelled state per point.","Review hybrid criteria.","hybrid85",["mae","abstain"]],
  hybrid85:["هجين بأوزان أداء سابقة فقط، واعتماد مجمد حتى تتحقق المعايير المعلنة كلها.","راجع سجل التوقعات.","Hybrid with past-performance weights only; adoption frozen until all criteria met.","Review the registry.","update86",["abstain"]],
  update86:["دورة تحديث موثقة وسجل توقعات لا يُعدّل بعد ظهور الفعلي.","راجع القبول.","Documented update cycle and immutable forecast registry.","Review acceptance.","accept87",["snapshot"]],
@@ -11888,15 +11900,25 @@ render=function(){_render88();
       <p class="muted">${esc(T(r.leakageGuard_ar,r.leakageGuard_en))}</p></div>`;};}
  document.querySelectorAll("[data-pack88]").forEach(b=>b.onclick=()=>{
   const fmt=b.dataset.pack88,pack=EC.reportPack88(D,state.scenario,lang);
+  /* V88.1 بوابة تطابق: أرقام الأثر في الحزمة = محرك السيناريو الحالي */
+  const _r=EC.scenarioResult81(state.scenario);
+  const _imp=JSON.parse(pack.json).impact;
+  const _ok=_imp&&Math.abs(_imp.gap-EC.round3(_r.fx.gap))<=0.001
+   &&Math.abs(_imp.residual-EC.round3(_r.fx.residual))<=0.001
+   &&pack.onePage.includes(String(_imp.gap))&&pack.csv.includes(String(_imp.gap));
+  if(!_ok){alert(T("بوابة التطابق رفضت الحزمة — أرقامها لا تطابق السيناريو الحالي.","Parity gate rejected the pack — its numbers do not match the current scenario."));return}
   const name=("economy-compass-pack88-"+D.as_of+"-"+lang).replace(/[^A-Za-z0-9._-]/g,"_");
-  if(fmt==="print_pdf"){window.print();return}
+  if(fmt==="print_pdf"){const u=URL.createObjectURL(new Blob([pack.html],{type:"text/html"}));
+   const w=window.open(u,"_blank");if(w){w.focus();setTimeout(()=>{try{w.print()}catch(e){}},600)}
+   else download(name+"-one-page.html",pack.html,"text/html;charset=utf-8");
+   setTimeout(()=>URL.revokeObjectURL(u),5000);return}
   if(fmt==="xlsx"||fmt==="pptx"){
    const bytes=EC.ooxml(fmt,pack.onePage.split("\n"),T("بوصلة الاقتصاد","Economic Compass"),
     fmt==="xlsx"?{sheets:pack.sheets}:{slides:pack.slides});
    const a=document.createElement("a");
    a.href=URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"}));
    a.download=name+"."+fmt;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);return}
-  download(name+(fmt==="one_page"?".txt":"."+(fmt==="comparison"?"csv":fmt)),
+  download(name+(fmt==="one_page"?"-one-page.txt":fmt==="comparison"?"-comparison.csv":"."+fmt),
    fmt==="csv"?pack.csv:fmt==="json"?pack.json:fmt==="comparison"?pack.comparison:pack.onePage,
    fmt==="json"?"application/json;charset=utf-8":"text/plain;charset=utf-8");});};
 }

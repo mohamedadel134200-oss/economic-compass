@@ -49,7 +49,7 @@ console.log(`\n${n}/${n} tests passed`);
 const secSum=D.sections.reduce((a,s)=>a+s.series_ok,0);
 assert(secSum===33,"section series reconcile 33");n++;console.log("✓ section reconcile");
 const csvRows=fs.readFileSync("data/licensed-history-embedded.csv","utf8").trim().split("\n").length-1;
-assert(csvRows===12139,"full licensed CSV 12139, got "+csvRows);n++;console.log("✓ full CSV 12139");
+assert(csvRows===12172,"full licensed CSV 12172, got "+csvRows);n++;console.log("✓ full CSV 12172");
 console.log(`TOTAL ${n} tests passed`);
 // --- إضافات: ML بالمتصفح + خط + CSV مقتبس + وسيط ---
 const ml=EC.mlBacktest(Array.from({length:200},(_,i)=>80+Math.sin(i/9)*8+i*0.02));
@@ -1233,7 +1233,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  A(appSrc64.includes("V64_NAV")&&appSrc64.includes("مختبرات V60–V64")
   &&EC.V60_V64.length===5
   &&!sw64.includes('addEventListener("push"')
-  &&sw64.includes("economic-compass-v88"),
+  &&sw64.includes("economic-compass-v88.1"),
   "V60-V64 UI wired: nav group, 5 engines, SW without push");
  console.log(`V60-V64 TOTAL ${n} tests passed`);
 }
@@ -1388,7 +1388,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  const appSrc70=require("fs").readFileSync("assets/app.js","utf8");
  const sw70=require("fs").readFileSync("sw.js","utf8");
  A(appSrc70.includes("V70_NAV")&&appSrc70.includes("مختبرات V65–V70")
-  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v88")
+  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v88.1")
   &&EC.openApiStatic({snapshot:D.snapshot_id,as_of:D.as_of})
     .openapi.info.version==="V88",
   "V65-V70 UI wired: nav group, 6 engines, SW cache, OpenAPI current");
@@ -1498,8 +1498,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&src.includes("EC.CHART_HEX")&&!src.includes("var(--chart"),
   "V71.4 svg direction=ltr attribute + explicit hex, no chart CSS vars");
  {const idx714=fs.readFileSync("index.html","utf8"),sw714=fs.readFileSync("sw.js","utf8");
-  ok(idx714.includes("assets/app.js?v=88")&&idx714.includes("assets/style.css?v=88")
-   &&sw714.includes("economic-compass-v88"),
+  ok(idx714.includes("assets/app.js?v=88.1")&&idx714.includes("assets/style.css?v=88.1")
+   &&sw714.includes("economic-compass-v88.1"),
    "V71.7 cache-bust ?v=71.7 + SW cache v71.7");}
  // V71.4 geometry regression: every section chart path multi-point,
  // inside frame, non-diagonal; gridlines horizontal solid.
@@ -1552,10 +1552,10 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&sw715.includes('cache: "reload"')&&sw715.includes('"no-cache"')
    &&sw715.includes("public-updates")&&sw715.includes("navigationPreload"),
    "V71.5 SW per-item reload install, revalidated shell, no-store updates");
-  ok(idx715.includes('name="ec-build" content="88"')
-   &&idx715.includes("manifest.webmanifest?v=88")
-   &&idx715.includes("assets/logo.jpg?v=88")
-   &&man715.includes("icon-192.png?v=88")
+  ok(idx715.includes('name="ec-build" content="88.1"')
+   &&idx715.includes("manifest.webmanifest?v=88.1")
+   &&idx715.includes("assets/logo.jpg?v=88.1")
+   &&man715.includes("icon-192.png?v=88.1")
    &&!src.includes('src="assets/logo.jpg"'),
    "V71.5 every shell asset versioned (manifest/icons/logo/build meta)");
   ok(ng715.includes('location = /sw.js')&&ng715.includes('"no-store"')
@@ -1568,8 +1568,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&!svg716.includes('role=img"')&&svg716.includes('width="680" height="348"'),
   "V71.7 chart viewBox/preserveAspectRatio/intrinsic size, quoted role");
  const app716=fs.readFileSync("assets/app.js","utf8");
- ok(app716.includes('EC.BUILD="88"')&&app716.includes("ec-purged-88")
-  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="88"'),
+ ok(app716.includes('EC.BUILD="88.1"')&&app716.includes("ec-purged-88.1")
+  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="88.1"'),
   "V71.7 build stamp match + stale-shell purge once");}
 
 // V71.7: Canvas screen charts — every section paints coloured multi-point
@@ -1909,7 +1909,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  const pub=EC.updateCycle75(cur,[{...cur[0],value:2}],{humanApproved:true});
  assert(pub.publishable&&EC.rollbackUpdate75(pub.publishedRows,pub.rollbackRows).rows[0].value===1,"V75 publish+rollback");n++;console.log("✓ V75 publish/rollback");
  const dl=EC.dataLedger76(D);
- assert(dl.scannedRows===12403&&dl.usableRows===12139&&dl.unexplainedDifference===264&&dl.egyptianMonetarySeries===0,"V76 ledger");n++;console.log("✓ V76 264/licence ledger");
+ assert(dl.scannedRows===12436&&dl.usableRows===12172&&dl.unexplainedDifference===264&&dl.egyptianMonetarySeries===0,"V76 ledger");n++;console.log("✓ V76 264/licence ledger");
  const al=EC.additionsLedger77(D),sl=EC.sectionsLedger77(D);
  assert(al.counts.computed===12&&al.counts.abstention===7&&al.counts.explanation===39&&sl.counts.partial===9&&sl.complete===0,"V77 honest counts");n++;console.log("✓ V77 sections/additions honest");
  assert(EC.DOORS78.length===7&&EC.plainTerm78("MAE").plain_ar.includes("متوسط"),"V78 doors/terms");n++;console.log("✓ V78 seven doors/plain terms");
@@ -1929,7 +1929,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  assert(EC.updateCycle75(cur,[],{humanApproved:true}).status==="empty_candidate_refused_previous_kept","V81 empty candidate refused");n++;console.log("✓ V81 empty update refused");
  assert(EC.updateCycle75(cur,[cur[0]],{humanApproved:true}).publishable===false||cur.length===2&&EC.updateCycle75(cur,[],{humanApproved:true}).publishedRows.length===2,"V81 mass deletion guard");n++;console.log("✓ V81 mass-deletion guard");
  const dl=EC.dataLedger76(D);
- assert(dl.usableOkRows===12136&&dl.quarantinedFragmentRows===3&&dl.gdeltAttentionRows===6086&&dl.gdeltZeroRows===5932,"V81 data counters honest");n++;console.log("✓ V81 counters 12136+3, GDELT 6086/5932");
+ assert(dl.usableOkRows===12169&&dl.quarantinedFragmentRows===3&&dl.gdeltAttentionRows===6086&&dl.gdeltZeroRows===5932,"V81 data counters honest");n++;console.log("✓ V81 counters 12169+3, GDELT 6086/5932");
  assert(D.label_en.includes("Licensed snapshot")&&!D.label_en.includes("labelled hypothetical data"),"V81 label_en not hypothetical");n++;console.log("✓ V81 English label fixed");
  assert(EC.decisionRoom80({oilShock:20,gasShock:40,fxShock:10,financing:2,finMonth:2,delayMonths:"x"}).abstained,"V81 invalid delay abstains");n++;console.log("✓ V81 invalid delay abstains, no silent zero");
  assert(EC.decisionRoom80({oilShock:-60,gasShock:40,fxShock:10,financing:2,finMonth:2}).abstained,"V81 out-of-bound shock abstains");n++;console.log("✓ V81 shock bounds");
@@ -2313,7 +2313,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&css817.includes("container-type:inline-size"),
   "V81.8 cards key off actual container width, not viewport");
  ok(idx817.includes("V81.8 critical explorer table")
-   &&idx817.indexOf("V81.8 critical")>idx817.indexOf("assets/style.css?v=88"),
+   &&idx817.indexOf("V81.8 critical")>idx817.indexOf("assets/style.css?v=88.1"),
   "V81.8 inline critical table CSS after stylesheet survives stale CSS");
  console.log(`V81.8 explorer cascade TOTAL ${n} tests passed`);}
 
@@ -2361,7 +2361,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  ok(app87.includes("EC.SECTIONS82")&&app87.includes("markets82")
   &&app87.includes("نتوقّع التغيّر"),"V82 six sections + slogan in UI layer");
  ok(a87.jury_en.length===4&&a87.jury_ar.length===4,"V87.1 jury answers AR+EN");
- ok(app87.includes('EC.BUILD="88"'),"V88 build stamp");
+ ok(app87.includes('EC.BUILD="88.1"'),"V88 build stamp");
  ok(!app87.includes("لا سلسلة ذهب مرخصة معروضة")&&app87.includes("جرام الذهب المحلي"),
   "V87.1 no stale gold-gap text vs licensed global gold");
  ok(app87.includes('"decisionroom80","decision"')&&app87.includes("coreOnlySearch"),
@@ -2523,3 +2523,18 @@ console.log(`V2 TOTAL ${n} tests passed`);
   "V88 browser competition H1: 22 models same 180 cases, M0 anchor, metrics+conformal, zero approved");
  console.log(`V88 track-B TOTAL ${n} tests passed`);
 }
+
+// V88.1 regression: foreign tamper, future-available leakage, counters
+ok(!EC.verifyMemo("residual 0.744 and 9.999",0.744).ok,"V88.1 foreign 9.999 refused");
+const _D88=JSON.parse(fs.readFileSync("data/data.json","utf8"));
+const _core88=JSON.parse(fs.readFileSync("data/forecast-core.json","utf8"));
+_D88.forecastCore=_core88;
+const _eng88=EC.marketEngine84(_D88,"brent");
+ok(_eng88.lastValue===95.3&&_eng88.horizons[0].point===95.3,"V88.1 Brent reference 95.30");
+const _D88b=JSON.parse(JSON.stringify(_D88));
+_D88b.forecastCore.series.brent.history.push(["2026-12-01",999,"2027-01-10"]);
+EC._engineCache84={};
+const _eng88b=EC.marketEngine84(_D88b,"brent");
+ok(_eng88b.lastValue===95.3,"V88.1 future-available 999 excluded JS");
+ok(_D88.counters.usable===12172&&_D88.counters.rows-_D88.counters.usable===264,"V88.1 counters 12436=12172+264");
+console.log(`V88.1 TOTAL ${n} tests passed`);

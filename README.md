@@ -1,6 +1,6 @@
 # بوصلة الاقتصاد | Economic Compass
 
-> **V88 مدمجة (غير منشورة في هذه الحزمة):** أربعة مسارات على V87.2 —
+> **V88.1 إصلاحات المراجعة الأشد على V88 (غير منشورة في هذه الحزمة):** أربعة مسارات على V87.2 —
 > A بيانات: دولار/جنيه شهري IMF ‏50.3017 عند 2026-08 بشروط IMF وسنوي
 > WDI ‏CC BY بديل موسوم، جرام ذهب نظري 24/21/18 بعلاوة محجوبة، نقدي
 > مصري IMF (تضخم 12.704%، احتياطي بلا ذهب، سياسة/أذون قديمان موسومان).
@@ -14,7 +14,7 @@
 > حزمة تقرير — الأسواق خمسة بقيم الدولار الشهري والجرام النظري
 > ومصدر/ترخيص/قدم. D تحديث/أمن/تدقيق: أداة تحديث مختبرة، تجهيز
 > Pages بقائمة سماح، Docker محلي، CSP/ترويسات، وثائق P0/تفعيل.
-> التفاصيل `V88-CHANGELOG-AR.md`. صفر توقعات معتمدة والاعتماد مجمد.
+> التفاصيل `V88.1-CHANGELOG-AR.md` و`V88-CHANGELOG-AR.md`. صفر توقعات معتمدة والاعتماد مجمد.
 
 **نقرأ المؤشرات، ونستشرف المستقبل** — فريق بوصلة القرار
 
@@ -149,7 +149,7 @@ Docker/nginx في `deploy/` **ملفات مولدة لم تُنشر هنا** وT
 ملفات استيراد وتعليمات فقط — ليست PBIX ولا موصّلًا حيًا (V47). 8 تعريفات P0 محجوبة بلا مالكين (مقترحات جاهزة للقرار موسومة UNAPPROVED في `P0-DEFINITIONS-UNAPPROVED-AR.md`). دورة التحديث في `tools/update_world_bank.py` قابلة للتشغيل الجاف على حمولات مسجلة، والتفعيل المجدول بيد مالك المستودع (`UPDATE-ACTIVATION-OWNER-AR.md`) — لا تحديث حي مدّعى. مدخلات الزائر محلية بالمتصفح فقط
 وتُطهَّر عند البدء؛ لا تُرفع للخارج.
 
-الاختبارات: محركات JS ‏830، شاشات DOM ‏292، تدقيق جودة مستقل 102،
+الاختبارات: محركات JS ‏834، شاشات DOM ‏292، تدقيق جودة مستقل 102،
 دوال اختبار Python ‏32، مسار C ‏80، دورة تحديث مسجلة 3،
 تدقيق مسار D ‏56 — كلها ناجحة على الشجرة المدمجة ومن استخراج نظيف.
 
@@ -262,7 +262,7 @@ activation docs. Daily CBE, jeweller premium, Egypt gas cost, 264
 detail, scheduled activation, P0 approval/owners, real
 device/screen-reader/Office/users, independent security review and
 government data/approval remain blocked. Zero approved forecasts,
-hybrid adoption frozen. Tests: JS engines 830, DOM screens 292,
+hybrid adoption frozen. Tests: JS engines 834, DOM screens 292,
 independent quality audit 102, Python test functions 32,
 Track C 80, recorded update cycle 3, Track D audit 56 —
 all passing on the merged tree and from a clean ZIP extract.

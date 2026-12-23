@@ -1116,3 +1116,9 @@ body.ec-core nav.side .navrow{display:none}body.ec-core nav.side .navrow.ec-core
  .v88-home button,.v88-pack button{width:auto;max-width:100%}
  .v88-time .row>*{flex:1 1 100%;min-width:0}}
 @media print{.v88-home button,.v88-pack button,.v88-time button{display:none!important}}
+
+/* V88.1: بوابة الثبات داخل بطاقة السوق لا تفيض عن البطاقة */
+.market-card .notice{display:block;box-sizing:border-box;max-width:100%;padding:.55rem .7rem;margin:.4rem 0;overflow-wrap:anywhere;word-break:break-word}
+.market-card{overflow:hidden}
+.card.strip88,.strip88{padding-inline-end:1rem}
+@media(max-width:640px){.market-card .notice{padding:.5rem .6rem}}

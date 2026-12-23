@@ -798,7 +798,7 @@ def test_v81_audit_fixes():
             "source":"s","licence":"CC BY 4.0","available_date":"2025-02-01"}]
     assert update_cycle_75(cur, [], human_approved=True)["status"] == "empty_candidate_refused_previous_kept"
     dl = data_ledger_76(D)
-    assert dl["usable_ok_rows"] == 12136 and dl["quarantined_fragment_rows"] == 3
+    assert dl["usable_ok_rows"] == 12169 and dl["quarantined_fragment_rows"] == 3
     assert dl["gdelt_attention_rows"] == 6086 and dl["gdelt_zero_rows"] == 5932
     assert len(dl["blocked_candidates"]) == 8
     assert plain_term_78("clean")["known"] and plain_term_78("Ridge λ")["meaning_ar"]
@@ -1116,6 +1116,31 @@ def test_trackd_public_update_validator():
     r = public_update_report_88(doc, "en", 2026)
     assert r["ok"] and "2024" in r["text"] and "Zero approved" in r["text"]
 
+
+def test_v881_regressions():
+    import json as _j
+    from economic_compass import (market_engine_84, scenario_result_81,
+        decompose, forecast_registry_86, acceptance_87, data_base_83)
+    core=_j.load(open("../data/forecast-core.json",encoding="utf-8")) if False else None
+    import os
+    root=os.path.join(os.path.dirname(__file__),"..")
+    core=_j.load(open(os.path.join(root,"data/forecast-core.json"),encoding="utf-8"))
+    data=_j.load(open(os.path.join(root,"data/data.json"),encoding="utf-8"))
+    e=market_engine_84(core,data,"brent")
+    assert e["last_value"]==95.3 and e["horizons"][0]["point"]==95.3
+    core2=_j.loads(_j.dumps(core))
+    core2["series"]["brent"]["history"].append(["2026-12-01",999,"2027-01-10"])
+    import economic_compass as _ec; _ec._ENGINE_CACHE_84.clear()
+    assert market_engine_84(core2,data,"brent")["last_value"]==95.3
+    for bad in ({"finMonth":"x"},{"fin":None},{"fin":-2},{"delayMonths":-3}):
+        try: scenario_result_81(bad); assert False,bad
+        except ValueError: pass
+    try: decompose(1e308,1e308,1,1,1,1); assert False
+    except ValueError: pass
+    reg=forecast_registry_86(core,data,issued=[{"market":"x","target_period":"2027-01-01","point":999999},{"x":1}])
+    assert all(x.get("point")!=999999 for x in reg["entries"])
+    assert "four_market_cards" not in acceptance_87({},{})["passed"]
+    assert "7133" not in str(data_base_83({},{}))
 
 if __name__=="__main__":
     for name,fn in sorted(list(globals().items())):

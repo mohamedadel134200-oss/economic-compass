@@ -57,9 +57,9 @@ for (const s of Object.values(D.series)) {
 ok(badCells === 0 && pts > 3000,
   "data: " + pts + " history cells finite, sorted, licensed/sourced");
 const csvLines = read("data/licensed-history-embedded.csv").trim().split("\n");
-ok(csvLines.length - 1 === 12139
+ok(csvLines.length - 1 === 12172
   && csvLines.every(l => l.split(",").length >= 12),
-  "data: licensed CSV 12,139 rows, 12 columns each");
+  "data: licensed CSV 12,172 rows, 12 columns each");
 const fc = JSON.parse(read("data/forecast-core.json"));
 ok(Object.keys(fc.series).length === 14
   && fc.series.usd_egp_monthly.history.length === 240
@@ -69,9 +69,9 @@ ok(Object.keys(fc.series).length === 14
   && Array.isArray(fc.blocked) && fc.blocked.length === 4
   && fc.blocked.every(b => b.status.startsWith("blocked")),
   "data: forecast-core 14 series (USD monthly IMF 50.3017, gram21 theoretical) + 4 blocked declared");
-ok(D.counters.rows === 12403 && D.counters.usable === 12139
+ok(D.counters.rows === 12436 && D.counters.usable === 12172
   && D.counters.rows - D.counters.usable === 264,
-  "data: 12,403 scanned = 12,139 usable + 264 unexplained (declared)");
+  "data: 12,436 scanned = 12,172 usable + 264 unexplained (declared)");
 
 /* ---- 3) update cycle wiring + UI/report proof ---- */
 const upd = read(".github/workflows/update-data.yml");

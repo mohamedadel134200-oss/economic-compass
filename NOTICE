@@ -1,1 +1,3 @@
 Data attribution: every published series in data/data.json and data/licensed-history-embedded.csv carries its source and licence fields; 6 licence-blocked series are shown without values. Hypothetical scenario figures are labelled in-platform. Zero approved forecasts.
+
+forecast-core.json/csv and trackb-model-competition.json: per-series sources/licences (World Bank Pink Sheet CC BY 4.0; IMF statistical terms; WDI CC BY 4.0; derived series labelled). Top-level forecast-core source/licence fields are per-series pointers, not a uniform licence.

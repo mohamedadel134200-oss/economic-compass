@@ -14,6 +14,8 @@ def decompose(q0,p0,fx0,q1,p1,fx1):
         if isinstance(v,bool) or not isinstance(v,(int,float)) or v!=v or v in (float("inf"),float("-inf")) or v<0:
             raise ValueError("decompose: finite >= 0 inputs")
     base, scen = q0*p0*fx0, q1*p1*fx1
+    if not all(math.isfinite(x) for x in (base, scen)):
+        raise ValueError("decompose: overflow — inputs too large")
     price, fx, qty = q0*(p1-p0)*fx0, q0*p0*(fx1-fx0), (q1-q0)*p0*fx0
     inter = (scen-base) - price - fx - qty
     k = 1/1000  # كمية بالمليون -> مليار
@@ -1335,11 +1337,17 @@ def hybrid_lab_74(backtest, min_past=24):
             dm_significant_horizons=sum(
                 1 for m in rows if m and m["dm_p"] is not None
                 and m["dm_p"] < 0.05),
+            dm_significant_better_horizons=sum(
+                1 for m in rows if m and m["beats_m0"]
+                and m["dm_p"] is not None and m["dm_p"] < 0.05),
+            dm_significant_worse_horizons=sum(
+                1 for m in rows if m and not m["beats_m0"]
+                and m["dm_p"] is not None and m["dm_p"] < 0.05),
             placebo_significant_horizons=sum(
                 1 for m in rows if m and m["placebo_p"] is not None
                 and m["placebo_p"] < 0.05))
     any_pass = any(v["beats_m0_all_horizons"]
-                   and v["dm_significant_horizons"] >= 3
+                   and v["dm_significant_better_horizons"] >= 3
                    and v["placebo_significant_horizons"] >= 3
                    for v in verdicts.values())
     return dict(
@@ -3890,7 +3898,7 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         "    add_header Cross-Origin-Opener-Policy same-origin always;",
         "    add_header Cross-Origin-Resource-Policy same-origin always;",
         "    add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
-        "    location = /healthz { access_log off; return 200 \"ok\\n\"; }",
+        "    location = /healthz { access_log off; limit_except GET HEAD { deny all; } return 200 \"ok\\n\"; }",
         "    location / {",
         "        limit_except GET HEAD { deny all; }",
         "        add_header X-Content-Type-Options nosniff always;",
@@ -3980,8 +3988,11 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         "case \"$PORT\" in",
         "  *[!0-9]*|\"\") echo \"invalid port\" >&2; exit 2 ;;",
         "esac",
+        "[ \"$PORT\" -ge 1 ] && [ \"$PORT\" -le 65535 ] || { echo \"port out of range\" >&2; exit 2; }",
         "curl -fsS --max-time 10 \"http://$HOST:$PORT/healthz\"",
         "curl -fsSI --max-time 10 \"http://$HOST:$PORT/\" | grep -i \"x-content-type-options\"",
+        "curl -fsSI --max-time 10 \"http://$HOST:$PORT/\" | grep -i \"content-security-policy\"",
+        "curl -fsS --max-time 10 \"http://$HOST:$PORT/data/forecast-core.json\" >/dev/null",
         "curl -fsS --max-time 10 \"http://$HOST:$PORT/data/data.json\" | grep -Eq '\"approved_forecasts\"[[:space:]]*:[[:space:]]*0'",
         "echo \"verify ok: static site up, zero approved forecasts\"", ""])
     files["deploy/README-AR.md"] = "\n".join([
@@ -4896,8 +4907,17 @@ V75_V80 = ["documented_update_cycle_quarantine_diff_approval_rollback",
 # V81.1 مرآة JS: سيناريو موحد، تقرير تنفيذي حقيقي 7/6، استخراج سؤال عربي
 def scenario_result_81(scenario=None):
     sc = scenario if isinstance(scenario, dict) else {}
-    fin_month = max(1, round(sc.get("finMonth", 5)))
-    delay = max(0, round(sc.get("delayMonths", 0) or 0))
+    def _num(k, d, lo=None):
+        v = sc.get(k, d)
+        if isinstance(v, bool) or not isinstance(v, (int, float)) \
+           or not math.isfinite(v) or (lo is not None and v < lo):
+            raise ValueError(f"scenario_result_81: {k} must be finite"
+                             + (f" >= {lo}" if lo is not None else ""))
+        return v
+    _num("oilShock", 20); _num("gasShock", 40); _num("fxShock", 10)
+    _num("fin", 2, 0)
+    fin_month = int(_num("finMonth", 5, 1))
+    delay = int(_num("delayMonths", 0, 0))
     eff = fin_month + delay
     w = whatif(sc.get("oilShock", 20), sc.get("gasShock", 40),
                sc.get("fxShock", 10),
@@ -4906,7 +4926,7 @@ def scenario_result_81(scenario=None):
     w["s"] = dict(oilShock=sc.get("oilShock", 20),
                   gasShock=sc.get("gasShock", 40),
                   fxShock=sc.get("fxShock", 10),
-                  fin=max(0, sc.get("fin", 2) or 0), finMonth=fin_month,
+                  fin=sc.get("fin", 2), finMonth=fin_month,
                   delayMonths=delay, effectiveFinMonth=eff,
                   financingAfterHorizon=eff > 6)
     return w
@@ -5208,7 +5228,7 @@ def forecast_board_812(data):
 
 # V82-V87 strategic refocus mirror: four markets, honest states.
 def market_board_82(core, data):
-    """core=forecast-core.json dict, data=data.json dict. USD/EGP abstains.
+    """core=forecast-core.json dict, data=data.json dict. USD/EGP monthly IMF; daily blocked.
     V87.1: البطاقات من محرك V84 نفسه (نقطة/حالة/MAE حقيقية، مرآة JS)
     لا حالة مؤقتة نصية."""
     cards = []
@@ -5237,7 +5257,8 @@ def market_board_82(core, data):
 def acceptance_87(core, data):
     board = market_board_82(core, data)
     passed = []
-    if len(board["cards"]) == 4:
+    if len(board["cards"]) == 4 and all(
+            c["last_value"] is not None for c in board["cards"]):
         passed.append("four_market_cards")
     if all(c["last_value"] is not None for c in board["cards"][:3]):
         passed.append("oil_gold_gas_direct_licensed")
@@ -5300,6 +5321,25 @@ def _core_series_83(core, data, sid):
                     frequency="monthly")
     return None
 
+
+def _last_hist_881(core, sid):
+    h = ((core or {}).get("series", {}).get(sid) or {}).get("history") or []
+    return h[-1] if h else None
+
+def _gram_note_881(core):
+    g = [_last_hist_881(core, f"gold_gram{k}_theoretical") for k in (24, 21, 18)]
+    if not all(g):
+        return "جرام نظري: بيانات forecast-core غير متاحة هنا — امتناع بلا رقم؛ العلاوة محجوبة."
+    return (f"جرام نظري محسوب حتى {g[0][0]} (24={g[0][1]:.2f}، "
+            f"21={g[1][1]:.2f}، 18={g[2][1]:.2f}) — ليس سعر صاغة؛ العلاوة مجهولة/محجوبة.")
+
+def _usd_note_881(core):
+    u = _last_hist_881(core, "usd_egp_monthly")
+    if not u:
+        return "شهري IMF غير متاح هنا — امتناع؛ اليومي CBE محجوب بلا ترخيص مفتوح."
+    return (f"شهري IMF بشروطه الإحصائية حتى {u[0]}={u[1]} + سنوي WDI CC BY 4.0؛ "
+            "اليومي CBE محجوب بلا ترخيص مفتوح.")
+
 def data_base_83(core, data):
     """V88 مسار A (مرآة JS): دولار شهري IMF + سنوي WDI، جرام نظري
     24/21/18 بعلاوة محجوبة، نقدي IMF جزئي القدم، غاز مصر محجوب."""
@@ -5309,13 +5349,13 @@ def data_base_83(core, data):
                                 "gold_gram21_theoretical",
                                 "gold_gram18_theoretical"],
              status="licensed_direct_global",
-             local_ar="جرام نظري محسوب حتى 2026-08 (24=7133.63، 21=6241.93، 18=5350.23) — ليس سعر صاغة؛ العلاوة مجهولة/محجوبة."),
+             local_ar=_gram_note_881(core)),
         dict(id="gas", series=["lng_japan", "henryhub", "europe_gas"],
              status="licensed_direct_by_market",
              egypt_ar="تكلفة الغاز المستورد لمصر محجوبة: لا سلسلة مرخصة (نقاط Kpler/Platts بلا ترخيص)؛ LNG اليابان وكيل موسوم لا تكلفة مصر."),
         dict(id="usd_egp", series=["usd_egp_monthly", "usd_egp_annual"],
              status="licensed_monthly_imf_annual_wdi_daily_blocked",
-             reason_ar="شهري IMF بشروطه الإحصائية حتى 2026-08=50.3017 + سنوي WDI CC BY 4.0؛ اليومي CBE محجوب بلا ترخيص مفتوح."),
+             reason_ar=_usd_note_881(core)),
         dict(id="egypt_monetary",
              series=["egypt_cpi_yoy_monthly", "egypt_reserves_ex_gold_monthly",
                      "egypt_policy_rate_related_monthly",
@@ -5356,10 +5396,20 @@ def market_engine_84(core, data, sid):
     if not s or not s.get("history") or len(s["history"]) < 60:
         return dict(id=sid, ok=False, state="insufficient", approved_forecasts=0,
                     reason_ar="بيانات غير كافية أو محجوبة الترخيص — امتناع بلا رقم.")
-    as_of = (data or {}).get("as_of")
-    bt = ml_backtest_horizons(s["history"], min_train=60, as_of=as_of)
-    vals = [x[1] for x in s["history"]]
-    last = s["history"][-1]
+    _dates = [d for d in ((data or {}).get("as_of"),
+                          (core or {}).get("as_of")) if _valid_date(d)]
+    as_of = min(_dates) if _dates else None
+    # V88.1: لا قيمة متاحة بعد تاريخ الإصدار تدخل آخر قيمة/التدريب/النقطة
+    hist = [x for x in s["history"]
+            if as_of is None or (len(x) > 2 and _valid_date(x[2])
+                                 and x[2] <= as_of)]
+    if len(hist) < 60:
+        return dict(id=sid, ok=False, state="insufficient",
+                    approved_forecasts=0,
+                    reason_ar="نقاط متاحة بتاريخ الإصدار غير كافية — امتناع بلا رقم.")
+    bt = ml_backtest_horizons(hist, min_train=60, as_of=as_of)
+    vals = [x[1] for x in hist]
+    last = hist[-1]
     models = forecast_models()
     horizons = []
     for hz in bt["horizons"]:
@@ -5402,7 +5452,7 @@ def market_engine_84(core, data, sid):
     out = dict(id=sid, ok=True, label_ar=s["label_ar"], label_en=s["label_en"],
                unit=s["unit"], source=s["source"], licence=s["licence"],
                last_value=last[1], last_period=last[0],
-               last_available=last[2], history_points=len(s["history"]),
+               last_available=last[2], history_points=len(hist),
                issue_date=as_of, horizons=horizons, approved_forecasts=0)
     if _ck:
         _ENGINE_CACHE_84[_ck] = json.loads(json.dumps(out))
@@ -5431,7 +5481,7 @@ def _hybrid_markets_85_raw(core, data):
             markets.append(dict(id=sid, ok=False, state="insufficient"))
             continue
         bt = ml_backtest_horizons(s["history"], min_train=60,
-                                  as_of=(data or {}).get("as_of"))
+                                  as_of=min([d for d in ((data or {}).get("as_of"), (core or {}).get("as_of")) if _valid_date(d)], default=None))
         hy = hybrid_lab_74(bt)
         eng = market_engine_84(core, data, sid)
         beats_all = all(h["best_mae"] is not None and h["m0_mae"] is not None
@@ -5467,8 +5517,12 @@ def forecast_registry_86(core, data, issued=()):
             error=None, status="awaiting_actual"))
     seen, out = set(), []
     for e in list(issued or ()) + entries:
-        if not isinstance(e, dict):
-            continue
+        if not isinstance(e, dict) or not isinstance(e.get("market"), str) \
+           or not _valid_date(e.get("target_period")) \
+           or isinstance(e.get("point"), bool) \
+           or not isinstance(e.get("point"), (int, float)) \
+           or not math.isfinite(e["point"]) or abs(e["point"]) > 1e5:
+            continue  # V88.1: سجل لا يقبل قمامة مُدخلة
         key = (e.get("market"), e.get("target_period"),
                e.get("horizon_months"), e.get("issued_at", e.get("issuedAt")))
         if key in seen:
@@ -6583,6 +6637,7 @@ def competition_v88(core, data, extra_predictors=None, markets=None,
     for name in model_names:
         beats_markets = 0; evaluated = 0
         dm_sig = placebo_sig = cells = 0
+        dm_better = dm_worse = placebo_computed = 0
         for m in out_markets.values():
             if not m.get("ok"):
                 continue
@@ -6599,13 +6654,25 @@ def competition_v88(core, data, extra_predictors=None, markets=None,
                 cells += 4
                 dm_sig += _tb_sum(1 for r in rows
                               if r["dm_p"] is not None and r["dm_p"] < 0.05)
+                dm_better += _tb_sum(1 for r in rows if r["beats_m0"]
+                              and r["dm_p"] is not None and r["dm_p"] < 0.05)
+                dm_worse += _tb_sum(1 for r in rows if not r["beats_m0"]
+                              and r["dm_p"] is not None and r["dm_p"] < 0.05)
+                placebo_computed += _tb_sum(
+                    1 for r in rows if r["placebo_p"] is not None)
                 placebo_sig += _tb_sum(
                     1 for r in rows if r["placebo_p"] is not None
                     and r["placebo_p"] < 0.05)
         verdicts[name] = dict(
             markets_evaluated=evaluated,
             markets_beats_m0_all_horizons=beats_markets,
-            dm_significant_cells=dm_sig, placebo_significant_cells=placebo_sig,
+            dm_significant_cells=dm_sig,
+            dm_significant_better_cells=dm_better,
+            dm_significant_worse_cells=dm_worse,
+            placebo_significant_cells=placebo_sig,
+            placebo_computed_cells=placebo_computed,
+            placebo_note=("placebo not computed for the 11 existing models; "
+                          "0 significant there means not computed, not failed"),
             cells=cells)
     return dict(
         schema="trackb-model-competition-v88",
