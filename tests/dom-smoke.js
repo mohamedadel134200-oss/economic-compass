@@ -249,9 +249,9 @@ function makeWorld(storage, opts) { opts = opts || {};
      && home8.includes("الشهر الجاري") && !home8.includes("سبتمبر 2026"),
     "V89 home: Jan/Feb/Mar future, Dec current, no Sep past");
   ok((home8.match(/v89-card/g) || []).length === 4
-     && home8.includes("اعرف أسباب التغير")
+     && home8.includes("تفاصيل المحركات وأسباب التغير")
      && home8.includes("جرّب تأثيره على مصر")
-     && home8.includes("نزّل التقرير") && !home8.includes('class="card v88-home"'),
+     && home8.includes("افتح التقرير") && !home8.includes('class="card v88-home"'),
     "V89 decluttered home: 4 cards + chart + 3 buttons");
   ok(home8.includes("82") && home8.includes("ليست سعر اليوم"),
     "V89 USD age warning on home");
@@ -527,7 +527,7 @@ function makeWorld(storage, opts) { opts = opts || {};
   const w20 = makeWorld({}); await w20.start();
   const home20 = w20.main();
   ok((home20.match(/v89-card/g) || []).length === 4 &&
-     home20.includes("اعرف أسباب التغير") && home20.includes("نزّل التقرير"),
+     home20.includes("تفاصيل المحركات وأسباب التغير") && home20.includes("افتح التقرير"),
     "V89 home simple: 4 cards + 3 buttons, rest advanced");
   ok(home20.indexOf("يناير 2027") < home20.indexOf("باحث / محلل"),
     "V89 home: future targets before display-level selector");

@@ -47,3 +47,12 @@
 ## ما لا يفعله التفعيل
 لا يحوّل أي رقم إلى توقع معتمد، ولا يمنح اعتمادًا حكوميًا/تشغيليًا،
 ولا يحدّث لقطة السلاسل الـ33 (`data/data.json` يدوي باعتماد بشري).
+
+## V90 — خطوات نقر بنقر وتحذيرات لم تكن مذكورة
+0. شغّل `python3 tools/preflight_activation.py` (قراءة فقط) وتأكد كلها PASS وبصمات SHA.
+1. Settings→Pages→Source: **GitHub Actions**. Settings→Actions→General: Workflow permissions مقيدة (Read)، لا تفعيل إنشاء/اعتماد PR.
+2. حماية فرع main (PR/فحوص/توقيع) قد ترفض دفع البوت — قرار مالك: bypass لتطبيق Actions فقط أو لا جدولة.
+3. الصق `pages.yml` أولًا وانتظر نجاح النشر، ثم `update-data.yml` (استبدل القديم إن غاب `workflow_run` وإلا البيانات تتحدث والموقع لا).
+4. Actions→Update public data→Run workflow بـdry_run=true، افحص الملخص، ثم false وتحقق: commit يمس ملفي التحديث فقط + Pages ناجح + الشاشة الحية مطابقة حرفيًا.
+5. إثبات الجدولة = تشغيل اثنين `event=schedule` فعلي، لا اليدوي. **GitHub يعطّل الجدولة بعد 60 يوم بلا نشاط** — تذكير أقل من 60 يوم لإعادة التفعيل.
+6. فشل = أثر quarantine + بريد حسب إعدادات إشعارات المالك؛ تراجع بـRevert من صفحة commit، لا force-push.

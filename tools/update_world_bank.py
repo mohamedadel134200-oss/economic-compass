@@ -44,6 +44,7 @@ import json
 import math
 import os
 import sys
+import tempfile
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -69,8 +70,17 @@ def fetch_payload(url=URL, timeout=30):
         raise UpdateError(f"Refusing non-allowlisted fetch URL host: {url!r}")
     req = urllib.request.Request(
         url, headers={"User-Agent": "economic-compass-update-data/1.0"})
+    class _GuardedRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            u = urlparse(newurl)
+            if u.scheme != "https" or u.hostname != ALLOWED_HOST:
+                raise UpdateError(
+                    f"Redirect left allowlisted host: {newurl!r}")
+            return super().redirect_request(
+                req, fp, code, msg, headers, newurl)
+    opener = urllib.request.build_opener(_GuardedRedirect)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with opener.open(req, timeout=timeout) as resp:
             if resp.status != 200:
                 raise UpdateError(f"World Bank API returned HTTP {resp.status}")
             final = urlparse(resp.geturl())
@@ -202,10 +212,22 @@ def parse_previous(text):
 
 
 def atomic_write(path, text):
+    path = Path(path)
+    if path.is_symlink():
+        raise UpdateError(f"Refusing to write through symlink: {path}")
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(text, encoding="utf-8")
-    os.replace(tmp, path)
+    fd, tmp_name = tempfile.mkstemp(
+        dir=str(path.parent), prefix=path.name + ".", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.replace(tmp_name, path)
+    except BaseException:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
 
 
 def write_quarantine(quarantine_dir, stage, reason, raw=None,
@@ -291,6 +313,8 @@ def run_update(payload, raw, out_path, log_path, quarantine_dir,
             "# Public-data update log\n\n"
             "Append-only. Source: World Bank WDI API, CC BY 4.0.\n\n",
             encoding="utf-8")
+    if Path(log_path).is_symlink():
+        raise UpdateError(f"Refusing to append through symlink: {log_path}")
     with open(log_path, "a", encoding="utf-8") as fh:
         fh.write(entry)
     result["published"] = True
@@ -352,13 +376,14 @@ def main(argv=None):
                             args.quarantine_dir, dry_run=dry_run,
                             current_year=args.current_year)
     except UpdateError as exc:
-        print(f"::error::{exc}")
+        safe = str(exc).replace("\r", " ").replace("\n", " ")
+        print(f"::error::{safe}")
         summary = os.environ.get("GITHUB_STEP_SUMMARY")
         if summary:
             with open(summary, "a", encoding="utf-8") as fh:
                 fh.write("## Update failure alert\n"
                          f"Validation/fetch failed closed; previous "
-                         f"version kept. {exc}\n")
+                         f"version kept. {safe}\n")
         return 1
     lines = [
         "## World Bank Egypt GDP growth update",
