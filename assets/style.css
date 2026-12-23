@@ -1103,3 +1103,16 @@ canvas.ec-spark{width:100%;height:42px;border:0;background:transparent;border-ra
 .market-card h3{margin:.2rem 0}.market-card p{overflow-wrap:anywhere}
 body.ec-core nav.side .navrow{display:none}body.ec-core nav.side .navrow.ec-core-row{display:flex}
 @media(max-width:640px){.markets82 .grid{grid-template-columns:1fr}}
+
+/* V88 Track C: home chart/risk/registry/pack — responsive, no overlap */
+.v88-home,.v88-why,.v88-risk,.v88-registry,.v88-pack,.v88-time,.v88-assistant{max-width:100%;overflow-wrap:anywhere}
+.v88-home .grid>*{min-width:0}
+.v88-chart{margin:0;max-width:100%}
+.v88-chart canvas{width:100%;max-width:100%;height:auto;display:block}
+.v88-home button,.v88-pack button,.v88-assistant button{min-height:44px;margin:.15rem}
+.v88-onepage{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+@media(max-width:640px){
+ .v88-home .grid{grid-template-columns:1fr}
+ .v88-home button,.v88-pack button{width:auto;max-width:100%}
+ .v88-time .row>*{flex:1 1 100%;min-width:0}}
+@media print{.v88-home button,.v88-pack button,.v88-time button{display:none!important}}

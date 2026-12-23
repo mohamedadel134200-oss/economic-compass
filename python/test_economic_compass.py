@@ -11,7 +11,9 @@ from economic_compass import (oil_ref, gas_ref, fx_ref, rank_alternatives, ml_ba
     acceptance_80, scenario_result_81, executive_sheets_81,
     executive_slides_81, parse_question_81, scenario_question_812,
     question_for_state_812, forecast_board_812, market_board_82, acceptance_87,
-    market_engine_84, hybrid_markets_85, forecast_registry_86, data_base_83)
+    market_engine_84, hybrid_markets_85, forecast_registry_86, data_base_83,
+    trackb_models_v88, model_cards_v88, competition_v88, _tb_cases,
+    _tb_metrics)
 
 def approx(a, b): return abs(a-b) < 1e-9
 def test_oil(): o=oil_ref(); assert approx(o["delta"],44.25) and approx(o["price"],30) and approx(o["fx"],11.25) and approx(o["inter"],3)
@@ -364,7 +366,7 @@ def test_v50_v59_labs():
     oa = openapi_static(ctx)
     assert oa["ok"] and oa["live_api"] is False
     assert json.loads(oa["json"])["openapi"] == "3.1.0"
-    assert oa["openapi"]["info"]["version"] == "V87.2"
+    assert oa["openapi"]["info"]["version"] == "V88"
     assert len(oa["openapi"]["paths"]) == 2
     assert len(oa["openapi"]["x-local-engines"]["engines"]) == 51
     assert "no live API server" in oa["markdown"]
@@ -726,8 +728,9 @@ def test_v73_competition():
     assert abs(mae(0, "ETS_ANN") - 4.6304) < 5e-5
     assert r["horizons"][3]["tie"] and r["horizons"][3]["best"] is None
     cards = {c["id"]: c["status"] for c in model_cards_73()}
-    assert cards["SARIMA"] == "not_run_unavailable"
-    assert cards["XGBoost"] == "not_run_unavailable"
+    # V88: SARIMA/XGBoost ركضا بالمكتبات خارجيًا ومسجلان بملف نتائج
+    assert cards["SARIMA"] == "offline_library_run_recorded_in_results_file_not_browser"
+    assert cards["XGBoost"] == "offline_library_run_recorded_in_results_file_not_browser"
     assert cards["LSTM_GRU"] == "not_run_unavailable"
     assert sum(1 for v in cards.values() if v.startswith("run")) == 11
     fm = forecast_models()
@@ -958,11 +961,11 @@ def test_v82_v87_refocus():
     assert b["cards"][0]["last_value"]==95.3
     assert b["cards"][1]["last_value"]==3821.0
     assert b["cards"][2]["last_value"]==16.66
-    assert b["cards"][3]["last_value"] is None
-    assert b["cards"][3]["state"]=="insufficient"
+    assert b["cards"][3]["last_value"]==50.3017
+    assert b["cards"][3]["last_period"]=="2026-08-01"
     a=acceptance_87(core,data)
     assert a["verdict"]=="VERIFIED WITH LIMITATIONS"
-    assert "usd_egp_abstains_no_invented_value" in a["passed"]
+    assert "usd_egp_monthly_licensed_daily_blocked" in a["passed"]
 
 
 
@@ -982,17 +985,136 @@ def test_v871_track_a_engines():
     lng=market_engine_84(core,data,"lng_japan")["horizons"][0]
     assert abs(lng["point"]-16.53)<0.01 and abs(lng["best_mae"]-0.6121)<1e-3
     assert market_engine_84(core,data,"usd_egp")["state"]=="insufficient"
+    usd=market_engine_84(core,data,"usd_egp_monthly")
+    assert usd["ok"] and usd["last_value"]==50.3017 and len(usd["horizons"])==4
+    g21=market_engine_84(core,data,"gold_gram21_theoretical")
+    assert g21["ok"] and abs(g21["last_value"]-6241.9292)<1e-9
+    cpi=market_engine_84(core,data,"egypt_cpi_yoy_monthly")
+    assert cpi["ok"] and cpi["last_period"]=="2026-10-01"
+    pol=market_engine_84(core,data,"egypt_policy_rate_related_monthly")
+    assert pol["ok"] and pol["last_value"]==22.5 and pol["last_period"]=="2025-08-01"
     db=data_base_83(core,data)
-    assert db["markets"][3]["status"]=="licence_blocked" and db["markets"][3]["series"]==[]
+    assert db["markets"][3]["status"]=="licensed_monthly_imf_annual_wdi_daily_blocked"
+    assert "usd_egp_monthly" in db["markets"][3]["series"] and len(db["markets"])==5
     b=market_board_82(core,data)
     assert b["cards"][0]["state"]=="reference" and b["cards"][0]["next"]["point"]==95.3
-    assert b["cards"][1]["state"]=="research" and b["cards"][3]["last_value"] is None
+    assert b["cards"][1]["state"]=="research" and b["cards"][3]["last_value"]==50.3017
     r1=forecast_registry_86(core,data)
     r2=forecast_registry_86(core,data,issued=r1["entries"])
-    assert len(r2["entries"])==3 and r2["persisted"] is False
+    assert len(r2["entries"])==4 and r2["persisted"] is False
     hy=hybrid_markets_85(core,data)
     assert hy["verdict"]=="frozen_not_approved" and hy["approved_forecasts"]==0
     assert hy["replicated_markets"]==0
+
+
+def test_v88_trackb_models():
+    # قيم ذهبية مكافئة بتًا لمرآة JS على سلسلة حسابية حتمية
+    hist=[80+i*0.02+((i*37)%11-5)*0.3+((i*13)%7-3)*0.17 for i in range(180)]
+    exog=[[50+i*0.01+((i*17)%9-4)*0.2 for i in range(180)],
+          [20+((i*7)%5-2)*0.4 for i in range(180)]]
+    ctx=dict(seasonal_period=12,exog=exog)
+    golden={"SARIMA_approx_HR_seasonal":83.1810858530981,
+      "SARIMAX_approx_OLS_exog":83.190223105838,
+      "ARDL_diff_OLS":82.29074300134315,"VAR2_diff_OLS":82.90923367045383,
+      "RandomForest_pure_python":83.05556734099234,
+      "GBDT_d2_approx_not_xgboost":82.84815619099929,
+      "GBDT_leafwise_approx_not_lightgbm":82.5487353413119,
+      "GBDT_oblivious_approx_not_catboost":82.55380686088039,
+      "QuantileGBDT_approx":82.27877691370672,
+      "QuantileLinear_pinball_IRLS":82.22984840287145,
+      "GARCH11_QMLE_pure_python":82.4535754189944}
+    models=trackb_models_v88()
+    assert set(models)==set(golden) and len(models)==11
+    for name,fn in models.items():
+        pred,status,label=fn(hist,3,ctx)
+        assert status=="trained", (name,status,label)
+        assert abs(pred-golden[name])<1e-9, (name,pred,golden[name])
+    # تسميات صادقة: لا ادعاء مكتبة في التقريبات
+    cards={c["id"]:c["status"] for c in model_cards_v88()}
+    assert cards["SARIMA_statsmodels"].startswith("offline_library_run")
+    assert cards["XGBoost_lib"].startswith("offline_library_run")
+    assert cards["LSTM_GRU"]=="not_run_unavailable"
+    assert "not_xgboost" in cards["GBDT_d2_approx_not_xgboost"]
+    assert "not_sarima" in cards["SARIMA_approx_HR_seasonal"]
+    # امتناع معلن بلا خارجي / تاريخ قصير، لا رقم مخترع
+    for name in ("SARIMAX_approx_OLS_exog","ARDL_diff_OLS","VAR2_diff_OLS"):
+        pred,status,reason=models[name](hist,1,dict(seasonal_period=12))
+        assert status.startswith("fallback") and "exogenous" in reason
+    pred,status,reason=models["GARCH11_QMLE_pure_python"](hist[:30],1,ctx)
+    assert status.startswith("fallback") and "60" in reason
+
+def test_v88_trackb_cases_leakage_metrics():
+    import json as _json
+    core=_json.load(open("data/forecast-core.json"))
+    data=_json.load(open("data/data.json"))
+    brent=core["series"]["brent"]["history"]
+    exog=[core["series"][k]["history"]
+          for k in ("wti","gold","henryhub","europe_gas")]
+    bt=ml_backtest_horizons(brent,min_train=60,as_of=data["as_of"])
+    for hz in bt["horizons"]:
+        cases=_tb_cases(brent,exog,60,hz["horizon"],as_of=data["as_of"])
+        assert [(c["target"],c["actual"],c["origin"]) for c in cases]==\
+            [(r["target"],r["actual"],r["origin"]) for r in hz["oos"]]
+        assert all(c["exog"] and len(c["exog"])==4 for c in cases)
+        # لا تسرب: كل خارجي محاذى طوله = طول التاريخ وينتهي عند الأصل
+        assert all(len(e)==len(c["hist"]) for c in cases for e in c["exog"])
+    # مراجعة 107 -> 999 متاحة 2030 لا تغير الحالات/MAE قبل إتاحتها
+    pts=[[f"{2015+i//12}-{i%12+1:02d}-01",100.0+i,
+          f"{2015+i//12}-{i%12+1:02d}-28"] for i in range(120)]
+    rev=[list(p) for p in pts]
+    rev.append([pts[70][0],999.0,"2030-01-01"])
+    rev[70]=[pts[70][0],107.0,pts[70][2]]
+    base=[list(p) for p in pts]; base[70]=[pts[70][0],107.0,pts[70][2]]
+    c1=_tb_cases(base,[],40,1,as_of="2026-12-23")
+    c2=_tb_cases(rev,[],40,1,as_of="2026-12-23")
+    assert [(c["target"],c["actual"]) for c in c1]==\
+        [(c["target"],c["actual"]) for c in c2]
+    assert all(c["actual"]!=999.0 for c in c2)
+    # مقاييس كاملة على OOS اصطناعي
+    oos=[]
+    for i in range(80):
+        oos.append(dict(actual=100.0+i*0.1+((i*7)%5-2)*0.05,last_known=99.0+i*0.1,
+            horizon=1,target=f"20{10+i//12}-{i%12+1:02d}-01",
+            origin_moment=f"20{10+i//12}-{i%12+1:02d}-10",
+            actual_first_available=f"20{10+i//12}-{i%12+1:02d}-10",
+            actual_vintages=[[f"20{10+i//12}-{i%12+1:02d}-10",100.0+i*0.1]],
+            mase_denom=2.0,
+            preds=dict(M0_last_value=99.0+i*0.1,
+                       GARCH11_QMLE_pure_python=99.5+i*0.1+((i*3)%4)*0.07),
+            statuses=dict(M0_last_value="baseline_last_value",
+                          GARCH11_QMLE_pure_python="trained"),
+            intervals=dict(GARCH11_QMLE_pure_python=
+                           [97.5+i*0.1,101.5+i*0.1])))
+    m=_tb_metrics(oos,"GARCH11_QMLE_pure_python")
+    assert 0.3<m["mae"]<0.7 and abs(m["mase"]-m["mae"]/2)<1e-12
+    assert m["beats_m0"] and m["dir_acc"]==1.0
+    assert m["conformal"]["level80"]["n"]>0
+    assert m["native_interval"]["coverage_pct"]==100.0
+    assert m["native_interval"]["qlike_vs_squared_change_proxy"] is not None
+    assert m["regimes"]["named_crisis"]["n"]>=0
+    assert m["stability"]["half_ratio"] is not None
+    assert m["dm_p"] is not None and m["placebo_p"] is not None
+def test_trackd_public_update_validator():
+    from economic_compass import (validate_public_update_88,
+        public_update_report_88)
+    doc = dict(
+        indicator="NY.GDP.MKTP.KD.ZG",
+        indicator_name="GDP growth (annual %)", country="EGY",
+        country_name="Egypt", unit="percent per year",
+        source="World Bank WDI API",
+        licence="CC BY 4.0 (World Bank open data)",
+        status="public reference series; not an approved forecast",
+        observations=[dict(year=y, value_percent=3.0)
+                      for y in range(2000, 2025)])
+    v = validate_public_update_88(doc, current_year=2026)
+    assert v["ok"] and v["latest_year"] == 2024
+    assert v["scheduling_proven"] is False
+    assert v["approved_forecasts"] == 0
+    trunc = dict(doc, observations=doc["observations"][:3])
+    assert not validate_public_update_88(trunc, 2026)["ok"]
+    assert validate_public_update_88(doc, 2030)["reason"] == "stale_latest_year"
+    r = public_update_report_88(doc, "en", 2026)
+    assert r["ok"] and "2024" in r["text"] and "Zero approved" in r["text"]
 
 
 if __name__=="__main__":

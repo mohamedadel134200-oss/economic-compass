@@ -7,3 +7,11 @@ python/__pycache__
 *.zip
 V*-CHANGELOG-AR.md
 GLOBAL-BENCHMARK-AR.md
+.update-quarantine
+tools
+tests
+!V88-CHANGELOG-AR.md
+!V88-TRACKA-CHANGELOG-AR.md
+!V88-TRACKB-CHANGELOG-AR.md
+!V88-TRACKC-CHANGELOG-AR.md
+!V88-TRACKD-CHANGELOG-AR.md

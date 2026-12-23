@@ -496,15 +496,581 @@ EC.modelCards73=()=>[
  {id:"AR2_OLS",ar:"AR(2) OLS مستويات",en:"AR(2) OLS levels",family:"ml_linear",status:"run",impl:"unregularised_ols_recursive_last_120"},
  {id:"ARMA11_approx_OLS",ar:"تقريب ARMA(1,1) OLS — ليس SARIMA",en:"ARMA(1,1) OLS approximation — not SARIMA",family:"approximation",status:"run_labelled_approximation",impl:"hannan_rissanen_two_stage_ols_on_differences_no_seasonal_terms"},
  {id:"GBT_stumps",ar:"أشجار معززة بالتدرج (جذوع محلية) — ليست XGBoost",en:"Gradient-boosted stumps (local) — not XGBoost",family:"ml_trees",status:"run_labelled_local_gbt",impl:"40_stumps_lr_0.1_lag_difference_features_recursive_not_xgboost"},
- {id:"SARIMA",ar:"SARIMA الحقيقي",en:"True SARIMA",family:"classical",status:"not_run_unavailable",impl:"no_statsmodels_in_browser_or_python_stdlib_no_mae_claimed"},
- {id:"XGBoost",ar:"XGBoost الحقيقي",en:"True XGBoost",family:"ml_trees",status:"not_run_unavailable",impl:"library_unavailable_local_gbt_is_not_xgboost_no_mae_claimed"},
+ {id:"SARIMA",ar:"SARIMA الحقيقي (statsmodels، خارج المتصفح)",en:"True SARIMA (statsmodels, offline)",family:"classical",status:"offline_library_run_recorded_in_results_file_not_browser",impl:"statsmodels_SARIMAX_order_1_1_1_seasonal_1_0_0_12_results_in_trackb_model_competition_json"},
+ {id:"XGBoost",ar:"XGBoost الحقيقي (مكتبة، خارج المتصفح)",en:"True XGBoost (library, offline)",family:"ml_trees",status:"offline_library_run_recorded_in_results_file_not_browser",impl:"xgboost_XGBRegressor_results_in_trackb_model_competition_json_local_gbt_is_not_xgboost"},
  {id:"LSTM_GRU",ar:"LSTM/GRU",en:"LSTM/GRU",family:"deep_learning",status:"not_run_unavailable",impl:"no_dl_runtime_in_browser_or_stdlib_and_no_justification_at_this_sample_size_no_mae_claimed"},
  {id:"Chronos",ar:"Chronos (تاريخي وصفي)",en:"Chronos (historical descriptive)",family:"foundation",status:"historical_descriptive_only",impl:"ran_once_descriptively_in_recorded_competition_not_in_interactive_lab"}];
 EC.experimentRegistry73=()=>[
  {id:"EXP-73-01",ar:"منافسة تفاعلية لكل أفق 1/3/6/12 على أي سلسلة مرخصة/شخصية بنفس حالات الاختبار لكل النماذج الأحد عشر المشغّلة",en:"Interactive per-horizon 1/3/6/12 competition on any licensed/personal series, identical cases for all 11 run models",status:"run_reproducible_in_browser_and_python"},
  {id:"EXP-73-02",ar:"منافسة برنت المسجلة تاريخيًا: أرقام موثقة فقط، n/الأفق/الأصل غير مسجلين",en:"Recorded historical Brent competition: documented figures only, n/horizon/origin unrecorded",status:"documented_not_reproducible_from_snapshot"},
  {id:"EXP-73-03",ar:"إعادة إنتاج منافسة برنت من البيانات المنشورة: مستوى برنت غير موجود في اللقطة (فقط فرق Brent−WTI المشتق) — فجوة بيانات وصفية معلنة، ودبي بديل نفطي موسوم ليس برنت",en:"Reproducing Brent competition from published data: Brent level absent from snapshot (only derived Brent-WTI spread) — declared metadata gap; Dubai is a labelled oil proxy, not Brent",status:"blocked_metadata_gap_declared"},
- {id:"EXP-73-04",ar:"SARIMA/XGBoost/LSTM-GRU: لم تُشغّل لعدم توفر المكتبات/بيئة التشغيل — تقريبات موسومة بدلًا منها بلا ادعاء",en:"SARIMA/XGBoost/LSTM-GRU: not run, libraries/runtime unavailable — labelled approximations instead, no claim",status:"not_run_unavailable"}];
+ {id:"EXP-73-04",ar:"SARIMA/XGBoost/LSTM-GRU: لم تُشغّل لعدم توفر المكتبات/بيئة التشغيل — تقريبات موسومة بدلًا منها بلا ادعاء (حالة تاريخية سابقة)",en:"SARIMA/XGBoost/LSTM-GRU: not run, libraries/runtime unavailable — labelled approximations instead, no claim (earlier historical state)",status:"historical_superseded_by_exp_88"},
+ {id:"EXP-88-01",ar:"منافسة مسار B: SARIMA/SARIMAX/XGBoost/LightGBM/CatBoost/RandomForest/VAR/ARDL/GARCH/كمّيات بالمكتبات الحقيقية خارج المتصفح على نفس الحالات آفاق 1/3/6/12 لسبعة أسواق، وتقريبات موسومة مكافئة بتًا في المتصفح وPython؛ LSTM/GRU لم تركض؛ صفر معتمد والاعتماد مجمد",en:"Track B competition: SARIMA/SARIMAX/XGBoost/LightGBM/CatBoost/RandomForest/VAR/ARDL/GARCH/quantile with real libraries offline on identical cases horizons 1/3/6/12 for seven markets, bit-equivalent labelled approximations in browser and Python; LSTM/GRU not run; zero approved, adoption frozen",status:"run_offline_recorded_adoption_frozen"}];
+/* V88 (مسار B) مرآة JS لتقريبات Python الموسومة في economic_compass.py:
+   SARIMA/SARIMAX تقريب Hannan-Rissanen/OLS ليسا SARIMA/SARIMAX، GBDT
+   بثلاثة تكوينات ليست XGBoost/LightGBM/CatBoost، غابة عشوائية محلية
+   ليست sklearn، VAR/ARDL OLS محلي، GARCH QMLE محلي ليس مكتبة arch،
+   كمّيات محلية. المكتبات الحقيقية ركضت منفصلة في Python وسُجلت في
+   data/trackb-model-competition.json؛ المتصفح لا يدّعي تشغيلها.
+   حتمية ببذرة ثابتة وبنات histogram — تكافؤ رقمي مع Python مختبر. */
+EC._tbRng=(seed=20261223)=>{let s=seed>>>0;
+ return()=>{s=(Math.imul(1664525,s)+1013904223)>>>0;return s/4294967296}};
+EC._tbFeatures=w=>{const n=w.length,d=k=>w[n-k]-w[n-k-1];
+ const d12=[];for(let k=1;k<=12;k++)d12.push(d(k));
+ let mean12=0;for(let i=0;i<12;i++)mean12+=w[n-1-i];mean12/=12;
+ const md12=d12.reduce((a,b)=>a+b,0)/12;
+ const sd=Math.sqrt(d12.reduce((a,v)=>a+(v-md12)*(v-md12),0)/12);
+ return[d(1),d(2),d(3),d(6),d(12),(d12[0]+d12[1]+d12[2])/3,md12,
+  w[n-1]-mean12,sd]};
+EC._tbTrainRows=(hist,maxRows=80)=>{
+ const start=Math.max(14,hist.length-maxRows),X=[],y=[];
+ for(let i=start;i<hist.length;i++){X.push(EC._tbFeatures(hist.slice(0,i)));
+  y.push(hist[i]-hist[i-1])}
+ return[X,y]};
+EC._tbBin=X=>{const thr=[];
+ for(let f=0;f<X[0].length;f++){const col=X.map(x=>x[f]).sort((a,b)=>a-b);
+  const vals=[];for(let q=1;q<8;q++){
+   const v=col[Math.min(col.length-1,Math.floor(q*col.length/8))];
+   if(!vals.includes(v))vals.push(v)}
+  thr.push(vals)}
+ const Xb=X.map(x=>x.map((v,f)=>{let k=0;
+  while(k<thr[f].length&&v>thr[f][k])k++;return k}));
+ return[Xb,thr]};
+EC._tbBestSplit=(Xb,thr,y,idx,feats,minLeaf,lam)=>{
+ const n=idx.length;let tot=0;for(const i of idx)tot+=y[i];
+ const base=tot*tot/(n+lam);let best=null,bestGain=null;
+ for(const f of feats){const nb=thr[f].length+1;
+  const sums=Array(nb).fill(0),counts=Array(nb).fill(0);
+  for(const i of idx){const b=Xb[i][f];sums[b]+=y[i];counts[b]++}
+  let sl=0,nl=0;
+  for(let k=0;k<nb-1;k++){sl+=sums[k];nl+=counts[k];
+   const nr=n-nl;if(nl<minLeaf||nr<minLeaf)continue;
+   const sr=tot-sl,gain=sl*sl/(nl+lam)+sr*sr/(nr+lam)-base;
+   if(bestGain===null||gain>bestGain+1e-15){bestGain=gain;best=[gain,f,k]}}}
+ return best};
+EC._tbTree=(Xb,thr,y,idx,depth,maxDepth,minLeaf,mtry,rng,lam)=>{
+ const node={v:idx.reduce((a,i)=>a+y[i],0)/(idx.length+lam)};
+ if(depth>=maxDepth||idx.length<2*minLeaf)return node;
+ let feats=Xb[0].map((_,i)=>i);
+ if(mtry&&mtry<feats.length){
+  for(let i=feats.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));
+   [feats[i],feats[j]]=[feats[j],feats[i]]}
+  feats=feats.slice(0,mtry).sort((a,b)=>a-b)}
+ const sp=EC._tbBestSplit(Xb,thr,y,idx,feats,minLeaf,lam);
+ if(!sp||sp[0]<=1e-15)return node;
+ const f=sp[1],k=sp[2];
+ const left=idx.filter(i=>Xb[i][f]<=k),right=idx.filter(i=>Xb[i][f]>k);
+ node.f=f;node.t=thr[f][k];
+ node.l=EC._tbTree(Xb,thr,y,left,depth+1,maxDepth,minLeaf,mtry,rng,lam);
+ node.r=EC._tbTree(Xb,thr,y,right,depth+1,maxDepth,minLeaf,mtry,rng,lam);
+ return node};
+EC._tbTreePred=(node,x)=>{while("f" in node)
+ node=x[node.f]<=node.t?node.l:node.r;return node.v};
+EC._tbRidge=(X,y,lam=1)=>{const m=X[0].length;
+ const A=Array.from({length:m},()=>Array(m).fill(0)),b=Array(m).fill(0);
+ X.forEach((x,i)=>{for(let a=0;a<m;a++){b[a]+=x[a]*y[i];
+  for(let c=0;c<m;c++)A[a][c]+=x[a]*x[c]}});
+ for(let a=1;a<m;a++)A[a][a]+=lam;return EC.solveLinear(A,b)};
+EC._tbExogStd=exog=>(exog||[]).map(s=>{
+ const d=[];for(let i=1;i<s.length;i++)d.push(s[i]-s[i-1]);
+ const mu=d.length?d.reduce((a,b)=>a+b,0)/d.length:0;
+ const sd=d.length?Math.sqrt(d.reduce((a,v)=>a+(v-mu)*(v-mu),0)/d.length):0;
+ return sd>1e-12?sd:1});
+EC._tbDiffRows=(hist,exog,stds,arLags,exogLags)=>{
+ const d=[null];for(let i=1;i<hist.length;i++)d.push(hist[i]-hist[i-1]);
+ const dx=(exog||[]).map((s,j)=>{const r=[null];
+  for(let i=1;i<s.length;i++)r.push((s[i]-s[i-1])/stds[j]);return r});
+ const need=Math.max(...arLags,12,...(dx.length?exogLags:[0]))+1;
+ const X=[],y=[],ts=[];
+ for(let t=need;t<hist.length;t++){
+  const row=[1,...arLags.map(k=>d[t-k]),d[t-12]];
+  dx.forEach((s,j)=>{for(const k of exogLags)row.push(s[t-k])});
+  if(row.concat(d[t]).some(v=>v===null||!isFinite(v)))continue;
+  X.push(row);y.push(d[t]);ts.push(t)}
+ return{X,y,ts,d,dx}};
+EC._tbFitLinearDiff=(hist,exog,kind)=>{
+ if(hist.length<40)return[null,kind+"_needs_at_least_40_points_got_"+hist.length];
+ if((kind==="sarimax_approx"||kind==="ardl")&&!(exog&&exog.length))
+  return[null,kind+"_needs_exogenous_series_none_available"];
+ const useExog=(kind==="sarimax_approx"||kind==="ardl")?exog:[];
+ const stds=useExog&&useExog.length?EC._tbExogStd(useExog):[];
+ const lastDx=ctx=>{const ex=(ctx&&ctx.exog)||[];
+  const r=stds.map((sd,j)=>ex[j]&&ex[j].length>=2
+   ?(ex[j][ex[j].length-1]-ex[j][ex[j].length-2])/sd:0);return r};
+ if(kind==="ardl"){
+  const{X,y}=EC._tbDiffRows(hist,useExog,stds,[1,2],[1]);
+  const c=X.length>=30?EC._tbRidge(X,y,1):null;
+  if(!c)return[null,"ardl_singular_or_insufficient_rows"];
+  return[(h,horizon,ctx)=>{const dd=[];
+   for(let i=1;i<h.length;i++)dd.push(h[i]-h[i-1]);
+   const ldx=lastDx(ctx);let level=h[h.length-1];
+   for(let step=0;step<horizon;step++){
+    const row=[1,dd[dd.length-1],dd[dd.length-2],dd[dd.length-12],
+     ...(step===0?ldx:stds.map(()=>0))];
+    const dn=row.reduce((a,v,i)=>a+v*c[i],0);
+    if(!isFinite(dn)||Math.abs(dn)>1e15)return null;
+    level+=dn;dd.push(dn)}
+   return level},null]}
+ const s1=EC._tbDiffRows(hist,[],[],[1,2,3,4],[1]);
+ const c1=s1.X.length>=30?EC._tbRidge(s1.X,s1.y,1):null;
+ if(!c1)return[null,"sarima_approx_stage1_singular"];
+ const e={};s1.X.forEach((row,i)=>{
+  e[s1.ts[i]]=s1.y[i]-row.reduce((a,v,j)=>a+v*c1[j],0)});
+ const s2=EC._tbDiffRows(hist,useExog,stds,[1],[1]);
+ const X2=[],y2=[];
+ s2.X.forEach((row,i)=>{const t=s2.ts[i];
+  if((t-1) in e){X2.push([...row.slice(0,3),e[t-1],...row.slice(3)]);
+   y2.push(s2.y[i])}});
+ const c=X2.length>=30?EC._tbRidge(X2,y2,1):null;
+ if(!c)return[null,"sarima_approx_stage2_singular"];
+ return[(h,horizon,ctx)=>{const dd=[];
+  for(let i=1;i<h.length;i++)dd.push(h[i]-h[i-1]);
+  const ldx=lastDx(ctx);
+  let eLast=dd[dd.length-1]-(c[0]+c[1]*dd[dd.length-2]+c[2]*dd[dd.length-13]);
+  let level=h[h.length-1];
+  for(let step=0;step<horizon;step++){
+   const row=[1,dd[dd.length-1],dd[dd.length-12],eLast,
+    ...(step===0?ldx:stds.map(()=>0))];
+   const dn=row.reduce((a,v,i)=>a+v*c[i],0);
+   if(!isFinite(dn)||Math.abs(dn)>1e15)return null;
+   level+=dn;dd.push(dn);eLast=0}
+  return level},null]};
+EC._tbFitVar=(hist,exog)=>{
+ if(!(exog&&exog.length))
+  return[null,"var_needs_exogenous_system_none_available"];
+ if(hist.length<48)
+  return[null,"var_needs_at_least_48_points_got_"+hist.length];
+ const series=[hist,...exog],k=series.length;
+ const diffs=series.map(s=>{const d=[];
+  for(let i=1;i<s.length;i++)d.push(s[i]-s[i-1]);return d});
+ const stds=diffs.map(d=>{const mu=d.reduce((a,b)=>a+b,0)/d.length;
+  const sd=Math.sqrt(d.reduce((a,v)=>a+(v-mu)*(v-mu),0)/d.length);
+  return sd>1e-12?sd:1});
+ const z=diffs.map((d,j)=>d.map(v=>v/stds[j]));
+ const X=[],Y=Array.from({length:k},()=>[]);
+ for(let t=2;t<z[0].length;t++){
+  X.push([1,...z.map(s=>s[t-1]),...z.map(s=>s[t-2])]);
+  for(let j=0;j<k;j++)Y[j].push(z[j][t])}
+ if(X.length<36)return[null,"var_insufficient_rows"];
+ const coefs=Y.map(y=>EC._tbRidge(X,y,1));
+ if(coefs.some(c=>!c))return[null,"var_singular"];
+ return[(h,horizon,ctx)=>{const ex=(ctx&&ctx.exog)||[];
+  const cur=[h,...ex.slice(0,k-1)];if(cur.length<k)return null;
+  const zz=cur.map((s,j)=>{const d=[];
+   for(let i=1;i<s.length;i++)d.push((s[i]-s[i-1])/stds[j]);return d});
+  let level=h[h.length-1];
+  for(let step=0;step<horizon;step++){
+   const row=[1,...zz.map(s=>s[s.length-1]),...zz.map(s=>s[s.length-2])];
+   const nxt=coefs.map(c=>row.reduce((a,v,i)=>a+v*c[i],0));
+   if(nxt.some(v=>!isFinite(v)||Math.abs(v)>1e9))return null;
+   level+=nxt[0]*stds[0];
+   zz.forEach((s,j)=>s.push(nxt[j]))}
+  return level},null]};
+EC._tbFitTrees=(hist,kind)=>{
+ if(hist.length<48)
+  return[null,kind+"_needs_at_least_48_points_got_"+hist.length];
+ const[X,y]=EC._tbTrainRows(hist);
+ if(X.length<32)return[null,kind+"_insufficient_training_rows"];
+ const[Xb,thr]=EC._tbBin(X),rng=EC._tbRng();
+ let step;
+ if(kind==="rf"){const trees=[];
+  for(let t=0;t<40;t++){
+   const idx=Array.from({length:X.length},()=>Math.floor(rng()*X.length));
+   trees.push(EC._tbTree(Xb,thr,y,idx,0,5,5,3,rng,0))}
+  step=w=>{const x=EC._tbFeatures(w);
+   return trees.reduce((a,t)=>a+EC._tbTreePred(t,x),0)/trees.length};
+ }else if(["gbdt_d2","gbdt_leafwise","gbdt_oblivious"].includes(kind)){
+  const init=y.reduce((a,b)=>a+b,0)/y.length;
+  let pred=y.map(()=>init);const rounds=[],lr=0.05;
+  const allIdx=X.map((_,i)=>i),featsAll=X[0].map((_,i)=>i);
+  for(let round=0;round<60;round++){
+   const resid=y.map((v,i)=>v-pred[i]);let upd;
+   if(kind==="gbdt_d2"){
+    const tree=EC._tbTree(Xb,thr,resid,allIdx,0,2,5,null,rng,1);
+    rounds.push(["tree",tree]);
+    upd=X.map(x=>EC._tbTreePred(tree,x));
+   }else if(kind==="gbdt_oblivious"){
+    let groups=[allIdx];const splits=[];
+    for(let lvl=0;lvl<4;lvl++){
+     const hists=groups.map(g=>featsAll.map(f=>{
+      const nb=thr[f].length+1,sums=Array(nb).fill(0),
+       counts=Array(nb).fill(0);
+      for(const i of g){const b=Xb[i][f];sums[b]+=resid[i];counts[b]++}
+      return[sums,counts]}));
+     const groupSums=groups.map(g=>g.reduce((a,i)=>a+resid[i],0));
+     const cum=hists.map(hg=>hg.map(([sums,counts])=>{
+      const cs=[],cc=[];let a1=0,a2=0;
+      sums.forEach((v,b)=>{a1+=v;a2+=counts[b];cs.push(a1);cc.push(a2)});
+      return[cs,cc]}));
+     let best=null;
+     for(const f of featsAll)for(let k=0;k<thr[f].length;k++){
+      let gain=0,ok=true;
+      for(let gi=0;gi<groups.length;gi++){
+       const[cs,cc]=cum[gi][f],sl=cs[k],nl=cc[k],
+        nr=groups[gi].length-nl;
+       if(nl<4||nr<4){ok=false;break}
+       const sg=groupSums[gi],sr=sg-sl;
+       gain+=sl*sl/(nl+1)+sr*sr/(nr+1)-sg*sg/(groups[gi].length+1)}
+      if(ok&&(!best||gain>best[0]+1e-15))best=[gain,f,k]}
+     if(!best||best[0]<=1e-15)break;
+     const f=best[1],k=best[2];splits.push([f,thr[f][k]]);
+     groups=[...groups.map(g=>g.filter(i=>Xb[i][f]<=k)),
+      ...groups.map(g=>g.filter(i=>Xb[i][f]>k))]}
+    const leaves=groups.map(g=>g.length
+     ?g.reduce((a,i)=>a+resid[i],0)/(g.length+1):0);
+    const obPred=x=>{let pos=0;
+     splits.forEach(([f,t],lvl)=>{if(x[f]>t)pos+=2**lvl});
+     return pos<leaves.length?leaves[pos]:0};
+    rounds.push(["fn",obPred]);upd=X.map(obPred);
+   }else{
+    const nodes=[{idx:allIdx}];let leafIds=[0];
+    while(leafIds.length<7){let best=null;
+     for(const lid of leafIds){const idx=nodes[lid].idx;
+      if(idx.length<10)continue;
+      const sp=EC._tbBestSplit(Xb,thr,resid,idx,featsAll,5,1);
+      if(sp&&(!best||sp[0]>best[0]+1e-15))best=[sp[0],lid,sp[1],sp[2]]}
+     if(!best||best[0]<=1e-15)break;
+     const lid=best[1],f=best[2],k=best[3],idx=nodes[lid].idx;
+     const left=idx.filter(i=>Xb[i][f]<=k),
+      right=idx.filter(i=>Xb[i][f]>k);
+     nodes[lid].f=f;nodes[lid].t=thr[f][k];
+     nodes[lid].l=nodes.length;nodes[lid].r=nodes.length+1;
+     nodes.push({idx:left});nodes.push({idx:right});
+     leafIds=leafIds.filter(x=>x!==lid);
+     leafIds.push(nodes.length-2,nodes.length-1)}
+    nodes.forEach(node=>{node.v=node.idx.reduce((a,i)=>a+resid[i],0)
+     /(node.idx.length+1);delete node.idx});
+    const lwPred=x=>{let i=0;
+     while("f" in nodes[i])
+      i=x[nodes[i].f]<=nodes[i].t?nodes[i].l:nodes[i].r;
+     return nodes[i].v};
+    rounds.push(["fn",lwPred]);upd=X.map(lwPred)}
+   if(Math.max(...upd.map(Math.abs))<1e-15)break;
+   pred=pred.map((v,i)=>v+lr*upd[i])}
+  step=w=>{const x=EC._tbFeatures(w);let total=init;
+   for(const r of rounds)
+    total+=lr*(r[0]==="tree"?EC._tbTreePred(r[1],x):r[1](x));
+   return total};
+ }else return[null,"unknown_tree_kind_"+kind];
+ return[(h,horizon)=>{const w=[...h];
+  for(let i=0;i<horizon;i++){const dn=step(w);
+   if(!isFinite(dn)||Math.abs(dn)>1e15)return null;
+   w.push(w[w.length-1]+dn)}
+  return w[w.length-1]},null]};
+EC._tbQuantileSorted=(s,q)=>{if(!s.length)return 0;
+ const pos=q*(s.length-1),lo=Math.floor(pos),
+  hi=Math.min(s.length-1,lo+1);
+ return s[lo]+(s[hi]-s[lo])*(pos-lo)};
+EC._tbFitQuantileGbdt=hist=>{
+ if(hist.length<48)
+  return[null,"quantile_gbdt_needs_at_least_48_points_got_"+hist.length];
+ const[X,y]=EC._tbTrainRows(hist);
+ if(X.length<32)return[null,"quantile_gbdt_insufficient_training_rows"];
+ const rng=EC._tbRng(),[Xb,thr]=EC._tbBin(X),models={};
+ for(const tau of[0.1,0.5,0.9]){
+  const init=EC._tbQuantileSorted([...y].sort((a,b)=>a-b),tau);
+  let pred=y.map(()=>init);const rounds=[],lr=0.1;
+  for(let round=0;round<40;round++){
+   const pseudo=y.map((v,i)=>tau-(v<pred[i]?1:0));
+   const tree=EC._tbTree(Xb,thr,pseudo,X.map((_,i)=>i),0,2,5,null,rng,1);
+   const leafOf=x=>{let node=tree;
+    while("f" in node)node=x[node.f]<=node.t?node.l:node.r;return node};
+   const buckets=new Map();
+   X.forEach((x,i)=>{const leaf=leafOf(x);
+    if(!buckets.has(leaf))buckets.set(leaf,[]);
+    buckets.get(leaf).push(i)});
+   for(const[leaf,idx]of buckets){
+    const res=idx.map(i=>y[i]-pred[i]).sort((a,b)=>a-b);
+    leaf.v=EC._tbQuantileSorted(res,tau)}
+   const upd=X.map(x=>EC._tbTreePred(tree,x));
+   if(Math.max(...upd.map(Math.abs))<1e-15)break;
+   rounds.push(tree);pred=pred.map((v,i)=>v+lr*upd[i])}
+  models[tau]=[init,rounds,lr]}
+ const path=(h,horizon,tau)=>{const[init,rounds,lr]=models[tau];
+  const w=[...h];
+  for(let i=0;i<horizon;i++){const x=EC._tbFeatures(w);
+   const dn=init+lr*rounds.reduce((a,t)=>a+EC._tbTreePred(t,x),0);
+   if(!isFinite(dn))return null;w.push(w[w.length-1]+dn)}
+  return w[w.length-1]};
+ const predict=(h,horizon)=>path(h,horizon,0.5);
+ predict.interval=(h,horizon)=>[path(h,horizon,0.1),path(h,horizon,0.9)];
+ return[predict,null]};
+EC._tbFitQuantileLinear=hist=>{
+ if(hist.length<48)
+  return[null,"quantile_linear_needs_at_least_48_points_got_"+hist.length];
+ const[X,y]=EC._tbTrainRows(hist);
+ if(X.length<32)return[null,"quantile_linear_insufficient_training_rows"];
+ const m=X[0].length;
+ const mus=Array.from({length:m},(_,j)=>
+  X.reduce((a,x)=>a+x[j],0)/X.length);
+ const sds=mus.map((mu,j)=>{const sd=Math.sqrt(
+  X.reduce((a,x)=>a+(x[j]-mu)*(x[j]-mu),0)/X.length);
+  return sd>1e-12?sd:1});
+ const Z=X.map(x=>[1,...x.map((v,j)=>(v-mus[j])/sds[j])]);
+ const yMu=y.reduce((a,b)=>a+b,0)/y.length;
+ const ysd=Math.sqrt(y.reduce((a,v)=>a+(v-yMu)*(v-yMu),0)/y.length)||1;
+ const models={};
+ for(const tau of[0.1,0.5,0.9]){
+  let c=EC._tbRidge(Z,y,1);if(!c)return[null,"quantile_linear_singular"];
+  for(let iter=0;iter<15;iter++){
+   const A=Array.from({length:m+1},()=>Array(m+1).fill(0)),
+    b=Array(m+1).fill(0);
+   Z.forEach((z,i)=>{const r=y[i]-z.reduce((a,v,j)=>a+v*c[j],0);
+    const wgt=Math.abs(tau-(r<0?1:0))/Math.max(Math.abs(r),0.01*ysd);
+    for(let a=0;a<m+1;a++){b[a]+=wgt*z[a]*y[i];
+     const wa=wgt*z[a];
+     for(let cc=a;cc<m+1;cc++)A[a][cc]+=wa*z[cc]}});
+   for(let a=0;a<m+1;a++)for(let cc=0;cc<a;cc++)A[a][cc]=A[cc][a];
+   for(let a=1;a<m+1;a++)A[a][a]+=1e-3;
+   const nc=EC.solveLinear(A,b);if(!nc)break;
+   const done=Math.max(...nc.map((v,i)=>Math.abs(v-c[i])))<1e-10;
+   c=nc;if(done)break}
+  models[tau]=c}
+ const path=(h,horizon,tau)=>{const c=models[tau],w=[...h];
+  for(let i=0;i<horizon;i++){const x=EC._tbFeatures(w);
+   const z=[1,...x.map((v,j)=>(v-mus[j])/sds[j])];
+   const dn=z.reduce((a,v,j)=>a+v*c[j],0);
+   if(!isFinite(dn))return null;w.push(w[w.length-1]+dn)}
+  return w[w.length-1]};
+ const predict=(h,horizon)=>path(h,horizon,0.5);
+ predict.interval=(h,horizon)=>[path(h,horizon,0.1),path(h,horizon,0.9)];
+ return[predict,null]};
+EC._tbNelderMead=(f,x0,step=0.3,iters=200)=>{
+ const n=x0.length;let pts=[[...x0]];
+ for(let i=0;i<n;i++){const p=[...x0];p[i]+=step;pts.push(p)}
+ let vals=pts.map(f);
+ for(let iter=0;iter<iters;iter++){
+  const order=pts.map((_,i)=>i).sort((a,b)=>vals[a]-vals[b]);
+  pts=order.map(i=>pts[i]);vals=order.map(i=>vals[i]);
+  if(Math.max(...vals.slice(1).map(v=>Math.abs(v-vals[0])))<1e-10)break;
+  const centroid=Array.from({length:n},(_,j)=>
+   pts.slice(0,n).reduce((a,p)=>a+p[j],0)/n);
+  const xr=centroid.map((c,j)=>c+(c-pts[n][j])),fr=f(xr);
+  if(fr<vals[0]){
+   const xe=centroid.map((c,j)=>c+2*(c-pts[n][j])),fe=f(xe);
+   if(fe<fr){pts[n]=xe;vals[n]=fe}else{pts[n]=xr;vals[n]=fr}
+  }else if(fr<vals[n-1]){pts[n]=xr;vals[n]=fr}
+  else{const xc=centroid.map((c,j)=>c+0.5*(pts[n][j]-c)),fc=f(xc);
+   if(fc<vals[n]){pts[n]=xc;vals[n]=fc}
+   else for(let i=1;i<=n;i++){
+    pts[i]=pts[0].map((v,j)=>v+0.5*(pts[i][j]-v));vals[i]=f(pts[i])}}}
+ const best=vals.indexOf(Math.min(...vals));
+ return[pts[best],vals[best]]};
+EC._tbFitGarch=hist=>{
+ if(hist.length<60)
+  return[null,"garch_needs_at_least_60_points_got_"+hist.length];
+ const d=[];for(let i=1;i<hist.length;i++)d.push(hist[i]-hist[i-1]);
+ const mu=d.reduce((a,b)=>a+b,0)/d.length;
+ const var0=d.reduce((a,v)=>a+(v-mu)*(v-mu),0)/d.length;
+ if(var0<=1e-18)return[null,"garch_zero_variance_series"];
+ const sd=Math.sqrt(var0),z=d.map(v=>(v-mu)/sd);
+ const unpack=p=>{
+  const omega=Math.exp(Math.max(-12,Math.min(2,p[0])));
+  let a=1/(1+Math.exp(-Math.max(-8,Math.min(8,p[1]))));
+  let b=1/(1+Math.exp(-Math.max(-8,Math.min(8,p[2]))));
+  if(a+b>0.999){const scale=0.999/(a+b);a*=scale;b*=scale}
+  return[omega,a,b]};
+ const nll=p=>{const[omega,a,b]=unpack(p);let s2=1,total=0;
+  for(const v of z){if(s2<=1e-12||!isFinite(s2))return 1e18;
+   total+=Math.log(s2)+v*v/s2;s2=omega+a*v*v+b*s2}
+  return total};
+ const[p,val]=EC._tbNelderMead(nll,[Math.log(0.05),-2,1.5]);
+ const[omega,alpha,beta]=unpack(p);
+ const predict=(h,horizon)=>h[h.length-1]+mu*horizon;
+ predict.interval=(h,horizon)=>{
+  let s2=1;
+  for(let i=1;i<h.length;i++){const v=(h[i]-h[i-1]-mu)/sd;
+   s2=omega+alpha*v*v+beta*s2}
+  let total=0,cur=s2;
+  for(let i=0;i<horizon;i++){total+=cur;cur=omega+(alpha+beta)*cur}
+  const sig=sd*Math.sqrt(total),point=predict(h,horizon);
+  return[point-1.2815515655446004*sig,point+1.2815515655446004*sig]};
+ predict.garchParams={omega,alpha,beta,mu,sd,nll:val};
+ return[predict,null]};
+EC._tbModelDefs=[
+ ["SARIMA_approx_HR_seasonal","approximation_not_sarima",
+  (h,ctx)=>EC._tbFitLinearDiff(h,ctx&&ctx.exog,"sarima_approx")],
+ ["SARIMAX_approx_OLS_exog","approximation_not_sarimax",
+  (h,ctx)=>EC._tbFitLinearDiff(h,ctx&&ctx.exog,"sarimax_approx")],
+ ["ARDL_diff_OLS","ols_estimation_local",
+  (h,ctx)=>EC._tbFitLinearDiff(h,ctx&&ctx.exog,"ardl")],
+ ["VAR2_diff_OLS","ols_estimation_local",
+  (h,ctx)=>EC._tbFitVar(h,ctx&&ctx.exog)],
+ ["RandomForest_pure_python","algorithm_local_not_sklearn",
+  h=>EC._tbFitTrees(h,"rf")],
+ ["GBDT_d2_approx_not_xgboost","approximation_not_xgboost",
+  h=>EC._tbFitTrees(h,"gbdt_d2")],
+ ["GBDT_leafwise_approx_not_lightgbm","approximation_not_lightgbm",
+  h=>EC._tbFitTrees(h,"gbdt_leafwise")],
+ ["GBDT_oblivious_approx_not_catboost","approximation_not_catboost",
+  h=>EC._tbFitTrees(h,"gbdt_oblivious")],
+ ["QuantileGBDT_approx","approximation_local",h=>EC._tbFitQuantileGbdt(h)],
+ ["QuantileLinear_pinball_IRLS","approximation_local",
+  h=>EC._tbFitQuantileLinear(h)],
+ ["GARCH11_QMLE_pure_python","qmle_local_not_arch_library",
+  h=>EC._tbFitGarch(h)]];
+EC.trackBModels=()=>{const out={};
+ for(const[name,label,fit]of EC._tbModelDefs)
+  out[name]=(h,horizon,ctx)=>{const[fn,reason]=fit(h,ctx);
+   if(!fn)return{pred:h[h.length-1],
+    status:"fallback_last_value_insufficient_training",reason};
+   const v=fn(h,horizon,ctx);
+   if(v===null||!isFinite(v))return{pred:h[h.length-1],
+    status:"fallback_last_value_unstable",reason:name+"_nonfinite_guard"};
+   return{pred:v,status:"trained",note:label}};
+ return out};
+EC.modelCardsV88=()=>[
+ ...EC._tbModelDefs.map(([id,label])=>({id,
+  status:"run_labelled_"+label,impl:label})),
+ {id:"SARIMA_statsmodels",status:"offline_library_run_recorded_in_results_file_not_browser",impl:"statsmodels_SARIMAX_order_1_1_1_seasonal_1_0_0_12_refit_cadence_declared_in_results_file"},
+ {id:"SARIMAX_statsmodels",status:"offline_library_run_recorded_in_results_file_not_browser",impl:"statsmodels_SARIMAX_lagged_standardised_exog_future_exog_diff_zero_declared"},
+ {id:"XGBoost_lib",status:"offline_library_run_recorded_in_results_file_not_browser",impl:"xgboost_XGBRegressor_recursive_diff_refit_cadence_declared_in_results_file"},
+ {id:"LightGBM_lib",status:"offline_library_run_recorded_in_results_file_not_browser",impl:"lightgbm_LGBMRegressor_recursive_diff_refit_cadence_declared_in_results_file"},
+ {id:"CatBoost_lib",status:"offline_library_run_recorded_in_results_file_not_browser",impl:"catboost_CatBoostRegressor_recursive_diff_refit_cadence_declared_in_results_file"},
+ {id:"RandomForest_sklearn",status:"offline_library_run_recorded_in_results_file_not_browser",impl:"sklearn_RandomForestRegressor_recursive_diff_refit_cadence_declared_in_results_file"},
+ {id:"VAR_statsmodels",status:"offline_library_run_recorded_in_results_file_not_browser",impl:"statsmodels_VAR_diff_lag2_refit_cadence_declared_in_results_file"},
+ {id:"ARDL_statsmodels",status:"offline_library_run_recorded_in_results_file_not_browser",impl:"statsmodels_ARDL_diff_lags2_exog_order1_refit_cadence_declared_in_results_file"},
+ {id:"GARCH_arch",status:"offline_library_run_recorded_in_results_file_not_browser",impl:"arch_arch_model_GARCH11_constant_mean_refit_cadence_declared_in_results_file"},
+ {id:"QuantileGB_sklearn",status:"offline_library_run_recorded_in_results_file_not_browser",impl:"sklearn_GradientBoostingRegressor_quantile_tau_0.1_0.5_0.9"},
+ {id:"LSTM_GRU",status:"not_run_unavailable",impl:"no_dl_runtime_and_no_justification_at_this_sample_size_no_mae_claimed"}];
+/* منافسة V88 لسلسلة واحدة في المتصفح: نفس حالات mlBacktestHorizons
+   (أصول/أهداف/نسخ مطابقة) + خارجي محاذى متاح حتى الأصل، إعادة ملاءمة
+   كل 6 أصول، مقاييس MAE/RMSE/sMAPE/MASE/اتجاه/تغطية conformal.
+   صفر توقعات معتمدة. */
+EC._tbCases=(points,exogPoints,minTrain,horizon,asOf)=>{
+ const clean=(points||[]).filter(p=>Array.isArray(p)&&p.length>=3
+  &&EC.validDate(p[0])&&EC.validDate(p[2])
+  &&typeof p[1]==="number"&&isFinite(p[1]));
+ const periods=[...new Set(clean.map(p=>p[0]))].sort();
+ const stepMonths=EC._stepMonths(periods);
+ const byAll=new Map();
+ for(const x of clean){if(!byAll.has(x[0]))byAll.set(x[0],[]);
+  byAll.get(x[0]).push(x)}
+ for(const v of byAll.values())v.sort((a,b)=>a[2]<b[2]?-1:1);
+ const exogClean=(exogPoints||[]).map(pts=>(pts||[]).filter(
+  p=>Array.isArray(p)&&p.length>=3&&EC.validDate(p[0])
+   &&EC.validDate(p[2])&&typeof p[1]==="number"&&isFinite(p[1])));
+ const cases=[];
+ for(const origin of periods){
+  const originMoment=byAll.get(origin)[0][2];
+  const target=EC._addPeriods(origin,horizon,stepMonths);
+  const tv=byAll.get(target);
+  if(!tv||!(tv[0][2]>originMoment))continue;
+  const byPeriod=new Map();
+  for(const x of clean){if(x[0]>origin||x[2]>originMoment)continue;
+   const cur=byPeriod.get(x[0]);
+   if(!cur||x[2]>cur[2])byPeriod.set(x[0],x)}
+  const known=[...byPeriod.values()].sort((a,b)=>a[0]<b[0]?-1:1);
+  let run=known.length&&known[known.length-1][0]===origin
+   ?[known[known.length-1]]:[];
+  for(let i=known.length-2;i>=0&&run.length;i--){
+   if(EC._consecutive(known[i][0],run[0][0],stepMonths))
+    run.unshift(known[i]);else break}
+  if(run.length<minTrain)continue;
+  const scoring=asOf?tv.filter(v=>v[2]<=asOf):tv;
+  if(!scoring.length)continue;
+  const hist=run.map(x=>x[1]),runPeriods=run.map(x=>x[0]);
+  const exog=[];let exogOk=exogClean.length>0;
+  for(const pts of exogClean){const bp=new Map();
+   for(const x of pts){if(x[0]>origin||x[2]>originMoment)continue;
+    const cur=bp.get(x[0]);if(!cur||x[2]>cur[2])bp.set(x[0],x)}
+   if(runPeriods.some(p=>!bp.has(p))){exogOk=false;break}
+   exog.push(runPeriods.map(p=>bp.get(p)[1]))}
+  let denom=null;
+  if(hist.length>12){let s=0;
+   for(let i=12;i<hist.length;i++)s+=Math.abs(hist[i]-hist[i-12]);
+   denom=s/(hist.length-12)}
+  else if(hist.length>1){let s=0;
+   for(let i=1;i<hist.length;i++)s+=Math.abs(hist[i]-hist[i-1]);
+   denom=s/(hist.length-1)}
+  cases.push({hist,exog:exogOk?exog:null,
+   actual:scoring[scoring.length-1][1],horizon,target,origin,
+   originMoment,actualAvailable:scoring[scoring.length-1][2],
+   actualFirstAvailable:tv[0][2],
+   actualVintages:tv.map(v=>[v[2],v[1]]),
+   seasonalPeriod:EC._seasonalPeriod(stepMonths),maseDenom:denom})}
+ return cases.slice(-500)};
+EC.trackBCompetition=(points,exogPoints,opts={})=>{
+ const minTrain=opts.minTrain??60,horizons=opts.horizons||[1,3,6,12],
+  refitEvery=opts.refitEvery||6,asOf=opts.asOf||null;
+ const existing=EC.forecastModels();
+ const results=horizons.map(H=>{
+  const cases=EC._tbCases(points,exogPoints,minTrain,H,asOf);
+  const fitted={},oos=[];
+  cases.forEach((c,ci)=>{
+   const ctx={seasonalPeriod:c.seasonalPeriod,exog:c.exog};
+   const row={actual:c.actual,lastKnown:c.hist[c.hist.length-1],
+    horizon:H,target:c.target,origin:c.origin,
+    originMoment:c.originMoment,actualAvailable:c.actualAvailable,
+    actualFirstAvailable:c.actualFirstAvailable,
+    actualVintages:c.actualVintages,maseDenom:c.maseDenom,
+    preds:{},statuses:{},intervals:{}};
+   for(const[name,fn]of Object.entries(existing)){
+    const r=fn(c.hist,H,ctx);
+    if(r&&isFinite(r.pred)){row.preds[name]=r.pred;
+     row.statuses[name]=r.status}}
+   for(const[name,,fit]of EC._tbModelDefs){
+    if(ci%refitEvery===0||!(name in fitted))fitted[name]=fit(c.hist,ctx);
+    const[fn,reason]=fitted[name];
+    if(!fn){row.preds[name]=c.hist[c.hist.length-1];
+     row.statuses[name]="fallback_last_value_insufficient_training";
+     (row.fallbackReasons??={})[name]=reason;continue}
+    let v=null;try{v=fn(c.hist,H,ctx)}catch(e){v=null}
+    if(v===null||!isFinite(v)){row.preds[name]=c.hist[c.hist.length-1];
+     row.statuses[name]="fallback_last_value_unstable";continue}
+    row.preds[name]=v;row.statuses[name]="trained";
+    if(fn.interval){try{const[lo,hi]=fn.interval(c.hist,H,ctx);
+     if(isFinite(lo)&&isFinite(hi))
+      row.intervals[name]=[Math.min(lo,hi),Math.max(lo,hi)]}catch(e){}}}
+   oos.push(row)});
+  const names=[...Object.keys(existing),
+   ...EC._tbModelDefs.map(d=>d[0])];
+  const models=names.map(name=>{
+   const rows=oos.filter(r=>r.preds[name]!=null);
+   if(rows.length<3)return{model:name,n:rows.length,mae:null};
+   const errs=rows.map(r=>Math.abs(r.preds[name]-r.actual));
+   const mae=errs.reduce((a,b)=>a+b,0)/errs.length;
+   const rmse=Math.sqrt(rows.reduce(
+    (a,r)=>a+(r.preds[name]-r.actual)**2,0)/rows.length);
+   const smape=rows.reduce((a,r)=>a+2*Math.abs(r.preds[name]-r.actual)
+    /(Math.abs(r.actual)+Math.abs(r.preds[name])||1),0)/rows.length*100;
+   const denoms=rows.map(r=>r.maseDenom).filter(Boolean);
+   const mase=denoms.length
+    ?mae/(denoms.reduce((a,b)=>a+b,0)/denoms.length):null;
+   let dirHit=0,dirN=0;
+   rows.forEach(r=>{const da=r.actual-r.lastKnown,
+     dp=r.preds[name]-r.lastKnown;
+    if(da!==0&&dp!==0){dirN++;if((dp>0)===(da>0))dirHit++}});
+   const m0Mae=rows.reduce(
+    (a,r)=>a+Math.abs(r.preds.M0_last_value-r.actual),0)/rows.length;
+   const conf={};
+   for(const level of[0.8,0.9]){let hit=0,n=0,width=0;
+    rows.forEach(r=>{const i=oos.indexOf(r);
+     const past=EC._eligiblePast(oos,i)
+      .filter(j=>oos[j].preds[name]!=null);
+     if(past.length<36)return;
+     const resids=past.map(j=>{
+      const a=EC._actualAsOf(oos[j],r.originMoment);
+      return a===null?null:Math.abs(a-oos[j].preds[name])})
+      .filter(v=>v!==null);
+     const q=EC._conformalQ(resids,level);if(q===null)return;
+     n++;width+=2*q;
+     if(Math.abs(r.actual-r.preds[name])<=q)hit++});
+    conf["level"+level*100]={nominal:level*100,
+     coveragePct:n?100*hit/n:null,n,meanWidth:n?width/n:null}}
+   return{model:name,n:rows.length,mae,rmse,smapePct:smape,mase,
+    dirAcc:dirN?dirHit/dirN:null,dirN,m0MaeSameCases:m0Mae,
+    relMae:m0Mae?mae/m0Mae:null,beatsM0:mae<m0Mae,conformal:conf,
+    trained:rows.filter(r=>r.statuses[name]==="trained").length,
+    fallback:rows.filter(r=>String(r.statuses[name])
+     .startsWith("fallback")).length}});
+  models.sort((a,b)=>(a.mae??1e18)-(b.mae??1e18));
+  return{horizon:H,n:cases.length,models,
+   bestDescriptive:models.length&&models[0].mae!==null
+    ?models[0].model:null,oos}});
+ return{horizons:results,adoption:"frozen_zero_approved_forecasts",
+  approvedForecasts:0,
+  method:"walk_forward_availability_aware_same_cases_refit_every_6_approx_labelled_not_libraries"}};
 EC._modelStatusLabel=row=>{
  if(!row||!row.n)return"insufficient_data";
  if(row.model==="M0_last_value")return"baseline_last_value";
@@ -1076,8 +1642,8 @@ EC.gapLedger71=()=>[
  {id:"G71-03",ar:"تكافؤ whatif بين JS وPython عند الحدود",en:"whatif JS/Python parity at boundaries",status:"closed",next_ar:"أُغلق في V71: تثبيت موحد للمدخلات + شبكة ذهبية واحدة في الاختبارين",next_en:"Closed in V71: unified input clamping + one golden grid in both test suites"},
  {id:"G71-04",ar:"تفصيل فرق 264 مشاهدة مفقودة غير قابل لإعادة الإنتاج من المستودع",en:"264 missing-observation detail not reproducible from repo",status:"blocked_source",next_ar:"يحتاج ملف المصدر الأصلي قبل اللقطة؛ لا تفصيل مختلق",next_en:"Needs pre-snapshot source file; no invented breakdown"},
  {id:"G71-05",ar:"بيانات Brent الوصفية (n/الأفق) ناقصة",en:"Brent descriptive metadata (n/horizon) incomplete",status:"blocked_source",next_ar:"يحتاج سجل التجربة الأصلي؛ الرقم موسوم وصفيًا فقط",next_en:"Needs original experiment record; figure labelled descriptive only"},
- {id:"G71-06",ar:"لا سلسلة نقدية مصرية مرخصة (تغطية 0)",en:"No licensed Egyptian monetary series (coverage 0)",status:"blocked_licence",next_ar:"يحتاج مصدرًا مرخصًا (بنك مركزي/رسمي)؛ الفجوة معلنة لا مملوءة",next_en:"Needs a licensed official source; gap declared, not filled"},
- {id:"G71-07",ar:"6 سلاسل محجوبة الترخيص بلا قيم",en:"6 licence-blocked series without values",status:"blocked_licence",next_ar:"تُنشر فقط بعد ترخيص موثق لكل سلسلة",next_en:"Publish only after documented per-series licence"},
+ {id:"G71-06",ar:"نقدي مصري مرخص جزئيًا: تضخم/احتياطي بلا ذهب حتى 2026-10 وسعر سياسة/أذون قديمان حتى 2025-08 (IMF)",en:"Egyptian monetary partly licensed V88: CPI/reserves ex-gold to 2026-10, policy/T-bill stale to 2025-08 (IMF)",status:"blocked_licence",next_ar:"تحديث سعر السياسة/الأذون من IMF/CBE؛ الاحتياطي ليس NIR",next_en:"Refresh policy/T-bill from IMF/CBE; reserves are not NIR"},
+ {id:"G71-07",ar:"محجوب باقيًا: دولار يومي CBE وتكلفة غاز مصر وعلاوة صاغة (بلا ترخيص/مصدر موثق)",en:"Still blocked: daily CBE USD, Egypt gas cost, jeweller premium (no documented licence/source)",status:"blocked_licence",next_ar:"إذن CBE/مصدر عقود غاز/سلسلة صاغة مرخصة",next_en:"CBE permission / gas-contract source / licensed jeweller series"},
  {id:"G71-08",ar:"منتج التحديث المجدول غير مفعّل في المستودع المنشور",en:"Scheduled-update producer not enabled in published repo",status:"blocked_permission",next_ar:"يحتاج تفعيل workflow بصلاحية مالك المستودع؛ لا تحديث حي مدّعى",next_en:"Needs repo-owner workflow enablement; no live update claimed"},
  {id:"G71-09",ar:"لا تحقق على جهاز/متصفح فعلي ولا قارئ شاشة ولا Office/Power BI فعلي",en:"No real device/browser, screen reader, or Office/Power BI check",status:"blocked_device",next_ar:"يحتاج تجربة بشرية على أجهزة حقيقية؛ DOM stub لا يكفي",next_en:"Needs human testing on real devices; DOM stub is not enough"},
  {id:"G71-10",ar:"صفر توقعات معتمدة — التفوق على آخر قيمة غير مثبت",en:"Zero approved forecasts — superiority over last-value unproven",status:"frozen_research",next_ar:"يبقى مجمدًا حتى مصدر معلومات مختلف وفرضية مسجلة مسبقًا",next_en:"Stays frozen pending a different information source and preregistered hypothesis"}];
@@ -1997,7 +2563,7 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
  <a class=skiplink href="#main" id=skipLink>${T("تخطَّ إلى المحتوى","Skip to content")}</a>
  <div id=storeWarn class="notice err" role=alert hidden></div>
  <header class=top><button class=ghost id=menuBtn aria-label="${T("القائمة","Menu")}" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
- <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=87.2" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=88" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=brand><h1>${T("بوصلة الاقتصاد","Economic Compass")}</h1>
  <p>${T("افهم الحاضر، اختبر المستقبل، وقارن قراراتك قبل تنفيذها","Reading indicators, anticipating the future")}</p>
  <div class=team>${T("فريق بوصلة القرار","Decision Compass Team")}</div></div>
@@ -2178,7 +2744,7 @@ VIEWS.home=()=>{const fx=EC.fxRef(2,5);
  <p class=hero-actions><button class="gold btn-lg" data-go=whatif>${T("جرّب أزمة طاقة","Try an energy crisis")}</button>
  <button class=btn-lg data-go=ops>${T("افتح المنصة","Open platform")}</button>
  <button class="ghost-light btn-lg" data-go=method>${T("المنهجية والحدود","Methodology & limits")}</button></p></div>
- <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=87.2" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=88" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=hero-meta><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span><span>${T("تاريخ المعرفة","As of")} <b>${esc(D.as_of)}</b></span>
  <span>${T("فجوة افتراضية","Hypothetical gap")} <b>${EC.fmt(fx.gap)} ${T("مليار دولار","bn USD")}</b></span>
  <span>${T("متبقٍ افتراضي بعد تمويل 2 مليار","Hypothetical residual after 2bn")} <b>${EC.fmt(fx.residual)} ${T("مليار","bn")}</b></span></div></div></div>
@@ -2333,7 +2899,9 @@ VIEWS.forecast=()=>`<h2>${T("مختبر التوقع","Forecast Lab")} ${res()}<
  ${EC.modelCards73().map(c=>`<tr><td>${esc(T(c.ar,c.en))}${state.mode==="pro"?` <span class=muted>${esc(c.id)}</span>`:""}</td><td>${esc(EC.plainStatus812(c.family,lang))}</td><td>${esc(EC.plainStatus812(c.status,lang))}</td><td>${state.mode==="pro"?esc(EC.plainStatus812(c.impl,lang)):esc(T("تنفيذ محلي موثق — التفاصيل في الوضع المتقدم","Documented local implementation — details in pro mode"))}</td></tr>`).join("")}</table></div>
  <div class=tblwrap><table><tr><th>${T("تجربة","Experiment")}</th><th>${T("الوصف","Description")}</th><th>${T("الحالة","Status")}</th></tr>
  ${EC.experimentRegistry73().map(e=>`<tr><td>${state.mode==="pro"?esc(e.id):T("تجربة موثقة","Documented experiment")}</td><td>${esc(T(e.ar,e.en))}</td><td>${esc(EC.plainStatus812(e.status,lang))}</td></tr>`).join("")}</table></div>
- <p class=muted>${T("SARIMA وXGBoost الحقيقيان وLSTM/GRU لم تُشغّل (لا مكتبات/بيئة تشغيل) ولا MAE مدّعى لها؛ تقريب ARMA(1,1) OLS وجذوع GBT المحلية موسومة بما هي عليه. صفر توقعات معتمدة.","True SARIMA, XGBoost and LSTM/GRU were not run (no libraries/runtime) with no MAE claimed; the ARMA(1,1) OLS approximation and local GBT stumps are labelled as what they are. Zero approved forecasts.")}</p></div>
+ <p class=muted>${T("مسار B: SARIMA/SARIMAX وXGBoost وLightGBM وCatBoost وRandomForest وVAR/ARDL وGARCH والكمّيات ركضت بالمكتبات الحقيقية خارج المتصفح على نفس الحالات (النتائج في data/trackb-model-competition.json والتقرير TRACKB-MODEL-COMPETITION-AR.md)؛ داخل المتصفح تقريبات موسومة مكافئة لنسخة Python فقط، ولا يُدّعى تشغيل المكتبات هنا. LSTM/GRU لم تركض. صفر توقعات معتمدة والاعتماد مجمد.","Track B: SARIMA/SARIMAX, XGBoost, LightGBM, CatBoost, RandomForest, VAR/ARDL, GARCH and quantile models ran with real libraries offline on identical cases (results in data/trackb-model-competition.json, report TRACKB-MODEL-COMPETITION-AR.md); in-browser only labelled approximations equivalent to the Python engine, no library run claimed here. LSTM/GRU not run. Zero approved forecasts, adoption frozen.")}</p>
+ <div class=tblwrap><table><tr><th>${T("نموذج مسار B","Track B model")}</th><th>${T("الحالة الصادقة","Honest status")}</th></tr>
+ ${EC.modelCardsV88().map(c=>`<tr><td>${esc(c.id)}</td><td>${esc(EC.plainStatus812(c.status,lang))}</td></tr>`).join("")}</table></div></div>
  <div class=card><h3>${T("مختبر تعلم آلي شغال الآن في متصفحك","Live in-browser ML lab")} ${res()}</h3>
  <p class=muted>${T("اختبار مشي-للأمام حقيقي على سلسلة مرخصة: كل خطوة تدرب على الماضي فقط. النتيجة بحثية وصفية ولا تُعتمد توقعًا.","Real walk-forward backtest on a licensed series; descriptive research only, never an approved forecast.")}</p>
  <div class=row><div><label for=mlSeries>${T("السلسلة","Series")}</label><select id=mlSeries>
@@ -3650,8 +4218,8 @@ EC.sourcedAnswer=(qRaw,ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
    citations:[cite(en?"What-if engine (hypothetical)":"محرك «ماذا لو» (افتراضي)",
     en?"Declared equation, no energy double-count":"معادلة معلنة بلا ازدواج طاقة")]};}
  if(/(ذهب|gold)/.test(q)&&/(سعر|price|كم)/.test(q))
-  return abstain(en?"Licensed global gold (monthly, research-labelled) is in Four markets / Forecast engines; the local gram and USD/EGP remain licence-blocked — no invented price here."
-   :"الذهب العالمي المرخص (شهري، بحالة بحثية) في «الأسواق الأربعة/محركات التنبؤ»؛ جرام الذهب المحلي والدولار/جنيه محجوبا الترخيص — لا سعر مخترع هنا.");
+  return abstain(en?"Licensed global gold and theoretical gram 24/21/18 (monthly computed, not jeweller price; premium unknown) plus monthly IMF USD/EGP are in Four markets / Forecast engines; daily CBE and jeweller price remain blocked — no invented price here."
+   :"الذهب العالمي المرخص والجرام النظري 24/21/18 (شهري محسوب، ليس سعر صاغة؛ العلاوة مجهولة) والدولار/جنيه الشهري IMF في «الأسواق الأربعة/محركات التنبؤ»؛ اليومي CBE وسعر الصاغة محجوبان — لا سعر مخترع هنا.");
  const series=(Array.isArray(ctx.series)?ctx.series:Object.values(ctx.series||{}))
   .filter(x=>x&&x.latest&&(!asOf||!x.latest.available_date||x.latest.available_date<=asOf));
  const STOP=new Set(["سعر","world","monthly","شهري","سنوي","مصر","egypt","annual","price","value","قيمة","آخر","latest","what","ماهو","كم"]);
@@ -4203,7 +4771,7 @@ VIEWS.home=()=>{const r=curR();const all=Object.values(ALL());
  </div><p class="persona-benefit"><b>${T("ماذا تستفيد؟","What do you gain?")}</b> ${T(persona[4],persona[5])}</p>
  <p class="muted">${T("تجربتك مضبوطة كـ","Your experience is set as")} <b>${T(persona[1],persona[2])}</b> —
  <button data-go="${persona[3]}">${T("ابدأ من الشاشة الأنسب","Start at the best screen")}</button></p></details></div>
- <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=87.2" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
+ <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=88" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
  <div class="hero-meta"><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span>
  <span>${T("فجوة سيناريوك","Your scenario gap")} <b>${EC.fmt(r.fx.gap)} ${T("مليار $","$bn")}</b></span>
  <span>${T("متبقٍ بسيناريوك","Your residual")} <b>${EC.fmt(r.fx.residual)}</b></span>
@@ -4685,21 +5253,12 @@ render=function(){_renderV2();
   fetch("data/public-updates/world-bank-egypt-gdp-growth.json",{cache:"no-store"})
    .then(r=>r.ok?r.json().then(j=>({found:true,j})):({found:false}))
    .then(({found,j})=>{if(!found){absent();return}
-    const obs=j&&Array.isArray(j.observations)?j.observations:[];
-    const years=obs.map(o=>o&&o.year);
-    const valid=j&&j.indicator==="NY.GDP.MKTP.KD.ZG"&&j.country==="EGY"
-     &&j.source==="World Bank WDI API"
-     &&String(j.licence||"").startsWith("CC BY 4.0")
-     &&j.status==="public reference series; not an approved forecast"
-     &&obs.length>0&&new Set(years).size===years.length
-     &&obs.every((o,i)=>Number.isInteger(o.year)&&o.year>=1960
-       &&o.year<=new Date().getFullYear()
-       &&typeof o.value_percent==="number"&&Number.isFinite(o.value_percent)
-       &&o.value_percent>=-30&&o.value_percent<=30
-       &&(i===0||o.year>obs[i-1].year));
-    if(!valid){invalid();return}
-    const last=obs[obs.length-1];
-    el.innerHTML=`<div class="notice okn">${T("ملف تحديث عام موثّق الهوية","Identity-validated public-update file")}: ${T("نمو الناتج المحلي لمصر (سنوي ٪)","Egypt GDP growth (annual %)")} — ${esc(last.year)}: ${EC.fmt(last.value_percent,2)}٪ (${T("البنك الدولي، CC BY 4.0","World Bank, CC BY 4.0")}). ${T("وجود الملف وحده لا يثبت أن الجدولة مفعّلة الآن؛ يلزم تحقق مالك المستودع من سجل التشغيل.","The file alone does not prove scheduling is currently active; the repository owner must verify the run log.")}</div>`;})
+    const v88=EC.validatePublicUpdate88(j);
+    if(!v88.ok){invalid();return}
+    const last={year:v88.latestYear,value_percent:v88.latestValuePercent};
+    el.innerHTML=`<div class="notice okn">${T("ملف تحديث عام موثّق الهوية","Identity-validated public-update file")}: ${T("نمو الناتج المحلي لمصر (سنوي ٪)","Egypt GDP growth (annual %)")} — ${esc(last.year)}: ${EC.fmt(last.value_percent,2)}٪ (${T("البنك الدولي، CC BY 4.0","World Bank, CC BY 4.0")}). ${T("وجود الملف وحده لا يثبت أن الجدولة مفعّلة الآن؛ يلزم تحقق مالك المستودع من سجل التشغيل.","The file alone does not prove scheduling is currently active; the repository owner must verify the run log.")} <button id=pubUpdDl>${T("تنزيل ملخص التحديث","Download update summary")}</button></div>`;
+    const dl=$("#pubUpdDl");if(dl)dl.onclick=()=>{const r=EC.publicUpdateReport88(j,lang);
+     if(r.ok)download("public-update-summary.txt",r.text,"text/plain;charset=utf-8")};})
    .catch(absent);}}
  if(view==="whatif"){const b=$("#wMemo");if(b)b.onclick=()=>{const r=whatifCalc();
    const m=EC.memoFor(r,lang,D,state.reportItems||[]);
@@ -4807,10 +5366,10 @@ const V19_PULSE=[
  ["التشغيل في مصر (ألف شخص)","Employment in Egypt (thousand persons)","labour_ilostat_egypt_quarterly__value__0ee8983a09"],
  ["أسعار الغذاء — عدس تجزئة (جنيه/كجم)","Food prices — retail lentils (EGP/kg)","prices_wfp_egypt_retail_monthly_egp__price__2fa392f475"]];
 const V19_GAPS=[
- ["جرام الذهب المحلي","Local gold gram","الذهب العالمي المرخص معروض في بطاقات الأسواق الأربعة أعلاه؛ جرام الذهب المحلي 24/21/18 محجوب حتى سلسلة دولار/جنيه مرخصة وعلاوة محلية موثقة — لا رقم مخترع.","Licensed global gold is in the four-market cards above; the local 24/21/18 gram is blocked until a licensed USD/EGP series and documented local premium exist — no invented figure."],
- ["التضخم الرسمي في مصر","Official inflation in Egypt","لا سلسلة مرخصة معروضة بعد — لا نضع رقم دولة أخرى مكانه.","No licensed series shown yet — we do not substitute another country's figure."],
- ["سعر الدولار اليومي","Daily dollar rate","تعريفه ما زال قيد الاعتماد — لا رقم مختلق.","Its definition is still pending approval — no invented figure."],
- ["الاستقرار النقدي","Monetary stability","يحتاج فائدة البنك المركزي والتضخم والاحتياطي الشهري بترخيص محسوم — فجوة معلنة لا سعر عدس.","Needs licensed policy rate, inflation and monthly reserves — a disclosed gap, not a lentil price."]];
+ ["جرام الذهب المحلي","Local gold gram","جرام نظري 24/21/18 محسوب شهريًا حتى 2026-08 في محركات التنبؤ؛ سعر الصاغة وعلاوته محجوبان بلا مصدر موثق.","Theoretical gram 24/21/18 computed monthly to 2026-08 in forecast engines; jeweller price/premium blocked without documented source."],
+ ["التضخم الرسمي في مصر","Official inflation in Egypt","تضخم شهري IMF حتى 2026-10 في محركات التنبؤ (12.70% سنويًا).","Monthly IMF CPI to 2026-10 in forecast engines (12.70% y/y)."],
+ ["سعر الدولار اليومي","Daily dollar rate","اليومي CBE محجوب بلا ترخيص مفتوح؛ الشهري IMF حتى 2026-08 معروض بمحركه.","Daily CBE blocked without open licence; monthly IMF to 2026-08 shown with its engine."],
+ ["الاستقرار النقدي","Monetary stability","تضخم/احتياطي بلا ذهب حتى 2026-10 وسعر سياسة/أذون قديمان حتى 2025-08 (IMF) في محركات التنبؤ.","CPI/reserves ex-gold to 2026-10 and stale policy/T-bill to 2025-08 (IMF) in forecast engines."]];
 const v19ModeBar=()=>`<div class="v19-modes" role="group" aria-label="${T("مستوى العرض","Display level")}">
  <span>${T("أنت تستخدم المنصة كـ:","You are using this as:")}</span>
  ${[["simple","مواطن / طالب","Citizen / student"],["pro","باحث / محلل","Researcher / analyst"],["executive","صانع قرار","Decision maker"]]
@@ -4870,7 +5429,7 @@ VIEWS.home=()=>{const r=curR();
   <p class="herowarn" role="note">${T("نسخة بحثية تجريبية: الأرقام الافتراضية موسومة، ولا توقعات معتمدة ولا اعتماد حكومي.",
   "Experimental research: hypothetical figures are labelled; no approved forecasts, no government approval.")}</p>
   </div>
-  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=87.2" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
+  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=88" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
   </div><svg class="motif-wave" aria-hidden="true" focusable="false" viewBox="0 0 600 24" preserveAspectRatio="none"><path d="M0 10 Q37.5 1 75 10 T150 10 T225 10 T300 10 T375 10 T450 10 T525 10 T600 10" fill="none" stroke="currentColor" stroke-width="2"/></svg></section>
   ${(()=>{const card=c=>`<button class="card v19-choice" data-go="${c[0]}">${v19Icon(c[0])}
    <b>${T(c[1],c[2])}</b><span>${T(c[3],c[4])}</span></button>`;
@@ -6505,14 +7064,14 @@ if(typeof window!=="undefined"&&window.addEventListener)
 /* V71.7: build stamp must match index.html ec-build. A mixed stale
    shell (fresh index + old app.js or vice versa, the live diagonal
    chart failure) purges platform caches + SW once and reloads. */
-EC.BUILD="87.2";
+EC.BUILD="88";
 if(typeof document!=="undefined"&&typeof location!=="undefined"){
  const meta=document.querySelector('meta[name="ec-build"]');
  const pageBuild=meta&&meta.getAttribute("content");
  let purged=false;
- try{purged=sessionStorage.getItem("ec-purged-87.2")==="1"}catch(e){}
+ try{purged=sessionStorage.getItem("ec-purged-88")==="1"}catch(e){}
  if(pageBuild&&pageBuild!==EC.BUILD&&!purged){
-  try{sessionStorage.setItem("ec-purged-87.2","1")}catch(e){}
+  try{sessionStorage.setItem("ec-purged-88","1")}catch(e){}
   const done=()=>location.reload();
   const jobs=[];
   if(typeof caches!=="undefined")jobs.push(caches.keys().then(ks=>Promise.all(
@@ -8074,7 +8633,7 @@ EC.archiveCompare=(a,b)=>{
 EC.openApiStatic=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
  const doc={openapi:"3.1.0",
   info:{title:"Economic Compass — static data & local engines",
-   version:"V87.2",
+   version:"V88",
    description:"Static GitHub Pages demo. The only HTTP resource is "
     +"data/data.json. All V20-V71 engines run locally in the browser or "
     +"the downloadable Python package; there is NO live API server, "
@@ -8555,18 +9114,18 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "# Economic Compass static image only: no secrets, no database.",
   "FROM nginx:1.27-alpine",
   "COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf",
-  "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE /usr/share/nginx/html/",
+  "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE TRACKB-MODEL-COMPETITION-AR.md V88-CHANGELOG-AR.md V88-TRACKA-CHANGELOG-AR.md V88-TRACKB-CHANGELOG-AR.md V88-TRACKC-CHANGELOG-AR.md V88-TRACKD-CHANGELOG-AR.md NO-FORGETTING-LEDGER-AR.md P0-DEFINITIONS-UNAPPROVED-AR.md UPDATE-ACTIVATION-OWNER-AR.md /usr/share/nginx/html/",
   "COPY assets/app.js assets/style.css assets/logo.jpg assets/icon-192.png assets/icon-512.png assets/icon-maskable-512.png assets/apple-touch-icon.png /usr/share/nginx/html/assets/",
-  "COPY data/data.json data/licensed-history-embedded.csv data/forecast-core.json data/forecast-core.csv /usr/share/nginx/html/data/",
+  "COPY data/data.json data/licensed-history-embedded.csv data/forecast-core.json data/forecast-core.csv data/trackb-model-competition.json /usr/share/nginx/html/data/",
   "COPY data/public-updates/ /usr/share/nginx/html/data/public-updates/",
-  "COPY python/economic_compass.py python/test_economic_compass.py python/README-AR.md /usr/share/nginx/html/python/",
+  "COPY python/economic_compass.py python/test_economic_compass.py python/README-AR.md python/run_trackb_competition.py python/requirements-trackb.txt /usr/share/nginx/html/python/",
   "EXPOSE 80",
   ""].join("\n");
  files["deploy/docker-compose.yml"]=[
   "# تشغيل داخلي ثابت — المشغّل مسؤول عن TLS والمصادقة أمامه",
   "services:","  economic-compass:","    build:",
   "      context: ..","      dockerfile: deploy/Dockerfile",
-  "    ports:","      - \"${EC_PORT:-"+port+"}:80\"",
+  "    ports:","      - \"127.0.0.1:${EC_PORT:-"+port+"}:80\"",
   "    read_only: true","    tmpfs:",
   "      - /tmp","      - /var/cache/nginx","      - /var/run",
   "    cap_drop: [ALL]","    security_opt: [no-new-privileges:true]",
@@ -8586,6 +9145,9 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "    add_header X-Content-Type-Options nosniff always;",
   "    add_header Referrer-Policy no-referrer always;",
   "    add_header X-Frame-Options DENY always;",
+  "    add_header Permissions-Policy \"camera=(), microphone=(), geolocation=(), payment=()\" always;",
+  "    add_header Cross-Origin-Opener-Policy same-origin always;",
+  "    add_header Cross-Origin-Resource-Policy same-origin always;",
   "    add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
   "    location = /healthz { access_log off; return 200 \"ok\\n\"; }",
   "    location / {",
@@ -8593,6 +9155,9 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "        add_header X-Content-Type-Options nosniff always;",
   "        add_header Referrer-Policy no-referrer always;",
   "        add_header X-Frame-Options DENY always;",
+  "        add_header Permissions-Policy \"camera=(), microphone=(), geolocation=(), payment=()\" always;",
+  "        add_header Cross-Origin-Opener-Policy same-origin always;",
+  "        add_header Cross-Origin-Resource-Policy same-origin always;",
   "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
   "        add_header Cache-Control \"no-cache\" always;",
   "        try_files $uri $uri/ =404;",
@@ -8603,7 +9168,10 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "        add_header X-Content-Type-Options nosniff always;",
   "        add_header Referrer-Policy no-referrer always;",
   "        add_header X-Frame-Options DENY always;",
-  "        add_header Content-Security-Policy \"default-src 'self'; script-src 'unsafe-inline'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'\" always;",
+  "        add_header Permissions-Policy \"camera=(), microphone=(), geolocation=(), payment=()\" always;",
+  "        add_header Cross-Origin-Opener-Policy same-origin always;",
+  "        add_header Cross-Origin-Resource-Policy same-origin always;",
+  "        add_header Content-Security-Policy \"default-src 'none'; script-src 'sha256-G4vZ5ep7EOC3mINuOhYY2eZRTmrmKaa9scx73duX6lU='; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'none'\" always;",
   "        add_header Cache-Control \"no-cache\" always;",
   "    }",
   "    location = /sw.js {",
@@ -8611,6 +9179,9 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "        add_header X-Content-Type-Options nosniff always;",
   "        add_header Referrer-Policy no-referrer always;",
   "        add_header X-Frame-Options DENY always;",
+  "        add_header Permissions-Policy \"camera=(), microphone=(), geolocation=(), payment=()\" always;",
+  "        add_header Cross-Origin-Opener-Policy same-origin always;",
+  "        add_header Cross-Origin-Resource-Policy same-origin always;",
   "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
   "        add_header Cache-Control \"no-store\" always;",
   "        try_files $uri =404;",
@@ -8620,6 +9191,9 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "        add_header X-Content-Type-Options nosniff always;",
   "        add_header Referrer-Policy no-referrer always;",
   "        add_header X-Frame-Options DENY always;",
+  "        add_header Permissions-Policy \"camera=(), microphone=(), geolocation=(), payment=()\" always;",
+  "        add_header Cross-Origin-Opener-Policy same-origin always;",
+  "        add_header Cross-Origin-Resource-Policy same-origin always;",
   "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
   "        add_header Cache-Control \"no-cache\" always;",
   "        try_files $uri =404;",
@@ -8629,6 +9203,9 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "        add_header X-Content-Type-Options nosniff always;",
   "        add_header Referrer-Policy no-referrer always;",
   "        add_header X-Frame-Options DENY always;",
+  "        add_header Permissions-Policy \"camera=(), microphone=(), geolocation=(), payment=()\" always;",
+  "        add_header Cross-Origin-Opener-Policy same-origin always;",
+  "        add_header Cross-Origin-Resource-Policy same-origin always;",
   "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
   "        add_header Cache-Control \"no-cache\" always;",
   "        try_files $uri =404;",
@@ -8638,6 +9215,9 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "        add_header X-Content-Type-Options nosniff always;",
   "        add_header Referrer-Policy no-referrer always;",
   "        add_header X-Frame-Options DENY always;",
+  "        add_header Permissions-Policy \"camera=(), microphone=(), geolocation=(), payment=()\" always;",
+  "        add_header Cross-Origin-Opener-Policy same-origin always;",
+  "        add_header Cross-Origin-Resource-Policy same-origin always;",
   "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
   "        add_header Cache-Control \"public, max-age=31536000, immutable\" always;",
   "        try_files $uri =404;",
@@ -8653,11 +9233,16 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "set -eu",
   "HOST=\"${1:-localhost}\"",
   "PORT=\"${2:-8080}\"",
-  "curl -fsS \"http://$HOST:$PORT/healthz\"",
-  "curl -fsSI \"http://$HOST:$PORT/\" | grep -i \"x-content-type-options\"",
-  "curl -fsS \"http://$HOST:$PORT/data/data.json\" | grep -Eq '\"approved_forecasts\"[[:space:]]*:[[:space:]]*0'",
-  "echo \"verify ok: static site up, zero approved forecasts\"",
-  ""].join("\n");
+  "case \"$HOST\" in",
+  "  *[!A-Za-z0-9.-]*|\"\") echo \"invalid host\" >&2; exit 2 ;;",
+  "esac",
+  "case \"$PORT\" in",
+  "  *[!0-9]*|\"\") echo \"invalid port\" >&2; exit 2 ;;",
+  "esac",
+  "curl -fsS --max-time 10 \"http://$HOST:$PORT/healthz\"",
+  "curl -fsSI --max-time 10 \"http://$HOST:$PORT/\" | grep -i \"x-content-type-options\"",
+  "curl -fsS --max-time 10 \"http://$HOST:$PORT/data/data.json\" | grep -Eq '\"approved_forecasts\"[[:space:]]*:[[:space:]]*0'",
+  "echo \"verify ok: static site up, zero approved forecasts\"",""].join("\n");
  files["deploy/README-AR.md"]=[
   "# نشر داخلي (On-Premise) — بوصلة الاقتصاد","",
   "حزمة ملفات ثابتة فقط: لا خادم تطبيق، لا قاعدة بيانات، لا أسرار،",
@@ -8666,7 +9251,7 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "## التشغيل","```bash",
   "docker compose -f deploy/docker-compose.yml up -d --build",
   "sh deploy/verify.sh "+host+" "+port,"```","",
-  "## مسؤولية المشغّل","- TLS والمصادقة والتفويض: وكيل عكسي أمام الحاوية.",
+  "## مسؤولية المشغّل","- TLS والمصادقة والتفويض: وكيل عكسي أمام الحاوية. المنفذ مربوط بـ127.0.0.1 فقط فلا يتجاوز الوكيل من الشبكة.",
   "- تثبيت إصدار صورة nginx وفحصها قبل الإنتاج.",
   "- النسخ الاحتياطي لملفات الموقع وحزم V61، وتدريب الاستعادة.",
   "- اختبار الحزمة على بنيته قبل أي استخدام فعلي؛ لم تُنشر هنا.","",
@@ -9177,6 +9762,60 @@ EC.rollbackUpdate75=(published,rollbackRows)=>{
  return{ok:rb.ok,status:rb.ok?"rolled_back_to_previous_valid":"rollback_refused_invalid_previous",
   rows:rb.ok?rb.rows:(Array.isArray(published)?published:[]),
   approvedForecasts:0};};
+/* ---- مسار D: تحقق واجهة من ملف التحديث العام يطابق المنتج ----
+   كان تحقق العرض أضعف من منتج tools/update_world_bank.py (مشاهدة
+   واحدة تكفي، بلا استمرارية ولا حداثة ولا هوية كاملة) فيمكن لملف
+   مبتور/قديم أن يُعرض كتحديث موثق. الآن نفس القواعد: هوية كاملة،
+   20 مشاهدة على الأقل، سنوات متصلة بلا تكرار، أحدث سنة ضمن
+   تأخر 3 سنوات معلن، قيم منتهية ضمن ±30. وجود الملف وحده لا
+   يثبت أن الجدولة مفعلة. صفر توقعات معتمدة. */
+EC.validatePublicUpdate88=(j,currentYear)=>{
+ const cy=Number.isInteger(currentYear)?currentYear:new Date().getFullYear();
+ const fail=reason=>({ok:false,reason,approvedForecasts:0});
+ if(!j||typeof j!=="object"||Array.isArray(j))return fail("not_object");
+ if(j.indicator!=="NY.GDP.MKTP.KD.ZG"
+  ||j.indicator_name!=="GDP growth (annual %)"
+  ||j.country!=="EGY"||j.country_name!=="Egypt"
+  ||j.unit!=="percent per year"
+  ||j.source!=="World Bank WDI API"
+  ||!String(j.licence||"").startsWith("CC BY 4.0")
+  ||j.status!=="public reference series; not an approved forecast")
+  return fail("identity_mismatch");
+ const obs=j.observations;
+ if(!Array.isArray(obs)||obs.length<20)return fail("too_few_observations");
+ for(let i=0;i<obs.length;i++){const o=obs[i];
+  if(!o||typeof o!=="object"||!Number.isInteger(o.year)
+   ||o.year<1960||o.year>cy
+   ||typeof o.value_percent!=="number"||!Number.isFinite(o.value_percent)
+   ||o.value_percent<-30||o.value_percent>30)
+   return fail("bad_observation");
+  if(i>0&&o.year!==obs[i-1].year+1)return fail("years_not_consecutive");}
+ const last=obs[obs.length-1];
+ if(last.year<cy-3)return fail("stale_latest_year");
+ return{ok:true,reason:null,observations:obs.length,
+  firstYear:obs[0].year,latestYear:last.year,
+  latestValuePercent:last.value_percent,
+  schedulingProven:false,approvedForecasts:0};};
+EC.publicUpdateReport88=(j,lang,currentYear)=>{
+ const v=EC.validatePublicUpdate88(j,currentYear);
+ if(!v.ok)return{ok:false,reason:v.reason,text:"",approvedForecasts:0};
+ const en=lang==="en";
+ const text=(en
+  ?"Egypt GDP growth (annual %) — World Bank WDI API, CC BY 4.0\n"
+   +"Indicator NY.GDP.MKTP.KD.ZG (EGY), public reference series; "
+   +"not an approved forecast.\n"
+   +"Observations: "+v.observations+" ("+v.firstYear+"-"+v.latestYear
+   +"), latest "+v.latestYear+" = "+v.latestValuePercent+"%.\n"
+   +"The file alone does not prove scheduling is active; the "
+   +"repository owner must verify the run log. Zero approved forecasts.\n"
+  :"نمو الناتج المحلي لمصر (سنوي ٪) — البنك الدولي WDI، CC BY 4.0\n"
+   +"المؤشر NY.GDP.MKTP.KD.ZG (EGY)، سلسلة مرجعية عامة؛ ليست توقعًا معتمدًا.\n"
+   +"المشاهدات: "+v.observations+" ("+v.firstYear+"-"+v.latestYear
+   +")، الأحدث "+v.latestYear+" = "+v.latestValuePercent+"٪.\n"
+   +"وجود الملف وحده لا يثبت أن الجدولة مفعلة؛ يلزم تحقق مالك المستودع "
+   +"من سجل التشغيل. صفر توقعات معتمدة.\n");
+ return{ok:true,reason:null,text,latestYear:v.latestYear,
+  latestValuePercent:v.latestValuePercent,approvedForecasts:0};};
 /* ---- V76: سجل 264 والتراخيص والبيانات المصرية بلا اختلاق ---- */
 EC.dataLedger76=D=>{
  D=D&&typeof D==="object"?D:{};
@@ -9204,14 +9843,14 @@ EC.dataLedger76=D=>{
   sections:(D.sections||[]).map(s=>({slug:s.slug,state:s.state,
    series_ok:s.series_ok,rows:s.rows,gaps_ar:s.gaps_ar||[],gaps_en:s.gaps_en||[]})),
   blockedCandidates:[
-   {id:"cbe_policy_rate",label_ar:"سعر فائدة البنك المركزي",label_en:"CBE policy rate",status:"blocked_licence_unrecorded",valuesShown:false},
-   {id:"egypt_official_inflation",label_ar:"التضخم الرسمي المصري",label_en:"Egypt official inflation",status:"blocked_licence_unrecorded",valuesShown:false},
-   {id:"egypt_monthly_reserves",label_ar:"الاحتياطي الشهري",label_en:"Monthly reserves",status:"blocked_licence_unrecorded",valuesShown:false},
-   {id:"egypt_t_bills",label_ar:"أذون الخزانة",label_en:"T-bills",status:"blocked_licence_unrecorded",valuesShown:false},
-   {id:"gold_global_monthly",label_ar:"ذهب عالمي شهري (مرشح: بنك دولي Pink Sheet، CC BY 4.0 — يحتاج إدخالًا وتحققًا قبل أي قيمة)",label_en:"Global monthly gold (candidate: World Bank Pink Sheet, CC BY 4.0 — needs ingestion and verification before any value)",status:"candidate_licensed_source_not_ingested",valuesShown:false},
-   {id:"usd_egp_annual_official",label_ar:"دولار/جنيه سنوي رسمي (مرشح: بنك دولي WDI، CC BY 4.0 — بديل موسوم لا يحل محل اليومي)",label_en:"Annual official USD/EGP (candidate: World Bank WDI, CC BY 4.0 — labelled substitute, not daily)",status:"candidate_licensed_source_not_ingested",valuesShown:false},
+   {id:"cbe_policy_rate",label_ar:"سعر السياسة المرتبط شهري IMF (قديم حتى 2025-08)",label_en:"Policy-related rate monthly IMF (stale to 2025-08)",status:"ingested_licensed_imf_stale",valuesShown:true},
+   {id:"egypt_official_inflation",label_ar:"التضخم المصري شهري IMF حتى 2026-10",label_en:"Egypt CPI monthly IMF to 2026-10",status:"ingested_licensed_imf",valuesShown:true},
+   {id:"egypt_monthly_reserves",label_ar:"احتياطي بلا ذهب شهري IMF (ليس NIR) حتى 2026-10",label_en:"Reserves ex-gold monthly IMF (not NIR) to 2026-10",status:"ingested_licensed_imf",valuesShown:true},
+   {id:"egypt_t_bills",label_ar:"عائد أذون الخزانة شهري IMF (قديم حتى 2025-08)",label_en:"T-bill yield monthly IMF (stale to 2025-08)",status:"ingested_licensed_imf_stale",valuesShown:true},
+   {id:"gold_global_monthly",label_ar:"ذهب عالمي شهري + جرام نظري 24/21/18 (علاوة محجوبة)",label_en:"Global monthly gold + theoretical gram 24/21/18 (premium blocked)",status:"ingested_licensed_theoretical",valuesShown:true},
+   {id:"usd_egp_annual_official",label_ar:"دولار/جنيه شهري IMF + سنوي WDI بديل موسوم؛ اليومي محجوب",label_en:"USD/EGP monthly IMF + annual WDI fallback; daily blocked",status:"ingested_licensed_monthly_annual_daily_blocked",valuesShown:true},
    {id:"daily_usd_local_gold",label_ar:"الدولار اليومي والذهب المحلي",label_en:"Daily USD and local gold",status:"blocked_p0_definition_and_licence",valuesShown:false},
-   {id:"brent_level",label_ar:"مستوى برنت لإعادة إنتاج المنافسة",label_en:"Brent level for competition reproduction",status:"blocked_source_not_in_snapshot",valuesShown:false}],
+   {id:"brent_level",label_ar:"مستوى برنت الشهري المرخص في محرك التنبؤ",label_en:"Licensed monthly Brent level in forecast engine",status:"ingested_licensed",valuesShown:true}],
   gaps:["264_breakdown_requires_source_register_not_in_snapshot",
    "egyptian_monetary_series_licence_unresolved_values_not_shown",
    "no_values_invented_for_blocked_candidates"]};};
@@ -9558,10 +10197,20 @@ action_cost_escalates_at_same_declared_rate:"تكلفة الإجراء تتصا�
 uncertainty_band_is_declared_percentage_not_confidence_interval:"نطاق عدم اليقين نسبة معلنة — ليس فترة ثقة"};
 EC.plainStatus812=(code,lang)=>{
  const M={
+ offline_library_run_recorded_in_results_file_not_browser:["ركض بالمكتبة الحقيقية خارج المتصفح — النتائج مسجلة بملف","Ran with the real library offline — results recorded in file"],
+ run_offline_recorded_adoption_frozen:["ركض خارجيًا ومسجل — الاعتماد مجمد","Ran offline and recorded — adoption frozen"],
+ historical_superseded_by_exp_88:["حالة تاريخية تجاوزها EXP-88","Historical state superseded by EXP-88"],
  blocked_licence_unrecorded:["محجوب — الترخيص غير مسجل","Blocked — licence unrecorded"],
  blocked_p0_definition_and_licence:["محجوب — تعريف وترخيص غير محسومين","Blocked — definition and licence unresolved"],
  blocked_source_not_in_snapshot:["محجوب — المصدر غير موجود في اللقطة","Blocked — source not in snapshot"],
  candidate_licensed_source_not_ingested:["مرشح مرخص — لم يُدخل بعد","Licensed candidate — not ingested yet"],
+ ingested_licensed_imf:["أُدخل مرخصًا بشروط IMF الإحصائية","Ingested, licensed under IMF statistical-data terms"],
+ ingested_licensed_imf_stale:["أُدخل مرخصًا IMF لكنه قديم — لا يُعرض كحالي","Ingested IMF-licensed but stale — never shown as current"],
+ ingested_licensed_theoretical:["أُدخل مرخصًا/نظريًا محسوبًا — العلاوة محجوبة","Ingested licensed/theoretical — premium blocked"],
+ ingested_licensed_monthly_annual_daily_blocked:["شهري/سنوي مرخصان — اليومي محجوب","Monthly/annual licensed — daily blocked"],
+ ingested_licensed:["أُدخل مرخصًا","Ingested, licensed"],
+ licensed_monthly_imf_annual_wdi_daily_blocked:["شهري IMF + سنوي WDI مرخصان — اليومي محجوب","Monthly IMF + annual WDI licensed — daily blocked"],
+ licensed_monthly_imf_partly_stale:["شهري IMF مرخص — بعضه قديم موسوم","Monthly IMF licensed — partly stale, labelled"],
  breakdown_not_in_snapshot_not_attributed_without_register:["التفصيل غير موجود في اللقطة ولا يُنسب بلا سجل","Breakdown not in snapshot, not attributed without a register"],
  unknown_counts_missing:["عدّادات غير متاحة","Counts unavailable"],
  blocked_owner_workflow_permission:["محجوب — يحتاج تفعيل مالك المستودع","Blocked — needs repository-owner activation"],
@@ -9950,6 +10599,10 @@ Object.assign(INTRO,{
 const head80=(ver,ar,en,dAr,dEn)=>`<h2>${T(ar,en)} <span class="tag res">${state.mode==="pro"?ver+" · ":""}${T("بحثي","Research")}</span></h2><div class="card"><p>${T(dAr,dEn)}</p><p class="herowarn" role="note">${T("صفر توقعات معتمدة — لا اعتماد تشغيلي/حكومي. الافتراضي والمدخل موسوم، والفجوات معلنة بلا اختلاق.","Zero approved forecasts — no operational/government approval. Hypothetical/user-entered figures are labelled; gaps are declared, never invented.")}</p>`;
 const tbl80=(head,rows)=>`<div class="tblwrap"><table><tr>${head.map(h=>`<th scope="col">${h}</th>`).join("")}</tr>${rows.join("")}</table></div>`;
 const kpi80=items=>`<div class="grid">${items.map(x=>`<div class="card"><div class="kpi">${x[0]}</div><div class="muted">${x[1]}</div></div>`).join("")}</div>`;
+/* V88 Track C defect fix: head80/tbl80/kpi80 were block-scoped here while
+   V82–V87 views (markets82/forecast84/hybrid85/update86/accept87) in a
+   later block call them bare — those screens crashed on render. Export. */
+globalThis.head80=head80;globalThis.tbl80=tbl80;globalThis.kpi80=kpi80;
 VIEWS.update75=()=>{
  const sample=JSON.stringify([{series_id:"demo_hypothetical_indicator",period_start:"2025-01-01",value:4.39,unit:"percent_per_year",source:"HYPOTHETICAL DEMO ONLY - not a real source value",licence:"demo only, do not publish as data",available_date:"2026-12-22"}],null,2);
  return head80("V75","تحديث موثق — عزل وفرق واعتماد وتراجع","Documented update — quarantine, diff, approval, rollback",
@@ -9973,8 +10626,8 @@ VIEWS.update75=()=>{
 VIEWS.data76=()=>{
  const d=EC.dataLedger76(D);
  return head80("V76","البيانات المصرية والتراخيص وسجل 264","Egyptian data, licences and the 264 register",
- "لا قيم مخترعة: فرق 264 معلن بلا نسبة لسلاسل بلا سجل، والسلاسل النقدية المصرية الأساسية محجوبة حتى يُسجل ترخيصها، وقالب سجل الاستبعاد جاهز لكل مشاهدة.",
- "No invented values: the 264 difference is declared without attribution, core Egyptian monetary series stay blocked until licences are recorded, and an exclusion-register template is ready.")
+ "لا قيم مخترعة: فرق 264 معلن بلا نسبة لسلاسل بلا سجل؛ النقدي المصري مرخص جزئيًا بشروط IMF (تضخم/احتياطي بلا ذهب حتى 2026-10، سياسة/أذون قديمان حتى 2025-08) واليومي CBE محجوب، وقالب سجل الاستبعاد جاهز لكل مشاهدة.",
+ "No invented values: the 264 difference is declared without attribution; Egyptian monetary data is partly licensed under IMF terms (CPI/reserves ex-gold to 2026-10, policy/T-bill stale to 2025-08), daily CBE blocked, exclusion-register template ready.")
  +kpi80([[(d.scannedRows==null?"—":d.scannedRows.toLocaleString()),T("صف ممسوح","scanned rows")],
   [(d.usableRows==null?"—":d.usableRows.toLocaleString()),T("في اللقطة (منها 3 محجوبة)","in snapshot (incl. 3 quarantined)")],
   [(d.usableOkRows==null?"—":d.usableOkRows.toLocaleString()),T("سليم الجودة","quality-ok rows")],
@@ -9983,9 +10636,9 @@ VIEWS.data76=()=>{
   [d.egyptianMonetarySeries,T("سلسلة نقدية مصرية مرخصة","licensed Egyptian monetary")],
   [d.licenceBlocked,T("محجوبة ترخيصيًا","licence-blocked")]])
  +`<p class="notice">${T("حالة الفرق","Difference status")}: ${esc(EC.plainStatus812(d.differenceStatus,lang))}. ${T("قالب سجل كل مشاهدة مستبعدة","Exclusion register template")}: ${d.registerTemplate.map(k=>esc(T({series_id:"معرّف السلسلة",period_start:"بداية الفترة",source:"المصدر",licence:"الترخيص",exclusion_reason:"سبب الاستبعاد",excluded_at:"تاريخ الاستبعاد",available_date:"تاريخ الإتاحة",reviewer:"المراجع"}[k]||k,{series_id:"Series ID",period_start:"Period start",source:"Source",licence:"Licence",exclusion_reason:"Exclusion reason",excluded_at:"Excluded at",available_date:"Available date",reviewer:"Reviewer"}[k]||k))).join(" · ")}</p>
- <h3>${T("مرشحون محجوبون — لا قيم معروضة","Blocked candidates — no values shown")}</h3>`+
+ <h3>${T("مرشحون سابقون — ما أُدخل مرخصًا وما بقي محجوبًا","Former candidates — ingested licensed vs still blocked")}</h3>`+
  tbl80([T("المؤشر","Indicator"),T("الحالة","Status"),T("القيم","Values")],
-  d.blockedCandidates.map(x=>`<tr><td>${esc(T(x.label_ar,x.label_en))}</td><td>${esc(EC.plainStatus812(x.status,lang))}</td><td>${T("غير معروضة","not shown")}</td></tr>`))
+  d.blockedCandidates.map(x=>`<tr><td>${esc(T(x.label_ar,x.label_en))}</td><td>${esc(EC.plainStatus812(x.status,lang))}</td><td>${x.valuesShown?T("معروضة في محركات التنبؤ/التنزيل","shown in forecast engines/download"):T("غير معروضة","not shown")}</td></tr>`))
  +`<p><button id="data76Dl">${T("تنزيل سجل البيانات والتراخيص JSON","Download data/licence ledger JSON")}</button></p></div>`};
 VIEWS.ledger77=()=>{
  const a=EC.additionsLedger77(D),s=EC.sectionsLedger77(D);
@@ -10211,15 +10864,24 @@ EC.CORE83_META={
  wti:{ar:"البترول — WTI",en:"Oil — WTI",unit:"$/bbl"},
  gold:{ar:"الذهب العالمي",en:"Gold (global)",unit:"$/troy oz"},
  henryhub:{ar:"الغاز — Henry Hub (أمريكا)",en:"Gas — Henry Hub (US)",unit:"$/mmbtu"},
- europe_gas:{ar:"الغاز — أوروبا",en:"Gas — Europe",unit:"$/mmbtu"}};
-EC.CORE83={"brent":[["2006-12-01",62.3,"2007-01-10"],["2007-01-01",54.3,"2007-02-10"],["2007-02-01",57.8,"2007-03-10"],["2007-03-01",62.1,"2007-04-10"],["2007-04-01",67.4,"2007-05-10"],["2007-05-01",67.5,"2007-06-10"],["2007-06-01",71.3,"2007-07-10"],["2007-07-01",77.2,"2007-08-10"],["2007-08-01",70.8,"2007-09-10"],["2007-09-01",77.1,"2007-10-10"],["2007-10-01",82.9,"2007-11-10"],["2007-11-01",92.5,"2007-12-10"],["2007-12-01",91.5,"2008-01-10"],["2008-01-01",91.9,"2008-02-10"],["2008-02-01",94.8,"2008-03-10"],["2008-03-01",103.3,"2008-04-10"],["2008-04-01",110.2,"2008-05-10"],["2008-05-01",123.9,"2008-06-10"],["2008-06-01",133.0,"2008-07-10"],["2008-07-01",133.9,"2008-08-10"],["2008-08-01",113.8,"2008-09-10"],["2008-09-01",99.1,"2008-10-10"],["2008-10-01",72.8,"2008-11-10"],["2008-11-01",53.2,"2008-12-10"],["2008-12-01",41.6,"2009-01-10"],["2009-01-01",44.9,"2009-02-10"],["2009-02-01",43.2,"2009-03-10"],["2009-03-01",46.8,"2009-04-10"],["2009-04-01",50.8,"2009-05-10"],["2009-05-01",57.9,"2009-06-10"],["2009-06-01",68.6,"2009-07-10"],["2009-07-01",64.9,"2009-08-10"],["2009-08-01",72.5,"2009-09-10"],["2009-09-01",67.7,"2009-10-10"],["2009-10-01",73.2,"2009-11-10"],["2009-11-01",77.0,"2009-12-10"],["2009-12-01",74.7,"2010-01-10"],["2010-01-01",76.4,"2010-02-10"],["2010-02-01",74.3,"2010-03-10"],["2010-03-01",79.3,"2010-04-10"],["2010-04-01",85.0,"2010-05-10"],["2010-05-01",76.3,"2010-06-10"],["2010-06-01",74.8,"2010-07-10"],["2010-07-01",74.7,"2010-08-10"],["2010-08-01",76.7,"2010-09-10"],["2010-09-01",77.8,"2010-10-10"],["2010-10-01",82.9,"2010-11-10"],["2010-11-01",85.7,"2010-12-10"],["2010-12-01",91.8,"2011-01-10"],["2011-01-01",96.3,"2011-02-10"],["2011-02-01",104.0,"2011-03-10"],["2011-03-01",114.4,"2011-04-10"],["2011-04-01",123.1,"2011-05-10"],["2011-05-01",114.5,"2011-06-10"],["2011-06-01",113.8,"2011-07-10"],["2011-07-01",116.5,"2011-08-10"],["2011-08-01",110.1,"2011-09-10"],["2011-09-01",110.9,"2011-10-10"],["2011-10-01",109.5,"2011-11-10"],["2011-11-01",110.5,"2011-12-10"],["2011-12-01",107.9,"2012-01-10"],["2012-01-01",111.2,"2012-02-10"],["2012-02-01",119.7,"2012-03-10"],["2012-03-01",124.9,"2012-04-10"],["2012-04-01",120.5,"2012-05-10"],["2012-05-01",110.5,"2012-06-10"],["2012-06-01",95.6,"2012-07-10"],["2012-07-01",103.1,"2012-08-10"],["2012-08-01",113.3,"2012-09-10"],["2012-09-01",113.4,"2012-10-10"],["2012-10-01",112.0,"2012-11-10"],["2012-11-01",109.7,"2012-12-10"],["2012-12-01",109.7,"2013-01-10"],["2013-01-01",113.0,"2013-02-10"],["2013-02-01",116.5,"2013-03-10"],["2013-03-01",109.2,"2013-04-10"],["2013-04-01",102.9,"2013-05-10"],["2013-05-01",103.0,"2013-06-10"],["2013-06-01",103.1,"2013-07-10"],["2013-07-01",107.7,"2013-08-10"],["2013-08-01",111.0,"2013-09-10"],["2013-09-01",111.6,"2013-10-10"],["2013-10-01",109.5,"2013-11-10"],["2013-11-01",108.1,"2013-12-10"],["2013-12-01",110.7,"2014-01-10"],["2014-01-01",107.4,"2014-02-10"],["2014-02-01",108.8,"2014-03-10"],["2014-03-01",107.4,"2014-04-10"],["2014-04-01",107.8,"2014-05-10"],["2014-05-01",109.7,"2014-06-10"],["2014-06-01",111.9,"2014-07-10"],["2014-07-01",107.0,"2014-08-10"],["2014-08-01",101.9,"2014-09-10"],["2014-09-01",97.3,"2014-10-10"],["2014-10-01",87.3,"2014-11-10"],["2014-11-01",78.4,"2014-12-10"],["2014-12-01",62.3,"2015-01-10"],["2015-01-01",48.1,"2015-02-10"],["2015-02-01",57.9,"2015-03-10"],["2015-03-01",55.8,"2015-04-10"],["2015-04-01",59.4,"2015-05-10"],["2015-05-01",64.6,"2015-06-10"],["2015-06-01",62.3,"2015-07-10"],["2015-07-01",55.9,"2015-08-10"],["2015-08-01",47.0,"2015-09-10"],["2015-09-01",47.2,"2015-10-10"],["2015-10-01",48.1,"2015-11-10"],["2015-11-01",44.4,"2015-12-10"],["2015-12-01",37.7,"2016-01-10"],["2016-01-01",30.8,"2016-02-10"],["2016-02-01",33.2,"2016-03-10"],["2016-03-01",39.1,"2016-04-10"],["2016-04-01",42.3,"2016-05-10"],["2016-05-01",47.1,"2016-06-10"],["2016-06-01",48.5,"2016-07-10"],["2016-07-01",45.1,"2016-08-10"],["2016-08-01",46.1,"2016-09-10"],["2016-09-01",46.2,"2016-10-10"],["2016-10-01",49.7,"2016-11-10"],["2016-11-01",46.4,"2016-12-10"],["2016-12-01",54.1,"2017-01-10"],["2017-01-01",54.9,"2017-02-10"],["2017-02-01",55.5,"2017-03-10"],["2017-03-01",52.0,"2017-04-10"],["2017-04-01",53.0,"2017-05-10"],["2017-05-01",50.9,"2017-06-10"],["2017-06-01",46.9,"2017-07-10"],["2017-07-01",48.7,"2017-08-10"],["2017-08-01",51.4,"2017-09-10"],["2017-09-01",55.2,"2017-10-10"],["2017-10-01",57.6,"2017-11-10"],["2017-11-01",62.6,"2017-12-10"],["2017-12-01",64.2,"2018-01-10"],["2018-01-01",69.0,"2018-02-10"],["2018-02-01",65.4,"2018-03-10"],["2018-03-01",66.5,"2018-04-10"],["2018-04-01",71.6,"2018-05-10"],["2018-05-01",76.7,"2018-06-10"],["2018-06-01",75.2,"2018-07-10"],["2018-07-01",74.4,"2018-08-10"],["2018-08-01",73.1,"2018-09-10"],["2018-09-01",78.9,"2018-10-10"],["2018-10-01",80.5,"2018-11-10"],["2018-11-01",65.2,"2018-12-10"],["2018-12-01",56.5,"2019-01-10"],["2019-01-01",59.3,"2019-02-10"],["2019-02-01",64.1,"2019-03-10"],["2019-03-01",66.4,"2019-04-10"],["2019-04-01",71.2,"2019-05-10"],["2019-05-01",70.5,"2019-06-10"],["2019-06-01",63.3,"2019-07-10"],["2019-07-01",64.0,"2019-08-10"],["2019-08-01",59.3,"2019-09-10"],["2019-09-01",62.3,"2019-10-10"],["2019-10-01",59.4,"2019-11-10"],["2019-11-01",62.7,"2019-12-10"],["2019-12-01",65.9,"2020-01-10"],["2020-01-01",63.6,"2020-02-10"],["2020-02-01",55.0,"2020-03-10"],["2020-03-01",33.0,"2020-04-10"],["2020-04-01",23.3,"2020-05-10"],["2020-05-01",31.0,"2020-06-10"],["2020-06-01",39.9,"2020-07-10"],["2020-07-01",42.8,"2020-08-10"],["2020-08-01",44.3,"2020-09-10"],["2020-09-01",41.1,"2020-10-10"],["2020-10-01",40.5,"2020-11-10"],["2020-11-01",43.2,"2020-12-10"],["2020-12-01",49.9,"2021-01-10"],["2021-01-01",54.6,"2021-02-10"],["2021-02-01",62.0,"2021-03-10"],["2021-03-01",65.2,"2021-04-10"],["2021-04-01",64.8,"2021-05-10"],["2021-05-01",68.0,"2021-06-10"],["2021-06-01",73.1,"2021-07-10"],["2021-07-01",74.4,"2021-08-10"],["2021-08-01",70.0,"2021-09-10"],["2021-09-01",74.6,"2021-10-10"],["2021-10-01",83.7,"2021-11-10"],["2021-11-01",80.8,"2021-12-10"],["2021-12-01",74.3,"2022-01-10"],["2022-01-01",85.5,"2022-02-10"],["2022-02-01",95.8,"2022-03-10"],["2022-03-01",115.6,"2022-04-10"],["2022-04-01",105.8,"2022-05-10"],["2022-05-01",112.4,"2022-06-10"],["2022-06-01",120.1,"2022-07-10"],["2022-07-01",108.9,"2022-08-10"],["2022-08-01",98.6,"2022-09-10"],["2022-09-01",90.2,"2022-10-10"],["2022-10-01",93.1,"2022-11-10"],["2022-11-01",91.1,"2022-12-10"],["2022-12-01",80.9,"2023-01-10"],["2023-01-01",83.1,"2023-02-10"],["2023-02-01",82.7,"2023-03-10"],["2023-03-01",78.5,"2023-04-10"],["2023-04-01",84.1,"2023-05-10"],["2023-05-01",75.7,"2023-06-10"],["2023-06-01",74.9,"2023-07-10"],["2023-07-01",80.1,"2023-08-10"],["2023-08-01",86.2,"2023-09-10"],["2023-09-01",94.0,"2023-10-10"],["2023-10-01",91.1,"2023-11-10"],["2023-11-01",83.2,"2023-12-10"],["2023-12-01",77.9,"2024-01-10"],["2024-01-01",80.2,"2024-02-10"],["2024-02-01",83.8,"2024-03-10"],["2024-03-01",85.4,"2024-04-10"],["2024-04-01",90.1,"2024-05-10"],["2024-05-01",82.0,"2024-06-10"],["2024-06-01",82.6,"2024-07-10"],["2024-07-01",85.3,"2024-08-10"],["2024-08-01",80.9,"2024-09-10"],["2024-09-01",74.3,"2024-10-10"],["2024-10-01",75.7,"2024-11-10"],["2024-11-01",74.4,"2024-12-10"],["2024-12-01",73.8,"2025-01-10"],["2025-01-01",79.2,"2025-02-10"],["2025-02-01",75.2,"2025-03-10"],["2025-03-01",72.6,"2025-04-10"],["2025-04-01",67.7,"2025-05-10"],["2025-05-01",64.2,"2025-06-10"],["2025-06-01",71.5,"2025-07-10"],["2025-07-01",71.0,"2025-08-10"],["2025-08-01",68.2,"2025-09-10"],["2025-09-01",68.0,"2025-10-10"],["2025-10-01",64.7,"2025-11-10"],["2025-11-01",63.6,"2025-12-10"],["2025-12-01",62.7,"2026-01-10"],["2026-01-01",66.8,"2026-02-10"],["2026-02-01",71.1,"2026-03-10"],["2026-03-01",103.7,"2026-04-10"],["2026-04-01",120.4,"2026-05-10"],["2026-05-01",107.5,"2026-06-10"],["2026-06-01",85.4,"2026-07-10"],["2026-07-01",83.4,"2026-08-10"],["2026-08-01",90.9,"2026-09-10"],["2026-09-01",116.8,"2026-10-10"],["2026-10-01",125.0,"2026-11-10"],["2026-11-01",95.3,"2026-12-10"]],"wti":[["2006-12-01",62.0,"2007-01-10"],["2007-01-01",54.2,"2007-02-10"],["2007-02-01",59.3,"2007-03-10"],["2007-03-01",60.6,"2007-04-10"],["2007-04-01",63.9,"2007-05-10"],["2007-05-01",63.5,"2007-06-10"],["2007-06-01",67.5,"2007-07-10"],["2007-07-01",74.1,"2007-08-10"],["2007-08-01",72.4,"2007-09-10"],["2007-09-01",79.9,"2007-10-10"],["2007-10-01",85.9,"2007-11-10"],["2007-11-01",94.8,"2007-12-10"],["2007-12-01",91.4,"2008-01-10"],["2008-01-01",93.0,"2008-02-10"],["2008-02-01",95.4,"2008-03-10"],["2008-03-01",105.5,"2008-04-10"],["2008-04-01",112.6,"2008-05-10"],["2008-05-01",125.0,"2008-06-10"],["2008-06-01",133.9,"2008-07-10"],["2008-07-01",133.4,"2008-08-10"],["2008-08-01",116.6,"2008-09-10"],["2008-09-01",103.9,"2008-10-10"],["2008-10-01",76.6,"2008-11-10"],["2008-11-01",57.3,"2008-12-10"],["2008-12-01",41.4,"2009-01-10"],["2009-01-01",41.7,"2009-02-10"],["2009-02-01",39.2,"2009-03-10"],["2009-03-01",47.5,"2009-04-10"],["2009-04-01",49.8,"2009-05-10"],["2009-05-01",59.1,"2009-06-10"],["2009-06-01",69.6,"2009-07-10"],["2009-07-01",64.1,"2009-08-10"],["2009-08-01",71.1,"2009-09-10"],["2009-09-01",69.4,"2009-10-10"],["2009-10-01",75.8,"2009-11-10"],["2009-11-01",78.0,"2009-12-10"],["2009-12-01",74.5,"2010-01-10"],["2010-01-01",78.4,"2010-02-10"],["2010-02-01",76.4,"2010-03-10"],["2010-03-01",81.3,"2010-04-10"],["2010-04-01",84.5,"2010-05-10"],["2010-05-01",73.7,"2010-06-10"],["2010-06-01",75.4,"2010-07-10"],["2010-07-01",76.4,"2010-08-10"],["2010-08-01",76.6,"2010-09-10"],["2010-09-01",75.3,"2010-10-10"],["2010-10-01",81.9,"2010-11-10"],["2010-11-01",84.2,"2010-12-10"],["2010-12-01",89.1,"2011-01-10"],["2011-01-01",89.4,"2011-02-10"],["2011-02-01",89.5,"2011-03-10"],["2011-03-01",102.9,"2011-04-10"],["2011-04-01",110.0,"2011-05-10"],["2011-05-01",101.3,"2011-06-10"],["2011-06-01",96.3,"2011-07-10"],["2011-07-01",97.3,"2011-08-10"],["2011-08-01",86.3,"2011-09-10"],["2011-09-01",85.6,"2011-10-10"],["2011-10-01",86.4,"2011-11-10"],["2011-11-01",97.1,"2011-12-10"],["2011-12-01",98.6,"2012-01-10"],["2012-01-01",100.3,"2012-02-10"],["2012-02-01",102.2,"2012-03-10"],["2012-03-01",106.2,"2012-04-10"],["2012-04-01",103.3,"2012-05-10"],["2012-05-01",94.7,"2012-06-10"],["2012-06-01",82.4,"2012-07-10"],["2012-07-01",87.9,"2012-08-10"],["2012-08-01",94.1,"2012-09-10"],["2012-09-01",94.5,"2012-10-10"],["2012-10-01",89.5,"2012-11-10"],["2012-11-01",86.7,"2012-12-10"],["2012-12-01",88.2,"2013-01-10"],["2013-01-01",94.7,"2013-02-10"],["2013-02-01",95.3,"2013-03-10"],["2013-03-01",92.9,"2013-04-10"],["2013-04-01",92.0,"2013-05-10"],["2013-05-01",94.8,"2013-06-10"],["2013-06-01",95.8,"2013-07-10"],["2013-07-01",104.7,"2013-08-10"],["2013-08-01",106.5,"2013-09-10"],["2013-09-01",106.2,"2013-10-10"],["2013-10-01",100.5,"2013-11-10"],["2013-11-01",93.9,"2013-12-10"],["2013-12-01",97.9,"2014-01-10"],["2014-01-01",94.9,"2014-02-10"],["2014-02-01",100.7,"2014-03-10"],["2014-03-01",100.6,"2014-04-10"],["2014-04-01",102.1,"2014-05-10"],["2014-05-01",101.9,"2014-06-10"],["2014-06-01",105.2,"2014-07-10"],["2014-07-01",102.9,"2014-08-10"],["2014-08-01",96.4,"2014-09-10"],["2014-09-01",93.2,"2014-10-10"],["2014-10-01",84.4,"2014-11-10"],["2014-11-01",75.8,"2014-12-10"],["2014-12-01",59.3,"2015-01-10"],["2015-01-01",47.3,"2015-02-10"],["2015-02-01",50.6,"2015-03-10"],["2015-03-01",47.8,"2015-04-10"],["2015-04-01",54.4,"2015-05-10"],["2015-05-01",59.3,"2015-06-10"],["2015-06-01",59.8,"2015-07-10"],["2015-07-01",50.9,"2015-08-10"],["2015-08-01",42.9,"2015-09-10"],["2015-09-01",45.5,"2015-10-10"],["2015-10-01",46.2,"2015-11-10"],["2015-11-01",42.7,"2015-12-10"],["2015-12-01",37.2,"2016-01-10"],["2016-01-01",31.5,"2016-02-10"],["2016-02-01",30.4,"2016-03-10"],["2016-03-01",37.8,"2016-04-10"],["2016-04-01",41.0,"2016-05-10"],["2016-05-01",46.7,"2016-06-10"],["2016-06-01",48.8,"2016-07-10"],["2016-07-01",44.7,"2016-08-10"],["2016-08-01",44.8,"2016-09-10"],["2016-09-01",45.2,"2016-10-10"],["2016-10-01",49.9,"2016-11-10"],["2016-11-01",45.6,"2016-12-10"],["2016-12-01",52.0,"2017-01-10"],["2017-01-01",52.5,"2017-02-10"],["2017-02-01",53.4,"2017-03-10"],["2017-03-01",49.6,"2017-04-10"],["2017-04-01",51.1,"2017-05-10"],["2017-05-01",48.5,"2017-06-10"],["2017-06-01",45.2,"2017-07-10"],["2017-07-01",46.7,"2017-08-10"],["2017-08-01",48.0,"2017-09-10"],["2017-09-01",49.8,"2017-10-10"],["2017-10-01",51.6,"2017-11-10"],["2017-11-01",56.7,"2017-12-10"],["2017-12-01",57.9,"2018-01-10"],["2018-01-01",63.7,"2018-02-10"],["2018-02-01",62.2,"2018-03-10"],["2018-03-01",62.8,"2018-04-10"],["2018-04-01",66.3,"2018-05-10"],["2018-05-01",70.0,"2018-06-10"],["2018-06-01",67.5,"2018-07-10"],["2018-07-01",70.8,"2018-08-10"],["2018-08-01",68.0,"2018-09-10"],["2018-09-01",70.2,"2018-10-10"],["2018-10-01",70.8,"2018-11-10"],["2018-11-01",56.7,"2018-12-10"],["2018-12-01",49.0,"2019-01-10"],["2019-01-01",51.5,"2019-02-10"],["2019-02-01",55.0,"2019-03-10"],["2019-03-01",58.2,"2019-04-10"],["2019-04-01",63.9,"2019-05-10"],["2019-05-01",60.8,"2019-06-10"],["2019-06-01",54.7,"2019-07-10"],["2019-07-01",57.5,"2019-08-10"],["2019-08-01",54.8,"2019-09-10"],["2019-09-01",57.0,"2019-10-10"],["2019-10-01",54.0,"2019-11-10"],["2019-11-01",57.1,"2019-12-10"],["2019-12-01",59.8,"2020-01-10"],["2020-01-01",57.5,"2020-02-10"],["2020-02-01",50.5,"2020-03-10"],["2020-03-01",29.9,"2020-04-10"],["2020-04-01",16.5,"2020-05-10"],["2020-05-01",28.6,"2020-06-10"],["2020-06-01",38.3,"2020-07-10"],["2020-07-01",40.8,"2020-08-10"],["2020-08-01",42.4,"2020-09-10"],["2020-09-01",39.6,"2020-10-10"],["2020-10-01",39.5,"2020-11-10"],["2020-11-01",41.1,"2020-12-10"],["2020-12-01",47.1,"2021-01-10"],["2021-01-01",52.1,"2021-02-10"],["2021-02-01",59.1,"2021-03-10"],["2021-03-01",62.4,"2021-04-10"],["2021-04-01",61.7,"2021-05-10"],["2021-05-01",65.2,"2021-06-10"],["2021-06-01",71.4,"2021-07-10"],["2021-07-01",72.5,"2021-08-10"],["2021-08-01",67.7,"2021-09-10"],["2021-09-01",71.6,"2021-10-10"],["2021-10-01",81.3,"2021-11-10"],["2021-11-01",79.2,"2021-12-10"],["2021-12-01",71.5,"2022-01-10"],["2022-01-01",83.1,"2022-02-10"],["2022-02-01",91.7,"2022-03-10"],["2022-03-01",108.5,"2022-04-10"],["2022-04-01",101.8,"2022-05-10"],["2022-05-01",109.6,"2022-06-10"],["2022-06-01",114.6,"2022-07-10"],["2022-07-01",99.9,"2022-08-10"],["2022-08-01",91.6,"2022-09-10"],["2022-09-01",83.9,"2022-10-10"],["2022-10-01",87.3,"2022-11-10"],["2022-11-01",84.8,"2022-12-10"],["2022-12-01",76.5,"2023-01-10"],["2023-01-01",78.1,"2023-02-10"],["2023-02-01",76.8,"2023-03-10"],["2023-03-01",73.4,"2023-04-10"],["2023-04-01",79.4,"2023-05-10"],["2023-05-01",71.6,"2023-06-10"],["2023-06-01",70.2,"2023-07-10"],["2023-07-01",76.4,"2023-08-10"],["2023-08-01",81.4,"2023-09-10"],["2023-09-01",89.6,"2023-10-10"],["2023-10-01",85.6,"2023-11-10"],["2023-11-01",77.4,"2023-12-10"],["2023-12-01",72.1,"2024-01-10"],["2024-01-01",73.9,"2024-02-10"],["2024-02-01",76.7,"2024-03-10"],["2024-03-01",80.5,"2024-04-10"],["2024-04-01",84.6,"2024-05-10"],["2024-05-01",78.8,"2024-06-10"],["2024-06-01",78.9,"2024-07-10"],["2024-07-01",80.5,"2024-08-10"],["2024-08-01",75.6,"2024-09-10"],["2024-09-01",69.6,"2024-10-10"],["2024-10-01",71.6,"2024-11-10"],["2024-11-01",69.7,"2024-12-10"],["2024-12-01",69.8,"2025-01-10"],["2025-01-01",75.1,"2025-02-10"],["2025-02-01",71.3,"2025-03-10"],["2025-03-01",67.8,"2025-04-10"],["2025-04-01",63.1,"2025-05-10"],["2025-05-01",61.0,"2025-06-10"],["2025-06-01",67.5,"2025-07-10"],["2025-07-01",67.4,"2025-08-10"],["2025-08-01",64.1,"2025-09-10"],["2025-09-01",63.7,"2025-10-10"],["2025-10-01",60.2,"2025-11-10"],["2025-11-01",59.6,"2025-12-10"],["2025-12-01",57.9,"2026-01-10"],["2026-01-01",60.3,"2026-02-10"],["2026-02-01",64.6,"2026-03-10"],["2026-03-01",91.2,"2026-04-10"],["2026-04-01",98.6,"2026-05-10"],["2026-05-01",99.1,"2026-06-10"],["2026-06-01",81.9,"2026-07-10"],["2026-07-01",79.4,"2026-08-10"],["2026-08-01",82.7,"2026-09-10"],["2026-09-01",96.9,"2026-10-10"],["2026-10-01",97.7,"2026-11-10"],["2026-11-01",86.9,"2026-12-10"]],"gold":[["2006-12-01",630.0,"2007-01-10"],["2007-01-01",631.0,"2007-02-10"],["2007-02-01",665.0,"2007-03-10"],["2007-03-01",655.0,"2007-04-10"],["2007-04-01",679.0,"2007-05-10"],["2007-05-01",667.0,"2007-06-10"],["2007-06-01",656.0,"2007-07-10"],["2007-07-01",665.0,"2007-08-10"],["2007-08-01",665.0,"2007-09-10"],["2007-09-01",713.0,"2007-10-10"],["2007-10-01",755.0,"2007-11-10"],["2007-11-01",806.0,"2007-12-10"],["2007-12-01",803.0,"2008-01-10"],["2008-01-01",890.0,"2008-02-10"],["2008-02-01",922.0,"2008-03-10"],["2008-03-01",968.0,"2008-04-10"],["2008-04-01",910.0,"2008-05-10"],["2008-05-01",889.0,"2008-06-10"],["2008-06-01",889.0,"2008-07-10"],["2008-07-01",940.0,"2008-08-10"],["2008-08-01",839.0,"2008-09-10"],["2008-09-01",830.0,"2008-10-10"],["2008-10-01",807.0,"2008-11-10"],["2008-11-01",761.0,"2008-12-10"],["2008-12-01",816.0,"2009-01-10"],["2009-01-01",859.0,"2009-02-10"],["2009-02-01",943.0,"2009-03-10"],["2009-03-01",924.0,"2009-04-10"],["2009-04-01",890.0,"2009-05-10"],["2009-05-01",929.0,"2009-06-10"],["2009-06-01",946.0,"2009-07-10"],["2009-07-01",934.0,"2009-08-10"],["2009-08-01",949.0,"2009-09-10"],["2009-09-01",997.0,"2009-10-10"],["2009-10-01",1043.0,"2009-11-10"],["2009-11-01",1127.0,"2009-12-10"],["2009-12-01",1135.0,"2010-01-10"],["2010-01-01",1118.0,"2010-02-10"],["2010-02-01",1095.0,"2010-03-10"],["2010-03-01",1113.0,"2010-04-10"],["2010-04-01",1149.0,"2010-05-10"],["2010-05-01",1205.0,"2010-06-10"],["2010-06-01",1233.0,"2010-07-10"],["2010-07-01",1193.0,"2010-08-10"],["2010-08-01",1216.0,"2010-09-10"],["2010-09-01",1271.0,"2010-10-10"],["2010-10-01",1342.0,"2010-11-10"],["2010-11-01",1370.0,"2010-12-10"],["2010-12-01",1391.0,"2011-01-10"],["2011-01-01",1360.0,"2011-02-10"],["2011-02-01",1375.0,"2011-03-10"],["2011-03-01",1423.0,"2011-04-10"],["2011-04-01",1481.0,"2011-05-10"],["2011-05-01",1513.0,"2011-06-10"],["2011-06-01",1529.0,"2011-07-10"],["2011-07-01",1573.0,"2011-08-10"],["2011-08-01",1759.0,"2011-09-10"],["2011-09-01",1772.0,"2011-10-10"],["2011-10-01",1666.0,"2011-11-10"],["2011-11-01",1739.0,"2011-12-10"],["2011-12-01",1640.0,"2012-01-10"],["2012-01-01",1654.0,"2012-02-10"],["2012-02-01",1745.0,"2012-03-10"],["2012-03-01",1676.0,"2012-04-10"],["2012-04-01",1649.0,"2012-05-10"],["2012-05-01",1589.0,"2012-06-10"],["2012-06-01",1599.0,"2012-07-10"],["2012-07-01",1594.0,"2012-08-10"],["2012-08-01",1630.0,"2012-09-10"],["2012-09-01",1745.0,"2012-10-10"],["2012-10-01",1747.0,"2012-11-10"],["2012-11-01",1722.0,"2012-12-10"],["2012-12-01",1685.0,"2013-01-10"],["2013-01-01",1672.0,"2013-02-10"],["2013-02-01",1628.0,"2013-03-10"],["2013-03-01",1593.0,"2013-04-10"],["2013-04-01",1488.0,"2013-05-10"],["2013-05-01",1414.0,"2013-06-10"],["2013-06-01",1343.0,"2013-07-10"],["2013-07-01",1286.0,"2013-08-10"],["2013-08-01",1352.0,"2013-09-10"],["2013-09-01",1349.0,"2013-10-10"],["2013-10-01",1317.0,"2013-11-10"],["2013-11-01",1276.0,"2013-12-10"],["2013-12-01",1222.0,"2014-01-10"],["2014-01-01",1244.0,"2014-02-10"],["2014-02-01",1300.0,"2014-03-10"],["2014-03-01",1336.0,"2014-04-10"],["2014-04-01",1298.0,"2014-05-10"],["2014-05-01",1289.0,"2014-06-10"],["2014-06-01",1279.0,"2014-07-10"],["2014-07-01",1311.0,"2014-08-10"],["2014-08-01",1295.0,"2014-09-10"],["2014-09-01",1237.0,"2014-10-10"],["2014-10-01",1222.0,"2014-11-10"],["2014-11-01",1175.0,"2014-12-10"],["2014-12-01",1201.0,"2015-01-10"],["2015-01-01",1251.0,"2015-02-10"],["2015-02-01",1227.0,"2015-03-10"],["2015-03-01",1179.0,"2015-04-10"],["2015-04-01",1199.0,"2015-05-10"],["2015-05-01",1199.0,"2015-06-10"],["2015-06-01",1182.0,"2015-07-10"],["2015-07-01",1128.0,"2015-08-10"],["2015-08-01",1118.0,"2015-09-10"],["2015-09-01",1125.0,"2015-10-10"],["2015-10-01",1159.0,"2015-11-10"],["2015-11-01",1086.0,"2015-12-10"],["2015-12-01",1076.0,"2016-01-10"],["2016-01-01",1098.0,"2016-02-10"],["2016-02-01",1200.0,"2016-03-10"],["2016-03-01",1245.0,"2016-04-10"],["2016-04-01",1242.0,"2016-05-10"],["2016-05-01",1261.0,"2016-06-10"],["2016-06-01",1276.0,"2016-07-10"],["2016-07-01",1337.0,"2016-08-10"],["2016-08-01",1340.0,"2016-09-10"],["2016-09-01",1327.0,"2016-10-10"],["2016-10-01",1267.0,"2016-11-10"],["2016-11-01",1238.0,"2016-12-10"],["2016-12-01",1157.0,"2017-01-10"],["2017-01-01",1192.0,"2017-02-10"],["2017-02-01",1234.0,"2017-03-10"],["2017-03-01",1231.0,"2017-04-10"],["2017-04-01",1267.0,"2017-05-10"],["2017-05-01",1246.0,"2017-06-10"],["2017-06-01",1260.0,"2017-07-10"],["2017-07-01",1237.0,"2017-08-10"],["2017-08-01",1283.0,"2017-09-10"],["2017-09-01",1314.0,"2017-10-10"],["2017-10-01",1280.0,"2017-11-10"],["2017-11-01",1282.0,"2017-12-10"],["2017-12-01",1264.0,"2018-01-10"],["2018-01-01",1331.0,"2018-02-10"],["2018-02-01",1331.0,"2018-03-10"],["2018-03-01",1325.0,"2018-04-10"],["2018-04-01",1335.0,"2018-05-10"],["2018-05-01",1303.0,"2018-06-10"],["2018-06-01",1282.0,"2018-07-10"],["2018-07-01",1238.0,"2018-08-10"],["2018-08-01",1202.0,"2018-09-10"],["2018-09-01",1198.0,"2018-10-10"],["2018-10-01",1215.0,"2018-11-10"],["2018-11-01",1221.0,"2018-12-10"],["2018-12-01",1250.0,"2019-01-10"],["2019-01-01",1292.0,"2019-02-10"],["2019-02-01",1320.0,"2019-03-10"],["2019-03-01",1301.0,"2019-04-10"],["2019-04-01",1286.0,"2019-05-10"],["2019-05-01",1284.0,"2019-06-10"],["2019-06-01",1359.0,"2019-07-10"],["2019-07-01",1413.0,"2019-08-10"],["2019-08-01",1500.0,"2019-09-10"],["2019-09-01",1511.0,"2019-10-10"],["2019-10-01",1495.0,"2019-11-10"],["2019-11-01",1471.0,"2019-12-10"],["2019-12-01",1479.0,"2020-01-10"],["2020-01-01",1561.0,"2020-02-10"],["2020-02-01",1597.0,"2020-03-10"],["2020-03-01",1592.0,"2020-04-10"],["2020-04-01",1683.0,"2020-05-10"],["2020-05-01",1716.0,"2020-06-10"],["2020-06-01",1732.0,"2020-07-10"],["2020-07-01",1847.0,"2020-08-10"],["2020-08-01",1969.0,"2020-09-10"],["2020-09-01",1922.0,"2020-10-10"],["2020-10-01",1900.0,"2020-11-10"],["2020-11-01",1866.0,"2020-12-10"],["2020-12-01",1858.0,"2021-01-10"],["2021-01-01",1867.0,"2021-02-10"],["2021-02-01",1808.0,"2021-03-10"],["2021-03-01",1718.0,"2021-04-10"],["2021-04-01",1760.0,"2021-05-10"],["2021-05-01",1850.0,"2021-06-10"],["2021-06-01",1835.0,"2021-07-10"],["2021-07-01",1808.0,"2021-08-10"],["2021-08-01",1785.0,"2021-09-10"],["2021-09-01",1775.0,"2021-10-10"],["2021-10-01",1777.0,"2021-11-10"],["2021-11-01",1822.0,"2021-12-10"],["2021-12-01",1790.0,"2022-01-10"],["2022-01-01",1816.0,"2022-02-10"],["2022-02-01",1856.0,"2022-03-10"],["2022-03-01",1948.0,"2022-04-10"],["2022-04-01",1937.0,"2022-05-10"],["2022-05-01",1849.0,"2022-06-10"],["2022-06-01",1837.0,"2022-07-10"],["2022-07-01",1733.0,"2022-08-10"],["2022-08-01",1765.0,"2022-09-10"],["2022-09-01",1681.0,"2022-10-10"],["2022-10-01",1664.0,"2022-11-10"],["2022-11-01",1725.0,"2022-12-10"],["2022-12-01",1798.0,"2023-01-10"],["2023-01-01",1898.0,"2023-02-10"],["2023-02-01",1855.0,"2023-03-10"],["2023-03-01",1913.0,"2023-04-10"],["2023-04-01",2000.0,"2023-05-10"],["2023-05-01",1992.0,"2023-06-10"],["2023-06-01",1943.0,"2023-07-10"],["2023-07-01",1951.0,"2023-08-10"],["2023-08-01",1919.0,"2023-09-10"],["2023-09-01",1916.0,"2023-10-10"],["2023-10-01",1916.0,"2023-11-10"],["2023-11-01",1984.0,"2023-12-10"],["2023-12-01",2026.0,"2024-01-10"],["2024-01-01",2034.0,"2024-02-10"],["2024-02-01",2023.0,"2024-03-10"],["2024-03-01",2158.0,"2024-04-10"],["2024-04-01",2331.0,"2024-05-10"],["2024-05-01",2351.0,"2024-06-10"],["2024-06-01",2326.0,"2024-07-10"],["2024-07-01",2398.0,"2024-08-10"],["2024-08-01",2470.0,"2024-09-10"],["2024-09-01",2571.0,"2024-10-10"],["2024-10-01",2690.0,"2024-11-10"],["2024-11-01",2651.0,"2024-12-10"],["2024-12-01",2648.0,"2025-01-10"],["2025-01-01",2710.0,"2025-02-10"],["2025-02-01",2895.0,"2025-03-10"],["2025-03-01",2983.0,"2025-04-10"],["2025-04-01",3218.0,"2025-05-10"],["2025-05-01",3309.0,"2025-06-10"],["2025-06-01",3353.0,"2025-07-10"],["2025-07-01",3340.0,"2025-08-10"],["2025-08-01",3368.0,"2025-09-10"],["2025-09-01",3668.0,"2025-10-10"],["2025-10-01",4058.0,"2025-11-10"],["2025-11-01",4087.0,"2025-12-10"],["2025-12-01",4309.0,"2026-01-10"],["2026-01-01",4753.0,"2026-02-10"],["2026-02-01",5020.0,"2026-03-10"],["2026-03-01",4856.0,"2026-04-10"],["2026-04-01",4721.0,"2026-05-10"],["2026-05-01",4587.0,"2026-06-10"],["2026-06-01",4228.0,"2026-07-10"],["2026-07-01",4073.0,"2026-08-10"],["2026-08-01",4411.0,"2026-09-10"],["2026-09-01",4319.0,"2026-10-10"],["2026-10-01",4105.0,"2026-11-10"],["2026-11-01",3821.0,"2026-12-10"]],"henryhub":[["2006-12-01",6.58,"2007-01-10"],["2007-01-01",6.58,"2007-02-10"],["2007-02-01",7.97,"2007-03-10"],["2007-03-01",7.12,"2007-04-10"],["2007-04-01",7.59,"2007-05-10"],["2007-05-01",7.61,"2007-06-10"],["2007-06-01",7.3,"2007-07-10"],["2007-07-01",6.22,"2007-08-10"],["2007-08-01",6.2,"2007-09-10"],["2007-09-01",6.1,"2007-10-10"],["2007-10-01",6.8,"2007-11-10"],["2007-11-01",7.14,"2007-12-10"],["2007-12-01",7.15,"2008-01-10"],["2008-01-01",8.0,"2008-02-10"],["2008-02-01",8.55,"2008-03-10"],["2008-03-01",9.4,"2008-04-10"],["2008-04-01",10.13,"2008-05-10"],["2008-05-01",11.23,"2008-06-10"],["2008-06-01",12.68,"2008-07-10"],["2008-07-01",11.15,"2008-08-10"],["2008-08-01",8.25,"2008-09-10"],["2008-09-01",7.69,"2008-10-10"],["2008-10-01",6.73,"2008-11-10"],["2008-11-01",6.67,"2008-12-10"],["2008-12-01",5.79,"2009-01-10"],["2009-01-01",5.24,"2009-02-10"],["2009-02-01",4.52,"2009-03-10"],["2009-03-01",3.95,"2009-04-10"],["2009-04-01",3.5,"2009-05-10"],["2009-05-01",3.81,"2009-06-10"],["2009-06-01",3.8,"2009-07-10"],["2009-07-01",3.39,"2009-08-10"],["2009-08-01",3.15,"2009-09-10"],["2009-09-01",2.96,"2009-10-10"],["2009-10-01",4.02,"2009-11-10"],["2009-11-01",3.69,"2009-12-10"],["2009-12-01",5.37,"2010-01-10"],["2010-01-01",5.81,"2010-02-10"],["2010-02-01",5.34,"2010-03-10"],["2010-03-01",4.29,"2010-04-10"],["2010-04-01",4.01,"2010-05-10"],["2010-05-01",4.16,"2010-06-10"],["2010-06-01",4.79,"2010-07-10"],["2010-07-01",4.63,"2010-08-10"],["2010-08-01",4.31,"2010-09-10"],["2010-09-01",3.9,"2010-10-10"],["2010-10-01",3.43,"2010-11-10"],["2010-11-01",3.73,"2010-12-10"],["2010-12-01",4.24,"2011-01-10"],["2011-01-01",4.49,"2011-02-10"],["2011-02-01",4.07,"2011-03-10"],["2011-03-01",3.97,"2011-04-10"],["2011-04-01",4.24,"2011-05-10"],["2011-05-01",4.31,"2011-06-10"],["2011-06-01",4.55,"2011-07-10"],["2011-07-01",4.41,"2011-08-10"],["2011-08-01",4.05,"2011-09-10"],["2011-09-01",3.9,"2011-10-10"],["2011-10-01",3.57,"2011-11-10"],["2011-11-01",3.24,"2011-12-10"],["2011-12-01",3.16,"2012-01-10"],["2012-01-01",2.68,"2012-02-10"],["2012-02-01",2.52,"2012-03-10"],["2012-03-01",2.17,"2012-04-10"],["2012-04-01",1.95,"2012-05-10"],["2012-05-01",2.44,"2012-06-10"],["2012-06-01",2.46,"2012-07-10"],["2012-07-01",2.95,"2012-08-10"],["2012-08-01",2.84,"2012-09-10"],["2012-09-01",2.84,"2012-10-10"],["2012-10-01",3.32,"2012-11-10"],["2012-11-01",3.54,"2012-12-10"],["2012-12-01",3.34,"2013-01-10"],["2013-01-01",3.33,"2013-02-10"],["2013-02-01",3.33,"2013-03-10"],["2013-03-01",3.81,"2013-04-10"],["2013-04-01",4.17,"2013-05-10"],["2013-05-01",4.04,"2013-06-10"],["2013-06-01",3.83,"2013-07-10"],["2013-07-01",3.62,"2013-08-10"],["2013-08-01",3.43,"2013-09-10"],["2013-09-01",3.62,"2013-10-10"],["2013-10-01",3.67,"2013-11-10"],["2013-11-01",3.62,"2013-12-10"],["2013-12-01",4.24,"2014-01-10"],["2014-01-01",4.7,"2014-02-10"],["2014-02-01",5.97,"2014-03-10"],["2014-03-01",4.88,"2014-04-10"],["2014-04-01",4.63,"2014-05-10"],["2014-05-01",4.56,"2014-06-10"],["2014-06-01",4.57,"2014-07-10"],["2014-07-01",4.01,"2014-08-10"],["2014-08-01",3.88,"2014-09-10"],["2014-09-01",3.92,"2014-10-10"],["2014-10-01",3.77,"2014-11-10"],["2014-11-01",4.1,"2014-12-10"],["2014-12-01",3.43,"2015-01-10"],["2015-01-01",2.97,"2015-02-10"],["2015-02-01",2.85,"2015-03-10"],["2015-03-01",2.8,"2015-04-10"],["2015-04-01",2.58,"2015-05-10"],["2015-05-01",2.84,"2015-06-10"],["2015-06-01",2.77,"2015-07-10"],["2015-07-01",2.83,"2015-08-10"],["2015-08-01",2.76,"2015-09-10"],["2015-09-01",2.65,"2015-10-10"],["2015-10-01",2.32,"2015-11-10"],["2015-11-01",2.08,"2015-12-10"],["2015-12-01",1.92,"2016-01-10"],["2016-01-01",2.27,"2016-02-10"],["2016-02-01",1.96,"2016-03-10"],["2016-03-01",1.7,"2016-04-10"],["2016-04-01",1.9,"2016-05-10"],["2016-05-01",1.92,"2016-06-10"],["2016-06-01",2.57,"2016-07-10"],["2016-07-01",2.79,"2016-08-10"],["2016-08-01",2.79,"2016-09-10"],["2016-09-01",2.97,"2016-10-10"],["2016-10-01",2.95,"2016-11-10"],["2016-11-01",2.5,"2016-12-10"],["2016-12-01",3.58,"2017-01-10"],["2017-01-01",3.26,"2017-02-10"],["2017-02-01",2.82,"2017-03-10"],["2017-03-01",2.89,"2017-04-10"],["2017-04-01",3.08,"2017-05-10"],["2017-05-01",3.12,"2017-06-10"],["2017-06-01",2.94,"2017-07-10"],["2017-07-01",2.96,"2017-08-10"],["2017-08-01",2.88,"2017-09-10"],["2017-09-01",2.96,"2017-10-10"],["2017-10-01",2.86,"2017-11-10"],["2017-11-01",2.99,"2017-12-10"],["2017-12-01",2.76,"2018-01-10"],["2018-01-01",3.86,"2018-02-10"],["2018-02-01",2.67,"2018-03-10"],["2018-03-01",2.7,"2018-04-10"],["2018-04-01",2.78,"2018-05-10"],["2018-05-01",2.8,"2018-06-10"],["2018-06-01",2.95,"2018-07-10"],["2018-07-01",2.83,"2018-08-10"],["2018-08-01",2.96,"2018-09-10"],["2018-09-01",2.98,"2018-10-10"],["2018-10-01",3.28,"2018-11-10"],["2018-11-01",4.13,"2018-12-10"],["2018-12-01",3.98,"2019-01-10"],["2019-01-01",3.08,"2019-02-10"],["2019-02-01",2.72,"2019-03-10"],["2019-03-01",2.94,"2019-04-10"],["2019-04-01",2.65,"2019-05-10"],["2019-05-01",2.63,"2019-06-10"],["2019-06-01",2.4,"2019-07-10"],["2019-07-01",2.36,"2019-08-10"],["2019-08-01",2.22,"2019-09-10"],["2019-09-01",2.58,"2019-10-10"],["2019-10-01",2.33,"2019-11-10"],["2019-11-01",2.65,"2019-12-10"],["2019-12-01",2.24,"2020-01-10"],["2020-01-01",2.03,"2020-02-10"],["2020-02-01",1.92,"2020-03-10"],["2020-03-01",1.79,"2020-04-10"],["2020-04-01",1.74,"2020-05-10"],["2020-05-01",1.75,"2020-06-10"],["2020-06-01",1.61,"2020-07-10"],["2020-07-01",1.74,"2020-08-10"],["2020-08-01",2.3,"2020-09-10"],["2020-09-01",1.92,"2020-10-10"],["2020-10-01",2.25,"2020-11-10"],["2020-11-01",2.59,"2020-12-10"],["2020-12-01",2.54,"2021-01-10"],["2021-01-01",2.67,"2021-02-10"],["2021-02-01",5.07,"2021-03-10"],["2021-03-01",2.56,"2021-04-10"],["2021-04-01",2.61,"2021-05-10"],["2021-05-01",2.89,"2021-06-10"],["2021-06-01",3.23,"2021-07-10"],["2021-07-01",3.8,"2021-08-10"],["2021-08-01",4.05,"2021-09-10"],["2021-09-01",5.11,"2021-10-10"],["2021-10-01",5.48,"2021-11-10"],["2021-11-01",5.02,"2021-12-10"],["2021-12-01",3.73,"2022-01-10"],["2022-01-01",4.33,"2022-02-10"],["2022-02-01",4.66,"2022-03-10"],["2022-03-01",4.88,"2022-04-10"],["2022-04-01",6.53,"2022-05-10"],["2022-05-01",8.14,"2022-06-10"],["2022-06-01",7.67,"2022-07-10"],["2022-07-01",7.26,"2022-08-10"],["2022-08-01",8.79,"2022-09-10"],["2022-09-01",7.76,"2022-10-10"],["2022-10-01",5.62,"2022-11-10"],["2022-11-01",5.28,"2022-12-10"],["2022-12-01",5.5,"2023-01-10"],["2023-01-01",3.27,"2023-02-10"],["2023-02-01",2.38,"2023-03-10"],["2023-03-01",2.3,"2023-04-10"],["2023-04-01",2.16,"2023-05-10"],["2023-05-01",2.15,"2023-06-10"],["2023-06-01",2.18,"2023-07-10"],["2023-07-01",2.55,"2023-08-10"],["2023-08-01",2.58,"2023-09-10"],["2023-09-01",2.64,"2023-10-10"],["2023-10-01",2.99,"2023-11-10"],["2023-11-01",2.71,"2023-12-10"],["2023-12-01",2.53,"2024-01-10"],["2024-01-01",3.18,"2024-02-10"],["2024-02-01",1.72,"2024-03-10"],["2024-03-01",1.5,"2024-04-10"],["2024-04-01",1.6,"2024-05-10"],["2024-05-01",2.13,"2024-06-10"],["2024-06-01",2.51,"2024-07-10"],["2024-07-01",2.08,"2024-08-10"],["2024-08-01",1.99,"2024-09-10"],["2024-09-01",2.25,"2024-10-10"],["2024-10-01",2.21,"2024-11-10"],["2024-11-01",2.1,"2024-12-10"],["2024-12-01",3.02,"2025-01-10"],["2025-01-01",4.1,"2025-02-10"],["2025-02-01",4.22,"2025-03-10"],["2025-03-01",4.13,"2025-04-10"],["2025-04-01",3.4,"2025-05-10"],["2025-05-01",3.12,"2025-06-10"],["2025-06-01",3.02,"2025-07-10"],["2025-07-01",3.19,"2025-08-10"],["2025-08-01",2.91,"2025-09-10"],["2025-09-01",2.97,"2025-10-10"],["2025-10-01",3.2,"2025-11-10"],["2025-11-01",3.79,"2025-12-10"],["2025-12-01",4.25,"2026-01-10"],["2026-01-01",7.58,"2026-02-10"],["2026-02-01",3.61,"2026-03-10"],["2026-03-01",3.06,"2026-04-10"],["2026-04-01",2.77,"2026-05-10"],["2026-05-01",2.93,"2026-06-10"],["2026-06-01",3.15,"2026-07-10"],["2026-07-01",2.89,"2026-08-10"],["2026-08-01",2.77,"2026-09-10"],["2026-09-01",2.95,"2026-10-10"],["2026-10-01",2.96,"2026-11-10"],["2026-11-01",2.94,"2026-12-10"]],"europe_gas":[["2006-12-01",8.92,"2007-01-10"],["2007-01-01",8.59,"2007-02-10"],["2007-02-01",8.56,"2007-03-10"],["2007-03-01",8.37,"2007-04-10"],["2007-04-01",8.0,"2007-05-10"],["2007-05-01",7.98,"2007-06-10"],["2007-06-01",8.03,"2007-07-10"],["2007-07-01",8.13,"2007-08-10"],["2007-08-01",8.34,"2007-09-10"],["2007-09-01",8.54,"2007-10-10"],["2007-10-01",9.16,"2007-11-10"],["2007-11-01",9.47,"2007-12-10"],["2007-12-01",9.49,"2008-01-10"],["2008-01-01",10.7,"2008-02-10"],["2008-02-01",10.84,"2008-03-10"],["2008-03-01",11.04,"2008-04-10"],["2008-04-01",12.19,"2008-05-10"],["2008-05-01",12.38,"2008-06-10"],["2008-06-01",12.63,"2008-07-10"],["2008-07-01",14.37,"2008-08-10"],["2008-08-01",14.64,"2008-09-10"],["2008-09-01",14.85,"2008-10-10"],["2008-10-01",15.93,"2008-11-10"],["2008-11-01",15.81,"2008-12-10"],["2008-12-01",15.5,"2009-01-10"],["2009-01-01",13.89,"2009-02-10"],["2009-02-01",11.04,"2009-03-10"],["2009-03-01",10.9,"2009-04-10"],["2009-04-01",8.51,"2009-05-10"],["2009-05-01",8.09,"2009-06-10"],["2009-06-01",7.95,"2009-07-10"],["2009-07-01",6.67,"2009-08-10"],["2009-08-01",6.92,"2009-09-10"],["2009-09-01",7.13,"2009-10-10"],["2009-10-01",7.6,"2009-11-10"],["2009-11-01",7.81,"2009-12-10"],["2009-12-01",8.01,"2010-01-10"],["2010-01-01",8.8,"2010-02-10"],["2010-02-01",8.8,"2010-03-10"],["2010-03-01",8.93,"2010-04-10"],["2010-04-01",7.52,"2010-05-10"],["2010-05-01",7.27,"2010-06-10"],["2010-06-01",7.74,"2010-07-10"],["2010-07-01",8.04,"2010-08-10"],["2010-08-01",8.45,"2010-09-10"],["2010-09-01",8.28,"2010-10-10"],["2010-10-01",8.29,"2010-11-10"],["2010-11-01",8.59,"2010-12-10"],["2010-12-01",8.74,"2011-01-10"],["2011-01-01",9.61,"2011-02-10"],["2011-02-01",9.36,"2011-03-10"],["2011-03-01",9.37,"2011-04-10"],["2011-04-01",10.36,"2011-05-10"],["2011-05-01",10.3,"2011-06-10"],["2011-06-01",10.26,"2011-07-10"],["2011-07-01",10.99,"2011-08-10"],["2011-08-01",10.81,"2011-09-10"],["2011-09-01",10.85,"2011-10-10"],["2011-10-01",11.42,"2011-11-10"],["2011-11-01",11.32,"2011-12-10"],["2011-12-01",11.53,"2012-01-10"],["2012-01-01",11.45,"2012-02-10"],["2012-02-01",11.12,"2012-03-10"],["2012-03-01",11.97,"2012-04-10"],["2012-04-01",11.42,"2012-05-10"],["2012-05-01",11.64,"2012-06-10"],["2012-06-01",11.49,"2012-07-10"],["2012-07-01",11.13,"2012-08-10"],["2012-08-01",11.18,"2012-09-10"],["2012-09-01",11.08,"2012-10-10"],["2012-10-01",11.58,"2012-11-10"],["2012-11-01",11.83,"2012-12-10"],["2012-12-01",11.79,"2013-01-10"],["2013-01-01",11.87,"2013-02-10"],["2013-02-01",11.77,"2013-03-10"],["2013-03-01",11.87,"2013-04-10"],["2013-04-01",12.88,"2013-05-10"],["2013-05-01",12.29,"2013-06-10"],["2013-06-01",11.92,"2013-07-10"],["2013-07-01",11.6,"2013-08-10"],["2013-08-01",11.64,"2013-09-10"],["2013-09-01",11.25,"2013-10-10"],["2013-10-01",11.37,"2013-11-10"],["2013-11-01",11.42,"2013-12-10"],["2013-12-01",11.55,"2014-01-10"],["2014-01-01",11.59,"2014-02-10"],["2014-02-01",11.3,"2014-03-10"],["2014-03-01",10.88,"2014-04-10"],["2014-04-01",10.73,"2014-05-10"],["2014-05-01",10.2,"2014-06-10"],["2014-06-01",9.77,"2014-07-10"],["2014-07-01",9.27,"2014-08-10"],["2014-08-01",9.14,"2014-09-10"],["2014-09-01",9.24,"2014-10-10"],["2014-10-01",9.77,"2014-11-10"],["2014-11-01",8.9,"2014-12-10"],["2014-12-01",9.83,"2015-01-10"],["2015-01-01",9.25,"2015-02-10"],["2015-02-01",8.27,"2015-03-10"],["2015-03-01",8.27,"2015-04-10"],["2015-04-01",6.77,"2015-05-10"],["2015-05-01",6.68,"2015-06-10"],["2015-06-01",6.67,"2015-07-10"],["2015-07-01",6.69,"2015-08-10"],["2015-08-01",6.35,"2015-09-10"],["2015-09-01",6.28,"2015-10-10"],["2015-10-01",6.03,"2015-11-10"],["2015-11-01",5.5,"2015-12-10"],["2015-12-01",5.09,"2016-01-10"],["2016-01-01",4.4,"2016-02-10"],["2016-02-01",3.97,"2016-03-10"],["2016-03-01",3.91,"2016-04-10"],["2016-04-01",3.97,"2016-05-10"],["2016-05-01",4.33,"2016-06-10"],["2016-06-01",4.76,"2016-07-10"],["2016-07-01",4.67,"2016-08-10"],["2016-08-01",4.05,"2016-09-10"],["2016-09-01",4.25,"2016-10-10"],["2016-10-01",5.34,"2016-11-10"],["2016-11-01",5.69,"2016-12-10"],["2016-12-01",5.42,"2017-01-10"],["2017-01-01",6.14,"2017-02-10"],["2017-02-01",6.05,"2017-03-10"],["2017-03-01",5.0,"2017-04-10"],["2017-04-01",5.01,"2017-05-10"],["2017-05-01",5.06,"2017-06-10"],["2017-06-01",4.89,"2017-07-10"],["2017-07-01",5.0,"2017-08-10"],["2017-08-01",5.48,"2017-09-10"],["2017-09-01",5.96,"2017-10-10"],["2017-10-01",6.18,"2017-11-10"],["2017-11-01",6.69,"2017-12-10"],["2017-12-01",7.14,"2018-01-10"],["2018-01-01",6.66,"2018-02-10"],["2018-02-01",6.72,"2018-03-10"],["2018-03-01",6.7,"2018-04-10"],["2018-04-01",6.93,"2018-05-10"],["2018-05-01",7.49,"2018-06-10"],["2018-06-01",7.45,"2018-07-10"],["2018-07-01",7.6,"2018-08-10"],["2018-08-01",8.08,"2018-09-10"],["2018-09-01",9.52,"2018-10-10"],["2018-10-01",8.79,"2018-11-10"],["2018-11-01",8.27,"2018-12-10"],["2018-12-01",7.98,"2019-01-10"],["2019-01-01",7.26,"2019-02-10"],["2019-02-01",6.01,"2019-03-10"],["2019-03-01",5.18,"2019-04-10"],["2019-04-01",4.92,"2019-05-10"],["2019-05-01",4.34,"2019-06-10"],["2019-06-01",3.59,"2019-07-10"],["2019-07-01",3.62,"2019-08-10"],["2019-08-01",3.68,"2019-09-10"],["2019-09-01",4.21,"2019-10-10"],["2019-10-01",5.06,"2019-11-10"],["2019-11-01",5.15,"2019-12-10"],["2019-12-01",4.62,"2020-01-10"],["2020-01-01",3.63,"2020-02-10"],["2020-02-01",2.91,"2020-03-10"],["2020-03-01",2.72,"2020-04-10"],["2020-04-01",2.12,"2020-05-10"],["2020-05-01",1.58,"2020-06-10"],["2020-06-01",1.75,"2020-07-10"],["2020-07-01",1.8,"2020-08-10"],["2020-08-01",2.86,"2020-09-10"],["2020-09-01",3.95,"2020-10-10"],["2020-10-01",4.89,"2020-11-10"],["2020-11-01",4.84,"2020-12-10"],["2020-12-01",5.86,"2021-01-10"],["2021-01-01",7.27,"2021-02-10"],["2021-02-01",6.16,"2021-03-10"],["2021-03-01",6.13,"2021-04-10"],["2021-04-01",7.15,"2021-05-10"],["2021-05-01",8.91,"2021-06-10"],["2021-06-01",10.3,"2021-07-10"],["2021-07-01",12.51,"2021-08-10"],["2021-08-01",15.43,"2021-09-10"],["2021-09-01",22.84,"2021-10-10"],["2021-10-01",31.05,"2021-11-10"],["2021-11-01",27.62,"2021-12-10"],["2021-12-01",38.03,"2022-01-10"],["2022-01-01",28.26,"2022-02-10"],["2022-02-01",27.23,"2022-03-10"],["2022-03-01",42.39,"2022-04-10"],["2022-04-01",32.2,"2022-05-10"],["2022-05-01",29.17,"2022-06-10"],["2022-06-01",33.56,"2022-07-10"],["2022-07-01",51.33,"2022-08-10"],["2022-08-01",70.04,"2022-09-10"],["2022-09-01",59.1,"2022-10-10"],["2022-10-01",39.02,"2022-11-10"],["2022-11-01",35.72,"2022-12-10"],["2022-12-01",36.04,"2023-01-10"],["2023-01-01",20.18,"2023-02-10"],["2023-02-01",16.54,"2023-03-10"],["2023-03-01",13.81,"2023-04-10"],["2023-04-01",13.52,"2023-05-10"],["2023-05-01",10.11,"2023-06-10"],["2023-06-01",10.35,"2023-07-10"],["2023-07-01",9.55,"2023-08-10"],["2023-08-01",11.19,"2023-09-10"],["2023-09-01",11.55,"2023-10-10"],["2023-10-01",14.57,"2023-11-10"],["2023-11-01",14.49,"2023-12-10"],["2023-12-01",11.51,"2024-01-10"],["2024-01-01",9.56,"2024-02-10"],["2024-02-01",8.15,"2024-03-10"],["2024-03-01",8.55,"2024-04-10"],["2024-04-01",9.09,"2024-05-10"],["2024-05-01",10.12,"2024-06-10"],["2024-06-01",10.87,"2024-07-10"],["2024-07-01",10.35,"2024-08-10"],["2024-08-01",12.37,"2024-09-10"],["2024-09-01",11.78,"2024-10-10"],["2024-10-01",12.92,"2024-11-10"],["2024-11-01",13.93,"2024-12-10"],["2024-12-01",13.86,"2025-01-10"],["2025-01-01",14.66,"2025-02-10"],["2025-02-01",15.34,"2025-03-10"],["2025-03-01",13.24,"2025-04-10"],["2025-04-01",11.59,"2025-05-10"],["2025-05-01",11.66,"2025-06-10"],["2025-06-01",12.37,"2025-07-10"],["2025-07-01",11.62,"2025-08-10"],["2025-08-01",11.15,"2025-09-10"],["2025-09-01",11.12,"2025-10-10"],["2025-10-01",10.89,"2025-11-10"],["2025-11-01",10.42,"2025-12-10"],["2025-12-01",9.48,"2026-01-10"],["2026-01-01",11.76,"2026-02-10"],["2026-02-01",11.24,"2026-03-10"],["2026-03-01",17.91,"2026-04-10"],["2026-04-01",15.41,"2026-05-10"],["2026-05-01",16.17,"2026-06-10"],["2026-06-01",15.17,"2026-07-10"],["2026-07-01",18.06,"2026-08-10"],["2026-08-01",21.11,"2026-09-10"],["2026-09-01",25.42,"2026-10-10"],["2026-10-01",28.5,"2026-11-10"],["2026-11-01",28.37,"2026-12-10"]]};
+ europe_gas:{ar:"الغاز — أوروبا",en:"Gas — Europe",unit:"$/mmbtu"},
+ /* V88 مسار A: سلاسل مرخصة أُدخلت من طبقة البحث (IMF/WDI/مشتق موثق) */
+ usd_egp_monthly:{ar:"الدولار مقابل الجنيه — متوسط شهري رسمي (IMF)",en:"USD/EGP — official monthly average (IMF)",unit:"EGP/USD",source:"Source: International Monetary Fund, Exchange Rates (ER) dataflow, https://data.imf.org/",licence:"IMF statistical-data terms (attribution; commercial reuse needs IMF permission)"},
+ gold_gram24_theoretical:{ar:"جرام الذهب 24 — نظري محسوب (ليس سعر صاغة)",en:"Gold gram 24k — theoretical (not jeweller price)",unit:"EGP/gram",source:"DERIVED: WB Pink Sheet gold x IMF USD/EGP /31.1034768",licence:"CC BY 4.0 (WB gold) + IMF terms (FX)"},
+ gold_gram21_theoretical:{ar:"جرام الذهب 21 — نظري محسوب (ليس سعر صاغة)",en:"Gold gram 21k — theoretical (not jeweller price)",unit:"EGP/gram",source:"DERIVED: WB Pink Sheet gold x IMF USD/EGP /31.1034768 x21/24",licence:"CC BY 4.0 (WB gold) + IMF terms (FX)"},
+ gold_gram18_theoretical:{ar:"جرام الذهب 18 — نظري محسوب (ليس سعر صاغة)",en:"Gold gram 18k — theoretical (not jeweller price)",unit:"EGP/gram",source:"DERIVED: WB Pink Sheet gold x IMF USD/EGP /31.1034768 x18/24",licence:"CC BY 4.0 (WB gold) + IMF terms (FX)"},
+ egypt_cpi_yoy_monthly:{ar:"التضخم المصري شهريًا سنويًا (IMF)",en:"Egypt CPI inflation y/y monthly (IMF)",unit:"%/y",source:"Source: International Monetary Fund, CPI dataflow, https://data.imf.org/",licence:"IMF statistical-data terms (attribution; commercial reuse needs IMF permission)"},
+ egypt_reserves_ex_gold_monthly:{ar:"احتياطي مصر بلا ذهب شهري (IMF، ليس NIR)",en:"Egypt reserves ex-gold monthly (IMF, not NIR)",unit:"USD",source:"Source: International Monetary Fund, International Liquidity, https://data.imf.org/",licence:"IMF statistical-data terms (attribution; commercial reuse needs IMF permission)"},
+ egypt_policy_rate_related_monthly:{ar:"سعر السياسة النقدية المرتبط شهري (IMF، قديم حتى 2025-08)",en:"Policy-related rate monthly (IMF, stale to 2025-08)",unit:"%/yr",source:"Source: International Monetary Fund, MFS_IR, https://data.imf.org/",licence:"IMF statistical-data terms (attribution; commercial reuse needs IMF permission)"},
+ egypt_tbill_yield_monthly:{ar:"عائد أذون الخزانة شهري (IMF، قديم حتى 2025-08)",en:"T-bill yield monthly (IMF, stale to 2025-08)",unit:"%/yr",source:"Source: International Monetary Fund, MFS_IR, https://data.imf.org/",licence:"IMF statistical-data terms (attribution; commercial reuse needs IMF permission)"}};
+EC.CORE83={"brent":[["2006-12-01",62.3,"2007-01-10"],["2007-01-01",54.3,"2007-02-10"],["2007-02-01",57.8,"2007-03-10"],["2007-03-01",62.1,"2007-04-10"],["2007-04-01",67.4,"2007-05-10"],["2007-05-01",67.5,"2007-06-10"],["2007-06-01",71.3,"2007-07-10"],["2007-07-01",77.2,"2007-08-10"],["2007-08-01",70.8,"2007-09-10"],["2007-09-01",77.1,"2007-10-10"],["2007-10-01",82.9,"2007-11-10"],["2007-11-01",92.5,"2007-12-10"],["2007-12-01",91.5,"2008-01-10"],["2008-01-01",91.9,"2008-02-10"],["2008-02-01",94.8,"2008-03-10"],["2008-03-01",103.3,"2008-04-10"],["2008-04-01",110.2,"2008-05-10"],["2008-05-01",123.9,"2008-06-10"],["2008-06-01",133.0,"2008-07-10"],["2008-07-01",133.9,"2008-08-10"],["2008-08-01",113.8,"2008-09-10"],["2008-09-01",99.1,"2008-10-10"],["2008-10-01",72.8,"2008-11-10"],["2008-11-01",53.2,"2008-12-10"],["2008-12-01",41.6,"2009-01-10"],["2009-01-01",44.9,"2009-02-10"],["2009-02-01",43.2,"2009-03-10"],["2009-03-01",46.8,"2009-04-10"],["2009-04-01",50.8,"2009-05-10"],["2009-05-01",57.9,"2009-06-10"],["2009-06-01",68.6,"2009-07-10"],["2009-07-01",64.9,"2009-08-10"],["2009-08-01",72.5,"2009-09-10"],["2009-09-01",67.7,"2009-10-10"],["2009-10-01",73.2,"2009-11-10"],["2009-11-01",77.0,"2009-12-10"],["2009-12-01",74.7,"2010-01-10"],["2010-01-01",76.4,"2010-02-10"],["2010-02-01",74.3,"2010-03-10"],["2010-03-01",79.3,"2010-04-10"],["2010-04-01",85.0,"2010-05-10"],["2010-05-01",76.3,"2010-06-10"],["2010-06-01",74.8,"2010-07-10"],["2010-07-01",74.7,"2010-08-10"],["2010-08-01",76.7,"2010-09-10"],["2010-09-01",77.8,"2010-10-10"],["2010-10-01",82.9,"2010-11-10"],["2010-11-01",85.7,"2010-12-10"],["2010-12-01",91.8,"2011-01-10"],["2011-01-01",96.3,"2011-02-10"],["2011-02-01",104.0,"2011-03-10"],["2011-03-01",114.4,"2011-04-10"],["2011-04-01",123.1,"2011-05-10"],["2011-05-01",114.5,"2011-06-10"],["2011-06-01",113.8,"2011-07-10"],["2011-07-01",116.5,"2011-08-10"],["2011-08-01",110.1,"2011-09-10"],["2011-09-01",110.9,"2011-10-10"],["2011-10-01",109.5,"2011-11-10"],["2011-11-01",110.5,"2011-12-10"],["2011-12-01",107.9,"2012-01-10"],["2012-01-01",111.2,"2012-02-10"],["2012-02-01",119.7,"2012-03-10"],["2012-03-01",124.9,"2012-04-10"],["2012-04-01",120.5,"2012-05-10"],["2012-05-01",110.5,"2012-06-10"],["2012-06-01",95.6,"2012-07-10"],["2012-07-01",103.1,"2012-08-10"],["2012-08-01",113.3,"2012-09-10"],["2012-09-01",113.4,"2012-10-10"],["2012-10-01",112.0,"2012-11-10"],["2012-11-01",109.7,"2012-12-10"],["2012-12-01",109.7,"2013-01-10"],["2013-01-01",113.0,"2013-02-10"],["2013-02-01",116.5,"2013-03-10"],["2013-03-01",109.2,"2013-04-10"],["2013-04-01",102.9,"2013-05-10"],["2013-05-01",103.0,"2013-06-10"],["2013-06-01",103.1,"2013-07-10"],["2013-07-01",107.7,"2013-08-10"],["2013-08-01",111.0,"2013-09-10"],["2013-09-01",111.6,"2013-10-10"],["2013-10-01",109.5,"2013-11-10"],["2013-11-01",108.1,"2013-12-10"],["2013-12-01",110.7,"2014-01-10"],["2014-01-01",107.4,"2014-02-10"],["2014-02-01",108.8,"2014-03-10"],["2014-03-01",107.4,"2014-04-10"],["2014-04-01",107.8,"2014-05-10"],["2014-05-01",109.7,"2014-06-10"],["2014-06-01",111.9,"2014-07-10"],["2014-07-01",107.0,"2014-08-10"],["2014-08-01",101.9,"2014-09-10"],["2014-09-01",97.3,"2014-10-10"],["2014-10-01",87.3,"2014-11-10"],["2014-11-01",78.4,"2014-12-10"],["2014-12-01",62.3,"2015-01-10"],["2015-01-01",48.1,"2015-02-10"],["2015-02-01",57.9,"2015-03-10"],["2015-03-01",55.8,"2015-04-10"],["2015-04-01",59.4,"2015-05-10"],["2015-05-01",64.6,"2015-06-10"],["2015-06-01",62.3,"2015-07-10"],["2015-07-01",55.9,"2015-08-10"],["2015-08-01",47.0,"2015-09-10"],["2015-09-01",47.2,"2015-10-10"],["2015-10-01",48.1,"2015-11-10"],["2015-11-01",44.4,"2015-12-10"],["2015-12-01",37.7,"2016-01-10"],["2016-01-01",30.8,"2016-02-10"],["2016-02-01",33.2,"2016-03-10"],["2016-03-01",39.1,"2016-04-10"],["2016-04-01",42.3,"2016-05-10"],["2016-05-01",47.1,"2016-06-10"],["2016-06-01",48.5,"2016-07-10"],["2016-07-01",45.1,"2016-08-10"],["2016-08-01",46.1,"2016-09-10"],["2016-09-01",46.2,"2016-10-10"],["2016-10-01",49.7,"2016-11-10"],["2016-11-01",46.4,"2016-12-10"],["2016-12-01",54.1,"2017-01-10"],["2017-01-01",54.9,"2017-02-10"],["2017-02-01",55.5,"2017-03-10"],["2017-03-01",52.0,"2017-04-10"],["2017-04-01",53.0,"2017-05-10"],["2017-05-01",50.9,"2017-06-10"],["2017-06-01",46.9,"2017-07-10"],["2017-07-01",48.7,"2017-08-10"],["2017-08-01",51.4,"2017-09-10"],["2017-09-01",55.2,"2017-10-10"],["2017-10-01",57.6,"2017-11-10"],["2017-11-01",62.6,"2017-12-10"],["2017-12-01",64.2,"2018-01-10"],["2018-01-01",69.0,"2018-02-10"],["2018-02-01",65.4,"2018-03-10"],["2018-03-01",66.5,"2018-04-10"],["2018-04-01",71.6,"2018-05-10"],["2018-05-01",76.7,"2018-06-10"],["2018-06-01",75.2,"2018-07-10"],["2018-07-01",74.4,"2018-08-10"],["2018-08-01",73.1,"2018-09-10"],["2018-09-01",78.9,"2018-10-10"],["2018-10-01",80.5,"2018-11-10"],["2018-11-01",65.2,"2018-12-10"],["2018-12-01",56.5,"2019-01-10"],["2019-01-01",59.3,"2019-02-10"],["2019-02-01",64.1,"2019-03-10"],["2019-03-01",66.4,"2019-04-10"],["2019-04-01",71.2,"2019-05-10"],["2019-05-01",70.5,"2019-06-10"],["2019-06-01",63.3,"2019-07-10"],["2019-07-01",64.0,"2019-08-10"],["2019-08-01",59.3,"2019-09-10"],["2019-09-01",62.3,"2019-10-10"],["2019-10-01",59.4,"2019-11-10"],["2019-11-01",62.7,"2019-12-10"],["2019-12-01",65.9,"2020-01-10"],["2020-01-01",63.6,"2020-02-10"],["2020-02-01",55.0,"2020-03-10"],["2020-03-01",33.0,"2020-04-10"],["2020-04-01",23.3,"2020-05-10"],["2020-05-01",31.0,"2020-06-10"],["2020-06-01",39.9,"2020-07-10"],["2020-07-01",42.8,"2020-08-10"],["2020-08-01",44.3,"2020-09-10"],["2020-09-01",41.1,"2020-10-10"],["2020-10-01",40.5,"2020-11-10"],["2020-11-01",43.2,"2020-12-10"],["2020-12-01",49.9,"2021-01-10"],["2021-01-01",54.6,"2021-02-10"],["2021-02-01",62.0,"2021-03-10"],["2021-03-01",65.2,"2021-04-10"],["2021-04-01",64.8,"2021-05-10"],["2021-05-01",68.0,"2021-06-10"],["2021-06-01",73.1,"2021-07-10"],["2021-07-01",74.4,"2021-08-10"],["2021-08-01",70.0,"2021-09-10"],["2021-09-01",74.6,"2021-10-10"],["2021-10-01",83.7,"2021-11-10"],["2021-11-01",80.8,"2021-12-10"],["2021-12-01",74.3,"2022-01-10"],["2022-01-01",85.5,"2022-02-10"],["2022-02-01",95.8,"2022-03-10"],["2022-03-01",115.6,"2022-04-10"],["2022-04-01",105.8,"2022-05-10"],["2022-05-01",112.4,"2022-06-10"],["2022-06-01",120.1,"2022-07-10"],["2022-07-01",108.9,"2022-08-10"],["2022-08-01",98.6,"2022-09-10"],["2022-09-01",90.2,"2022-10-10"],["2022-10-01",93.1,"2022-11-10"],["2022-11-01",91.1,"2022-12-10"],["2022-12-01",80.9,"2023-01-10"],["2023-01-01",83.1,"2023-02-10"],["2023-02-01",82.7,"2023-03-10"],["2023-03-01",78.5,"2023-04-10"],["2023-04-01",84.1,"2023-05-10"],["2023-05-01",75.7,"2023-06-10"],["2023-06-01",74.9,"2023-07-10"],["2023-07-01",80.1,"2023-08-10"],["2023-08-01",86.2,"2023-09-10"],["2023-09-01",94.0,"2023-10-10"],["2023-10-01",91.1,"2023-11-10"],["2023-11-01",83.2,"2023-12-10"],["2023-12-01",77.9,"2024-01-10"],["2024-01-01",80.2,"2024-02-10"],["2024-02-01",83.8,"2024-03-10"],["2024-03-01",85.4,"2024-04-10"],["2024-04-01",90.1,"2024-05-10"],["2024-05-01",82.0,"2024-06-10"],["2024-06-01",82.6,"2024-07-10"],["2024-07-01",85.3,"2024-08-10"],["2024-08-01",80.9,"2024-09-10"],["2024-09-01",74.3,"2024-10-10"],["2024-10-01",75.7,"2024-11-10"],["2024-11-01",74.4,"2024-12-10"],["2024-12-01",73.8,"2025-01-10"],["2025-01-01",79.2,"2025-02-10"],["2025-02-01",75.2,"2025-03-10"],["2025-03-01",72.6,"2025-04-10"],["2025-04-01",67.7,"2025-05-10"],["2025-05-01",64.2,"2025-06-10"],["2025-06-01",71.5,"2025-07-10"],["2025-07-01",71.0,"2025-08-10"],["2025-08-01",68.2,"2025-09-10"],["2025-09-01",68.0,"2025-10-10"],["2025-10-01",64.7,"2025-11-10"],["2025-11-01",63.6,"2025-12-10"],["2025-12-01",62.7,"2026-01-10"],["2026-01-01",66.8,"2026-02-10"],["2026-02-01",71.1,"2026-03-10"],["2026-03-01",103.7,"2026-04-10"],["2026-04-01",120.4,"2026-05-10"],["2026-05-01",107.5,"2026-06-10"],["2026-06-01",85.4,"2026-07-10"],["2026-07-01",83.4,"2026-08-10"],["2026-08-01",90.9,"2026-09-10"],["2026-09-01",116.8,"2026-10-10"],["2026-10-01",125.0,"2026-11-10"],["2026-11-01",95.3,"2026-12-10"]],"wti":[["2006-12-01",62.0,"2007-01-10"],["2007-01-01",54.2,"2007-02-10"],["2007-02-01",59.3,"2007-03-10"],["2007-03-01",60.6,"2007-04-10"],["2007-04-01",63.9,"2007-05-10"],["2007-05-01",63.5,"2007-06-10"],["2007-06-01",67.5,"2007-07-10"],["2007-07-01",74.1,"2007-08-10"],["2007-08-01",72.4,"2007-09-10"],["2007-09-01",79.9,"2007-10-10"],["2007-10-01",85.9,"2007-11-10"],["2007-11-01",94.8,"2007-12-10"],["2007-12-01",91.4,"2008-01-10"],["2008-01-01",93.0,"2008-02-10"],["2008-02-01",95.4,"2008-03-10"],["2008-03-01",105.5,"2008-04-10"],["2008-04-01",112.6,"2008-05-10"],["2008-05-01",125.0,"2008-06-10"],["2008-06-01",133.9,"2008-07-10"],["2008-07-01",133.4,"2008-08-10"],["2008-08-01",116.6,"2008-09-10"],["2008-09-01",103.9,"2008-10-10"],["2008-10-01",76.6,"2008-11-10"],["2008-11-01",57.3,"2008-12-10"],["2008-12-01",41.4,"2009-01-10"],["2009-01-01",41.7,"2009-02-10"],["2009-02-01",39.2,"2009-03-10"],["2009-03-01",47.5,"2009-04-10"],["2009-04-01",49.8,"2009-05-10"],["2009-05-01",59.1,"2009-06-10"],["2009-06-01",69.6,"2009-07-10"],["2009-07-01",64.1,"2009-08-10"],["2009-08-01",71.1,"2009-09-10"],["2009-09-01",69.4,"2009-10-10"],["2009-10-01",75.8,"2009-11-10"],["2009-11-01",78.0,"2009-12-10"],["2009-12-01",74.5,"2010-01-10"],["2010-01-01",78.4,"2010-02-10"],["2010-02-01",76.4,"2010-03-10"],["2010-03-01",81.3,"2010-04-10"],["2010-04-01",84.5,"2010-05-10"],["2010-05-01",73.7,"2010-06-10"],["2010-06-01",75.4,"2010-07-10"],["2010-07-01",76.4,"2010-08-10"],["2010-08-01",76.6,"2010-09-10"],["2010-09-01",75.3,"2010-10-10"],["2010-10-01",81.9,"2010-11-10"],["2010-11-01",84.2,"2010-12-10"],["2010-12-01",89.1,"2011-01-10"],["2011-01-01",89.4,"2011-02-10"],["2011-02-01",89.5,"2011-03-10"],["2011-03-01",102.9,"2011-04-10"],["2011-04-01",110.0,"2011-05-10"],["2011-05-01",101.3,"2011-06-10"],["2011-06-01",96.3,"2011-07-10"],["2011-07-01",97.3,"2011-08-10"],["2011-08-01",86.3,"2011-09-10"],["2011-09-01",85.6,"2011-10-10"],["2011-10-01",86.4,"2011-11-10"],["2011-11-01",97.1,"2011-12-10"],["2011-12-01",98.6,"2012-01-10"],["2012-01-01",100.3,"2012-02-10"],["2012-02-01",102.2,"2012-03-10"],["2012-03-01",106.2,"2012-04-10"],["2012-04-01",103.3,"2012-05-10"],["2012-05-01",94.7,"2012-06-10"],["2012-06-01",82.4,"2012-07-10"],["2012-07-01",87.9,"2012-08-10"],["2012-08-01",94.1,"2012-09-10"],["2012-09-01",94.5,"2012-10-10"],["2012-10-01",89.5,"2012-11-10"],["2012-11-01",86.7,"2012-12-10"],["2012-12-01",88.2,"2013-01-10"],["2013-01-01",94.7,"2013-02-10"],["2013-02-01",95.3,"2013-03-10"],["2013-03-01",92.9,"2013-04-10"],["2013-04-01",92.0,"2013-05-10"],["2013-05-01",94.8,"2013-06-10"],["2013-06-01",95.8,"2013-07-10"],["2013-07-01",104.7,"2013-08-10"],["2013-08-01",106.5,"2013-09-10"],["2013-09-01",106.2,"2013-10-10"],["2013-10-01",100.5,"2013-11-10"],["2013-11-01",93.9,"2013-12-10"],["2013-12-01",97.9,"2014-01-10"],["2014-01-01",94.9,"2014-02-10"],["2014-02-01",100.7,"2014-03-10"],["2014-03-01",100.6,"2014-04-10"],["2014-04-01",102.1,"2014-05-10"],["2014-05-01",101.9,"2014-06-10"],["2014-06-01",105.2,"2014-07-10"],["2014-07-01",102.9,"2014-08-10"],["2014-08-01",96.4,"2014-09-10"],["2014-09-01",93.2,"2014-10-10"],["2014-10-01",84.4,"2014-11-10"],["2014-11-01",75.8,"2014-12-10"],["2014-12-01",59.3,"2015-01-10"],["2015-01-01",47.3,"2015-02-10"],["2015-02-01",50.6,"2015-03-10"],["2015-03-01",47.8,"2015-04-10"],["2015-04-01",54.4,"2015-05-10"],["2015-05-01",59.3,"2015-06-10"],["2015-06-01",59.8,"2015-07-10"],["2015-07-01",50.9,"2015-08-10"],["2015-08-01",42.9,"2015-09-10"],["2015-09-01",45.5,"2015-10-10"],["2015-10-01",46.2,"2015-11-10"],["2015-11-01",42.7,"2015-12-10"],["2015-12-01",37.2,"2016-01-10"],["2016-01-01",31.5,"2016-02-10"],["2016-02-01",30.4,"2016-03-10"],["2016-03-01",37.8,"2016-04-10"],["2016-04-01",41.0,"2016-05-10"],["2016-05-01",46.7,"2016-06-10"],["2016-06-01",48.8,"2016-07-10"],["2016-07-01",44.7,"2016-08-10"],["2016-08-01",44.8,"2016-09-10"],["2016-09-01",45.2,"2016-10-10"],["2016-10-01",49.9,"2016-11-10"],["2016-11-01",45.6,"2016-12-10"],["2016-12-01",52.0,"2017-01-10"],["2017-01-01",52.5,"2017-02-10"],["2017-02-01",53.4,"2017-03-10"],["2017-03-01",49.6,"2017-04-10"],["2017-04-01",51.1,"2017-05-10"],["2017-05-01",48.5,"2017-06-10"],["2017-06-01",45.2,"2017-07-10"],["2017-07-01",46.7,"2017-08-10"],["2017-08-01",48.0,"2017-09-10"],["2017-09-01",49.8,"2017-10-10"],["2017-10-01",51.6,"2017-11-10"],["2017-11-01",56.7,"2017-12-10"],["2017-12-01",57.9,"2018-01-10"],["2018-01-01",63.7,"2018-02-10"],["2018-02-01",62.2,"2018-03-10"],["2018-03-01",62.8,"2018-04-10"],["2018-04-01",66.3,"2018-05-10"],["2018-05-01",70.0,"2018-06-10"],["2018-06-01",67.5,"2018-07-10"],["2018-07-01",70.8,"2018-08-10"],["2018-08-01",68.0,"2018-09-10"],["2018-09-01",70.2,"2018-10-10"],["2018-10-01",70.8,"2018-11-10"],["2018-11-01",56.7,"2018-12-10"],["2018-12-01",49.0,"2019-01-10"],["2019-01-01",51.5,"2019-02-10"],["2019-02-01",55.0,"2019-03-10"],["2019-03-01",58.2,"2019-04-10"],["2019-04-01",63.9,"2019-05-10"],["2019-05-01",60.8,"2019-06-10"],["2019-06-01",54.7,"2019-07-10"],["2019-07-01",57.5,"2019-08-10"],["2019-08-01",54.8,"2019-09-10"],["2019-09-01",57.0,"2019-10-10"],["2019-10-01",54.0,"2019-11-10"],["2019-11-01",57.1,"2019-12-10"],["2019-12-01",59.8,"2020-01-10"],["2020-01-01",57.5,"2020-02-10"],["2020-02-01",50.5,"2020-03-10"],["2020-03-01",29.9,"2020-04-10"],["2020-04-01",16.5,"2020-05-10"],["2020-05-01",28.6,"2020-06-10"],["2020-06-01",38.3,"2020-07-10"],["2020-07-01",40.8,"2020-08-10"],["2020-08-01",42.4,"2020-09-10"],["2020-09-01",39.6,"2020-10-10"],["2020-10-01",39.5,"2020-11-10"],["2020-11-01",41.1,"2020-12-10"],["2020-12-01",47.1,"2021-01-10"],["2021-01-01",52.1,"2021-02-10"],["2021-02-01",59.1,"2021-03-10"],["2021-03-01",62.4,"2021-04-10"],["2021-04-01",61.7,"2021-05-10"],["2021-05-01",65.2,"2021-06-10"],["2021-06-01",71.4,"2021-07-10"],["2021-07-01",72.5,"2021-08-10"],["2021-08-01",67.7,"2021-09-10"],["2021-09-01",71.6,"2021-10-10"],["2021-10-01",81.3,"2021-11-10"],["2021-11-01",79.2,"2021-12-10"],["2021-12-01",71.5,"2022-01-10"],["2022-01-01",83.1,"2022-02-10"],["2022-02-01",91.7,"2022-03-10"],["2022-03-01",108.5,"2022-04-10"],["2022-04-01",101.8,"2022-05-10"],["2022-05-01",109.6,"2022-06-10"],["2022-06-01",114.6,"2022-07-10"],["2022-07-01",99.9,"2022-08-10"],["2022-08-01",91.6,"2022-09-10"],["2022-09-01",83.9,"2022-10-10"],["2022-10-01",87.3,"2022-11-10"],["2022-11-01",84.8,"2022-12-10"],["2022-12-01",76.5,"2023-01-10"],["2023-01-01",78.1,"2023-02-10"],["2023-02-01",76.8,"2023-03-10"],["2023-03-01",73.4,"2023-04-10"],["2023-04-01",79.4,"2023-05-10"],["2023-05-01",71.6,"2023-06-10"],["2023-06-01",70.2,"2023-07-10"],["2023-07-01",76.4,"2023-08-10"],["2023-08-01",81.4,"2023-09-10"],["2023-09-01",89.6,"2023-10-10"],["2023-10-01",85.6,"2023-11-10"],["2023-11-01",77.4,"2023-12-10"],["2023-12-01",72.1,"2024-01-10"],["2024-01-01",73.9,"2024-02-10"],["2024-02-01",76.7,"2024-03-10"],["2024-03-01",80.5,"2024-04-10"],["2024-04-01",84.6,"2024-05-10"],["2024-05-01",78.8,"2024-06-10"],["2024-06-01",78.9,"2024-07-10"],["2024-07-01",80.5,"2024-08-10"],["2024-08-01",75.6,"2024-09-10"],["2024-09-01",69.6,"2024-10-10"],["2024-10-01",71.6,"2024-11-10"],["2024-11-01",69.7,"2024-12-10"],["2024-12-01",69.8,"2025-01-10"],["2025-01-01",75.1,"2025-02-10"],["2025-02-01",71.3,"2025-03-10"],["2025-03-01",67.8,"2025-04-10"],["2025-04-01",63.1,"2025-05-10"],["2025-05-01",61.0,"2025-06-10"],["2025-06-01",67.5,"2025-07-10"],["2025-07-01",67.4,"2025-08-10"],["2025-08-01",64.1,"2025-09-10"],["2025-09-01",63.7,"2025-10-10"],["2025-10-01",60.2,"2025-11-10"],["2025-11-01",59.6,"2025-12-10"],["2025-12-01",57.9,"2026-01-10"],["2026-01-01",60.3,"2026-02-10"],["2026-02-01",64.6,"2026-03-10"],["2026-03-01",91.2,"2026-04-10"],["2026-04-01",98.6,"2026-05-10"],["2026-05-01",99.1,"2026-06-10"],["2026-06-01",81.9,"2026-07-10"],["2026-07-01",79.4,"2026-08-10"],["2026-08-01",82.7,"2026-09-10"],["2026-09-01",96.9,"2026-10-10"],["2026-10-01",97.7,"2026-11-10"],["2026-11-01",86.9,"2026-12-10"]],"gold":[["2006-12-01",630.0,"2007-01-10"],["2007-01-01",631.0,"2007-02-10"],["2007-02-01",665.0,"2007-03-10"],["2007-03-01",655.0,"2007-04-10"],["2007-04-01",679.0,"2007-05-10"],["2007-05-01",667.0,"2007-06-10"],["2007-06-01",656.0,"2007-07-10"],["2007-07-01",665.0,"2007-08-10"],["2007-08-01",665.0,"2007-09-10"],["2007-09-01",713.0,"2007-10-10"],["2007-10-01",755.0,"2007-11-10"],["2007-11-01",806.0,"2007-12-10"],["2007-12-01",803.0,"2008-01-10"],["2008-01-01",890.0,"2008-02-10"],["2008-02-01",922.0,"2008-03-10"],["2008-03-01",968.0,"2008-04-10"],["2008-04-01",910.0,"2008-05-10"],["2008-05-01",889.0,"2008-06-10"],["2008-06-01",889.0,"2008-07-10"],["2008-07-01",940.0,"2008-08-10"],["2008-08-01",839.0,"2008-09-10"],["2008-09-01",830.0,"2008-10-10"],["2008-10-01",807.0,"2008-11-10"],["2008-11-01",761.0,"2008-12-10"],["2008-12-01",816.0,"2009-01-10"],["2009-01-01",859.0,"2009-02-10"],["2009-02-01",943.0,"2009-03-10"],["2009-03-01",924.0,"2009-04-10"],["2009-04-01",890.0,"2009-05-10"],["2009-05-01",929.0,"2009-06-10"],["2009-06-01",946.0,"2009-07-10"],["2009-07-01",934.0,"2009-08-10"],["2009-08-01",949.0,"2009-09-10"],["2009-09-01",997.0,"2009-10-10"],["2009-10-01",1043.0,"2009-11-10"],["2009-11-01",1127.0,"2009-12-10"],["2009-12-01",1135.0,"2010-01-10"],["2010-01-01",1118.0,"2010-02-10"],["2010-02-01",1095.0,"2010-03-10"],["2010-03-01",1113.0,"2010-04-10"],["2010-04-01",1149.0,"2010-05-10"],["2010-05-01",1205.0,"2010-06-10"],["2010-06-01",1233.0,"2010-07-10"],["2010-07-01",1193.0,"2010-08-10"],["2010-08-01",1216.0,"2010-09-10"],["2010-09-01",1271.0,"2010-10-10"],["2010-10-01",1342.0,"2010-11-10"],["2010-11-01",1370.0,"2010-12-10"],["2010-12-01",1391.0,"2011-01-10"],["2011-01-01",1360.0,"2011-02-10"],["2011-02-01",1375.0,"2011-03-10"],["2011-03-01",1423.0,"2011-04-10"],["2011-04-01",1481.0,"2011-05-10"],["2011-05-01",1513.0,"2011-06-10"],["2011-06-01",1529.0,"2011-07-10"],["2011-07-01",1573.0,"2011-08-10"],["2011-08-01",1759.0,"2011-09-10"],["2011-09-01",1772.0,"2011-10-10"],["2011-10-01",1666.0,"2011-11-10"],["2011-11-01",1739.0,"2011-12-10"],["2011-12-01",1640.0,"2012-01-10"],["2012-01-01",1654.0,"2012-02-10"],["2012-02-01",1745.0,"2012-03-10"],["2012-03-01",1676.0,"2012-04-10"],["2012-04-01",1649.0,"2012-05-10"],["2012-05-01",1589.0,"2012-06-10"],["2012-06-01",1599.0,"2012-07-10"],["2012-07-01",1594.0,"2012-08-10"],["2012-08-01",1630.0,"2012-09-10"],["2012-09-01",1745.0,"2012-10-10"],["2012-10-01",1747.0,"2012-11-10"],["2012-11-01",1722.0,"2012-12-10"],["2012-12-01",1685.0,"2013-01-10"],["2013-01-01",1672.0,"2013-02-10"],["2013-02-01",1628.0,"2013-03-10"],["2013-03-01",1593.0,"2013-04-10"],["2013-04-01",1488.0,"2013-05-10"],["2013-05-01",1414.0,"2013-06-10"],["2013-06-01",1343.0,"2013-07-10"],["2013-07-01",1286.0,"2013-08-10"],["2013-08-01",1352.0,"2013-09-10"],["2013-09-01",1349.0,"2013-10-10"],["2013-10-01",1317.0,"2013-11-10"],["2013-11-01",1276.0,"2013-12-10"],["2013-12-01",1222.0,"2014-01-10"],["2014-01-01",1244.0,"2014-02-10"],["2014-02-01",1300.0,"2014-03-10"],["2014-03-01",1336.0,"2014-04-10"],["2014-04-01",1298.0,"2014-05-10"],["2014-05-01",1289.0,"2014-06-10"],["2014-06-01",1279.0,"2014-07-10"],["2014-07-01",1311.0,"2014-08-10"],["2014-08-01",1295.0,"2014-09-10"],["2014-09-01",1237.0,"2014-10-10"],["2014-10-01",1222.0,"2014-11-10"],["2014-11-01",1175.0,"2014-12-10"],["2014-12-01",1201.0,"2015-01-10"],["2015-01-01",1251.0,"2015-02-10"],["2015-02-01",1227.0,"2015-03-10"],["2015-03-01",1179.0,"2015-04-10"],["2015-04-01",1199.0,"2015-05-10"],["2015-05-01",1199.0,"2015-06-10"],["2015-06-01",1182.0,"2015-07-10"],["2015-07-01",1128.0,"2015-08-10"],["2015-08-01",1118.0,"2015-09-10"],["2015-09-01",1125.0,"2015-10-10"],["2015-10-01",1159.0,"2015-11-10"],["2015-11-01",1086.0,"2015-12-10"],["2015-12-01",1076.0,"2016-01-10"],["2016-01-01",1098.0,"2016-02-10"],["2016-02-01",1200.0,"2016-03-10"],["2016-03-01",1245.0,"2016-04-10"],["2016-04-01",1242.0,"2016-05-10"],["2016-05-01",1261.0,"2016-06-10"],["2016-06-01",1276.0,"2016-07-10"],["2016-07-01",1337.0,"2016-08-10"],["2016-08-01",1340.0,"2016-09-10"],["2016-09-01",1327.0,"2016-10-10"],["2016-10-01",1267.0,"2016-11-10"],["2016-11-01",1238.0,"2016-12-10"],["2016-12-01",1157.0,"2017-01-10"],["2017-01-01",1192.0,"2017-02-10"],["2017-02-01",1234.0,"2017-03-10"],["2017-03-01",1231.0,"2017-04-10"],["2017-04-01",1267.0,"2017-05-10"],["2017-05-01",1246.0,"2017-06-10"],["2017-06-01",1260.0,"2017-07-10"],["2017-07-01",1237.0,"2017-08-10"],["2017-08-01",1283.0,"2017-09-10"],["2017-09-01",1314.0,"2017-10-10"],["2017-10-01",1280.0,"2017-11-10"],["2017-11-01",1282.0,"2017-12-10"],["2017-12-01",1264.0,"2018-01-10"],["2018-01-01",1331.0,"2018-02-10"],["2018-02-01",1331.0,"2018-03-10"],["2018-03-01",1325.0,"2018-04-10"],["2018-04-01",1335.0,"2018-05-10"],["2018-05-01",1303.0,"2018-06-10"],["2018-06-01",1282.0,"2018-07-10"],["2018-07-01",1238.0,"2018-08-10"],["2018-08-01",1202.0,"2018-09-10"],["2018-09-01",1198.0,"2018-10-10"],["2018-10-01",1215.0,"2018-11-10"],["2018-11-01",1221.0,"2018-12-10"],["2018-12-01",1250.0,"2019-01-10"],["2019-01-01",1292.0,"2019-02-10"],["2019-02-01",1320.0,"2019-03-10"],["2019-03-01",1301.0,"2019-04-10"],["2019-04-01",1286.0,"2019-05-10"],["2019-05-01",1284.0,"2019-06-10"],["2019-06-01",1359.0,"2019-07-10"],["2019-07-01",1413.0,"2019-08-10"],["2019-08-01",1500.0,"2019-09-10"],["2019-09-01",1511.0,"2019-10-10"],["2019-10-01",1495.0,"2019-11-10"],["2019-11-01",1471.0,"2019-12-10"],["2019-12-01",1479.0,"2020-01-10"],["2020-01-01",1561.0,"2020-02-10"],["2020-02-01",1597.0,"2020-03-10"],["2020-03-01",1592.0,"2020-04-10"],["2020-04-01",1683.0,"2020-05-10"],["2020-05-01",1716.0,"2020-06-10"],["2020-06-01",1732.0,"2020-07-10"],["2020-07-01",1847.0,"2020-08-10"],["2020-08-01",1969.0,"2020-09-10"],["2020-09-01",1922.0,"2020-10-10"],["2020-10-01",1900.0,"2020-11-10"],["2020-11-01",1866.0,"2020-12-10"],["2020-12-01",1858.0,"2021-01-10"],["2021-01-01",1867.0,"2021-02-10"],["2021-02-01",1808.0,"2021-03-10"],["2021-03-01",1718.0,"2021-04-10"],["2021-04-01",1760.0,"2021-05-10"],["2021-05-01",1850.0,"2021-06-10"],["2021-06-01",1835.0,"2021-07-10"],["2021-07-01",1808.0,"2021-08-10"],["2021-08-01",1785.0,"2021-09-10"],["2021-09-01",1775.0,"2021-10-10"],["2021-10-01",1777.0,"2021-11-10"],["2021-11-01",1822.0,"2021-12-10"],["2021-12-01",1790.0,"2022-01-10"],["2022-01-01",1816.0,"2022-02-10"],["2022-02-01",1856.0,"2022-03-10"],["2022-03-01",1948.0,"2022-04-10"],["2022-04-01",1937.0,"2022-05-10"],["2022-05-01",1849.0,"2022-06-10"],["2022-06-01",1837.0,"2022-07-10"],["2022-07-01",1733.0,"2022-08-10"],["2022-08-01",1765.0,"2022-09-10"],["2022-09-01",1681.0,"2022-10-10"],["2022-10-01",1664.0,"2022-11-10"],["2022-11-01",1725.0,"2022-12-10"],["2022-12-01",1798.0,"2023-01-10"],["2023-01-01",1898.0,"2023-02-10"],["2023-02-01",1855.0,"2023-03-10"],["2023-03-01",1913.0,"2023-04-10"],["2023-04-01",2000.0,"2023-05-10"],["2023-05-01",1992.0,"2023-06-10"],["2023-06-01",1943.0,"2023-07-10"],["2023-07-01",1951.0,"2023-08-10"],["2023-08-01",1919.0,"2023-09-10"],["2023-09-01",1916.0,"2023-10-10"],["2023-10-01",1916.0,"2023-11-10"],["2023-11-01",1984.0,"2023-12-10"],["2023-12-01",2026.0,"2024-01-10"],["2024-01-01",2034.0,"2024-02-10"],["2024-02-01",2023.0,"2024-03-10"],["2024-03-01",2158.0,"2024-04-10"],["2024-04-01",2331.0,"2024-05-10"],["2024-05-01",2351.0,"2024-06-10"],["2024-06-01",2326.0,"2024-07-10"],["2024-07-01",2398.0,"2024-08-10"],["2024-08-01",2470.0,"2024-09-10"],["2024-09-01",2571.0,"2024-10-10"],["2024-10-01",2690.0,"2024-11-10"],["2024-11-01",2651.0,"2024-12-10"],["2024-12-01",2648.0,"2025-01-10"],["2025-01-01",2710.0,"2025-02-10"],["2025-02-01",2895.0,"2025-03-10"],["2025-03-01",2983.0,"2025-04-10"],["2025-04-01",3218.0,"2025-05-10"],["2025-05-01",3309.0,"2025-06-10"],["2025-06-01",3353.0,"2025-07-10"],["2025-07-01",3340.0,"2025-08-10"],["2025-08-01",3368.0,"2025-09-10"],["2025-09-01",3668.0,"2025-10-10"],["2025-10-01",4058.0,"2025-11-10"],["2025-11-01",4087.0,"2025-12-10"],["2025-12-01",4309.0,"2026-01-10"],["2026-01-01",4753.0,"2026-02-10"],["2026-02-01",5020.0,"2026-03-10"],["2026-03-01",4856.0,"2026-04-10"],["2026-04-01",4721.0,"2026-05-10"],["2026-05-01",4587.0,"2026-06-10"],["2026-06-01",4228.0,"2026-07-10"],["2026-07-01",4073.0,"2026-08-10"],["2026-08-01",4411.0,"2026-09-10"],["2026-09-01",4319.0,"2026-10-10"],["2026-10-01",4105.0,"2026-11-10"],["2026-11-01",3821.0,"2026-12-10"]],"henryhub":[["2006-12-01",6.58,"2007-01-10"],["2007-01-01",6.58,"2007-02-10"],["2007-02-01",7.97,"2007-03-10"],["2007-03-01",7.12,"2007-04-10"],["2007-04-01",7.59,"2007-05-10"],["2007-05-01",7.61,"2007-06-10"],["2007-06-01",7.3,"2007-07-10"],["2007-07-01",6.22,"2007-08-10"],["2007-08-01",6.2,"2007-09-10"],["2007-09-01",6.1,"2007-10-10"],["2007-10-01",6.8,"2007-11-10"],["2007-11-01",7.14,"2007-12-10"],["2007-12-01",7.15,"2008-01-10"],["2008-01-01",8.0,"2008-02-10"],["2008-02-01",8.55,"2008-03-10"],["2008-03-01",9.4,"2008-04-10"],["2008-04-01",10.13,"2008-05-10"],["2008-05-01",11.23,"2008-06-10"],["2008-06-01",12.68,"2008-07-10"],["2008-07-01",11.15,"2008-08-10"],["2008-08-01",8.25,"2008-09-10"],["2008-09-01",7.69,"2008-10-10"],["2008-10-01",6.73,"2008-11-10"],["2008-11-01",6.67,"2008-12-10"],["2008-12-01",5.79,"2009-01-10"],["2009-01-01",5.24,"2009-02-10"],["2009-02-01",4.52,"2009-03-10"],["2009-03-01",3.95,"2009-04-10"],["2009-04-01",3.5,"2009-05-10"],["2009-05-01",3.81,"2009-06-10"],["2009-06-01",3.8,"2009-07-10"],["2009-07-01",3.39,"2009-08-10"],["2009-08-01",3.15,"2009-09-10"],["2009-09-01",2.96,"2009-10-10"],["2009-10-01",4.02,"2009-11-10"],["2009-11-01",3.69,"2009-12-10"],["2009-12-01",5.37,"2010-01-10"],["2010-01-01",5.81,"2010-02-10"],["2010-02-01",5.34,"2010-03-10"],["2010-03-01",4.29,"2010-04-10"],["2010-04-01",4.01,"2010-05-10"],["2010-05-01",4.16,"2010-06-10"],["2010-06-01",4.79,"2010-07-10"],["2010-07-01",4.63,"2010-08-10"],["2010-08-01",4.31,"2010-09-10"],["2010-09-01",3.9,"2010-10-10"],["2010-10-01",3.43,"2010-11-10"],["2010-11-01",3.73,"2010-12-10"],["2010-12-01",4.24,"2011-01-10"],["2011-01-01",4.49,"2011-02-10"],["2011-02-01",4.07,"2011-03-10"],["2011-03-01",3.97,"2011-04-10"],["2011-04-01",4.24,"2011-05-10"],["2011-05-01",4.31,"2011-06-10"],["2011-06-01",4.55,"2011-07-10"],["2011-07-01",4.41,"2011-08-10"],["2011-08-01",4.05,"2011-09-10"],["2011-09-01",3.9,"2011-10-10"],["2011-10-01",3.57,"2011-11-10"],["2011-11-01",3.24,"2011-12-10"],["2011-12-01",3.16,"2012-01-10"],["2012-01-01",2.68,"2012-02-10"],["2012-02-01",2.52,"2012-03-10"],["2012-03-01",2.17,"2012-04-10"],["2012-04-01",1.95,"2012-05-10"],["2012-05-01",2.44,"2012-06-10"],["2012-06-01",2.46,"2012-07-10"],["2012-07-01",2.95,"2012-08-10"],["2012-08-01",2.84,"2012-09-10"],["2012-09-01",2.84,"2012-10-10"],["2012-10-01",3.32,"2012-11-10"],["2012-11-01",3.54,"2012-12-10"],["2012-12-01",3.34,"2013-01-10"],["2013-01-01",3.33,"2013-02-10"],["2013-02-01",3.33,"2013-03-10"],["2013-03-01",3.81,"2013-04-10"],["2013-04-01",4.17,"2013-05-10"],["2013-05-01",4.04,"2013-06-10"],["2013-06-01",3.83,"2013-07-10"],["2013-07-01",3.62,"2013-08-10"],["2013-08-01",3.43,"2013-09-10"],["2013-09-01",3.62,"2013-10-10"],["2013-10-01",3.67,"2013-11-10"],["2013-11-01",3.62,"2013-12-10"],["2013-12-01",4.24,"2014-01-10"],["2014-01-01",4.7,"2014-02-10"],["2014-02-01",5.97,"2014-03-10"],["2014-03-01",4.88,"2014-04-10"],["2014-04-01",4.63,"2014-05-10"],["2014-05-01",4.56,"2014-06-10"],["2014-06-01",4.57,"2014-07-10"],["2014-07-01",4.01,"2014-08-10"],["2014-08-01",3.88,"2014-09-10"],["2014-09-01",3.92,"2014-10-10"],["2014-10-01",3.77,"2014-11-10"],["2014-11-01",4.1,"2014-12-10"],["2014-12-01",3.43,"2015-01-10"],["2015-01-01",2.97,"2015-02-10"],["2015-02-01",2.85,"2015-03-10"],["2015-03-01",2.8,"2015-04-10"],["2015-04-01",2.58,"2015-05-10"],["2015-05-01",2.84,"2015-06-10"],["2015-06-01",2.77,"2015-07-10"],["2015-07-01",2.83,"2015-08-10"],["2015-08-01",2.76,"2015-09-10"],["2015-09-01",2.65,"2015-10-10"],["2015-10-01",2.32,"2015-11-10"],["2015-11-01",2.08,"2015-12-10"],["2015-12-01",1.92,"2016-01-10"],["2016-01-01",2.27,"2016-02-10"],["2016-02-01",1.96,"2016-03-10"],["2016-03-01",1.7,"2016-04-10"],["2016-04-01",1.9,"2016-05-10"],["2016-05-01",1.92,"2016-06-10"],["2016-06-01",2.57,"2016-07-10"],["2016-07-01",2.79,"2016-08-10"],["2016-08-01",2.79,"2016-09-10"],["2016-09-01",2.97,"2016-10-10"],["2016-10-01",2.95,"2016-11-10"],["2016-11-01",2.5,"2016-12-10"],["2016-12-01",3.58,"2017-01-10"],["2017-01-01",3.26,"2017-02-10"],["2017-02-01",2.82,"2017-03-10"],["2017-03-01",2.89,"2017-04-10"],["2017-04-01",3.08,"2017-05-10"],["2017-05-01",3.12,"2017-06-10"],["2017-06-01",2.94,"2017-07-10"],["2017-07-01",2.96,"2017-08-10"],["2017-08-01",2.88,"2017-09-10"],["2017-09-01",2.96,"2017-10-10"],["2017-10-01",2.86,"2017-11-10"],["2017-11-01",2.99,"2017-12-10"],["2017-12-01",2.76,"2018-01-10"],["2018-01-01",3.86,"2018-02-10"],["2018-02-01",2.67,"2018-03-10"],["2018-03-01",2.7,"2018-04-10"],["2018-04-01",2.78,"2018-05-10"],["2018-05-01",2.8,"2018-06-10"],["2018-06-01",2.95,"2018-07-10"],["2018-07-01",2.83,"2018-08-10"],["2018-08-01",2.96,"2018-09-10"],["2018-09-01",2.98,"2018-10-10"],["2018-10-01",3.28,"2018-11-10"],["2018-11-01",4.13,"2018-12-10"],["2018-12-01",3.98,"2019-01-10"],["2019-01-01",3.08,"2019-02-10"],["2019-02-01",2.72,"2019-03-10"],["2019-03-01",2.94,"2019-04-10"],["2019-04-01",2.65,"2019-05-10"],["2019-05-01",2.63,"2019-06-10"],["2019-06-01",2.4,"2019-07-10"],["2019-07-01",2.36,"2019-08-10"],["2019-08-01",2.22,"2019-09-10"],["2019-09-01",2.58,"2019-10-10"],["2019-10-01",2.33,"2019-11-10"],["2019-11-01",2.65,"2019-12-10"],["2019-12-01",2.24,"2020-01-10"],["2020-01-01",2.03,"2020-02-10"],["2020-02-01",1.92,"2020-03-10"],["2020-03-01",1.79,"2020-04-10"],["2020-04-01",1.74,"2020-05-10"],["2020-05-01",1.75,"2020-06-10"],["2020-06-01",1.61,"2020-07-10"],["2020-07-01",1.74,"2020-08-10"],["2020-08-01",2.3,"2020-09-10"],["2020-09-01",1.92,"2020-10-10"],["2020-10-01",2.25,"2020-11-10"],["2020-11-01",2.59,"2020-12-10"],["2020-12-01",2.54,"2021-01-10"],["2021-01-01",2.67,"2021-02-10"],["2021-02-01",5.07,"2021-03-10"],["2021-03-01",2.56,"2021-04-10"],["2021-04-01",2.61,"2021-05-10"],["2021-05-01",2.89,"2021-06-10"],["2021-06-01",3.23,"2021-07-10"],["2021-07-01",3.8,"2021-08-10"],["2021-08-01",4.05,"2021-09-10"],["2021-09-01",5.11,"2021-10-10"],["2021-10-01",5.48,"2021-11-10"],["2021-11-01",5.02,"2021-12-10"],["2021-12-01",3.73,"2022-01-10"],["2022-01-01",4.33,"2022-02-10"],["2022-02-01",4.66,"2022-03-10"],["2022-03-01",4.88,"2022-04-10"],["2022-04-01",6.53,"2022-05-10"],["2022-05-01",8.14,"2022-06-10"],["2022-06-01",7.67,"2022-07-10"],["2022-07-01",7.26,"2022-08-10"],["2022-08-01",8.79,"2022-09-10"],["2022-09-01",7.76,"2022-10-10"],["2022-10-01",5.62,"2022-11-10"],["2022-11-01",5.28,"2022-12-10"],["2022-12-01",5.5,"2023-01-10"],["2023-01-01",3.27,"2023-02-10"],["2023-02-01",2.38,"2023-03-10"],["2023-03-01",2.3,"2023-04-10"],["2023-04-01",2.16,"2023-05-10"],["2023-05-01",2.15,"2023-06-10"],["2023-06-01",2.18,"2023-07-10"],["2023-07-01",2.55,"2023-08-10"],["2023-08-01",2.58,"2023-09-10"],["2023-09-01",2.64,"2023-10-10"],["2023-10-01",2.99,"2023-11-10"],["2023-11-01",2.71,"2023-12-10"],["2023-12-01",2.53,"2024-01-10"],["2024-01-01",3.18,"2024-02-10"],["2024-02-01",1.72,"2024-03-10"],["2024-03-01",1.5,"2024-04-10"],["2024-04-01",1.6,"2024-05-10"],["2024-05-01",2.13,"2024-06-10"],["2024-06-01",2.51,"2024-07-10"],["2024-07-01",2.08,"2024-08-10"],["2024-08-01",1.99,"2024-09-10"],["2024-09-01",2.25,"2024-10-10"],["2024-10-01",2.21,"2024-11-10"],["2024-11-01",2.1,"2024-12-10"],["2024-12-01",3.02,"2025-01-10"],["2025-01-01",4.1,"2025-02-10"],["2025-02-01",4.22,"2025-03-10"],["2025-03-01",4.13,"2025-04-10"],["2025-04-01",3.4,"2025-05-10"],["2025-05-01",3.12,"2025-06-10"],["2025-06-01",3.02,"2025-07-10"],["2025-07-01",3.19,"2025-08-10"],["2025-08-01",2.91,"2025-09-10"],["2025-09-01",2.97,"2025-10-10"],["2025-10-01",3.2,"2025-11-10"],["2025-11-01",3.79,"2025-12-10"],["2025-12-01",4.25,"2026-01-10"],["2026-01-01",7.58,"2026-02-10"],["2026-02-01",3.61,"2026-03-10"],["2026-03-01",3.06,"2026-04-10"],["2026-04-01",2.77,"2026-05-10"],["2026-05-01",2.93,"2026-06-10"],["2026-06-01",3.15,"2026-07-10"],["2026-07-01",2.89,"2026-08-10"],["2026-08-01",2.77,"2026-09-10"],["2026-09-01",2.95,"2026-10-10"],["2026-10-01",2.96,"2026-11-10"],["2026-11-01",2.94,"2026-12-10"]],"europe_gas":[["2006-12-01",8.92,"2007-01-10"],["2007-01-01",8.59,"2007-02-10"],["2007-02-01",8.56,"2007-03-10"],["2007-03-01",8.37,"2007-04-10"],["2007-04-01",8.0,"2007-05-10"],["2007-05-01",7.98,"2007-06-10"],["2007-06-01",8.03,"2007-07-10"],["2007-07-01",8.13,"2007-08-10"],["2007-08-01",8.34,"2007-09-10"],["2007-09-01",8.54,"2007-10-10"],["2007-10-01",9.16,"2007-11-10"],["2007-11-01",9.47,"2007-12-10"],["2007-12-01",9.49,"2008-01-10"],["2008-01-01",10.7,"2008-02-10"],["2008-02-01",10.84,"2008-03-10"],["2008-03-01",11.04,"2008-04-10"],["2008-04-01",12.19,"2008-05-10"],["2008-05-01",12.38,"2008-06-10"],["2008-06-01",12.63,"2008-07-10"],["2008-07-01",14.37,"2008-08-10"],["2008-08-01",14.64,"2008-09-10"],["2008-09-01",14.85,"2008-10-10"],["2008-10-01",15.93,"2008-11-10"],["2008-11-01",15.81,"2008-12-10"],["2008-12-01",15.5,"2009-01-10"],["2009-01-01",13.89,"2009-02-10"],["2009-02-01",11.04,"2009-03-10"],["2009-03-01",10.9,"2009-04-10"],["2009-04-01",8.51,"2009-05-10"],["2009-05-01",8.09,"2009-06-10"],["2009-06-01",7.95,"2009-07-10"],["2009-07-01",6.67,"2009-08-10"],["2009-08-01",6.92,"2009-09-10"],["2009-09-01",7.13,"2009-10-10"],["2009-10-01",7.6,"2009-11-10"],["2009-11-01",7.81,"2009-12-10"],["2009-12-01",8.01,"2010-01-10"],["2010-01-01",8.8,"2010-02-10"],["2010-02-01",8.8,"2010-03-10"],["2010-03-01",8.93,"2010-04-10"],["2010-04-01",7.52,"2010-05-10"],["2010-05-01",7.27,"2010-06-10"],["2010-06-01",7.74,"2010-07-10"],["2010-07-01",8.04,"2010-08-10"],["2010-08-01",8.45,"2010-09-10"],["2010-09-01",8.28,"2010-10-10"],["2010-10-01",8.29,"2010-11-10"],["2010-11-01",8.59,"2010-12-10"],["2010-12-01",8.74,"2011-01-10"],["2011-01-01",9.61,"2011-02-10"],["2011-02-01",9.36,"2011-03-10"],["2011-03-01",9.37,"2011-04-10"],["2011-04-01",10.36,"2011-05-10"],["2011-05-01",10.3,"2011-06-10"],["2011-06-01",10.26,"2011-07-10"],["2011-07-01",10.99,"2011-08-10"],["2011-08-01",10.81,"2011-09-10"],["2011-09-01",10.85,"2011-10-10"],["2011-10-01",11.42,"2011-11-10"],["2011-11-01",11.32,"2011-12-10"],["2011-12-01",11.53,"2012-01-10"],["2012-01-01",11.45,"2012-02-10"],["2012-02-01",11.12,"2012-03-10"],["2012-03-01",11.97,"2012-04-10"],["2012-04-01",11.42,"2012-05-10"],["2012-05-01",11.64,"2012-06-10"],["2012-06-01",11.49,"2012-07-10"],["2012-07-01",11.13,"2012-08-10"],["2012-08-01",11.18,"2012-09-10"],["2012-09-01",11.08,"2012-10-10"],["2012-10-01",11.58,"2012-11-10"],["2012-11-01",11.83,"2012-12-10"],["2012-12-01",11.79,"2013-01-10"],["2013-01-01",11.87,"2013-02-10"],["2013-02-01",11.77,"2013-03-10"],["2013-03-01",11.87,"2013-04-10"],["2013-04-01",12.88,"2013-05-10"],["2013-05-01",12.29,"2013-06-10"],["2013-06-01",11.92,"2013-07-10"],["2013-07-01",11.6,"2013-08-10"],["2013-08-01",11.64,"2013-09-10"],["2013-09-01",11.25,"2013-10-10"],["2013-10-01",11.37,"2013-11-10"],["2013-11-01",11.42,"2013-12-10"],["2013-12-01",11.55,"2014-01-10"],["2014-01-01",11.59,"2014-02-10"],["2014-02-01",11.3,"2014-03-10"],["2014-03-01",10.88,"2014-04-10"],["2014-04-01",10.73,"2014-05-10"],["2014-05-01",10.2,"2014-06-10"],["2014-06-01",9.77,"2014-07-10"],["2014-07-01",9.27,"2014-08-10"],["2014-08-01",9.14,"2014-09-10"],["2014-09-01",9.24,"2014-10-10"],["2014-10-01",9.77,"2014-11-10"],["2014-11-01",8.9,"2014-12-10"],["2014-12-01",9.83,"2015-01-10"],["2015-01-01",9.25,"2015-02-10"],["2015-02-01",8.27,"2015-03-10"],["2015-03-01",8.27,"2015-04-10"],["2015-04-01",6.77,"2015-05-10"],["2015-05-01",6.68,"2015-06-10"],["2015-06-01",6.67,"2015-07-10"],["2015-07-01",6.69,"2015-08-10"],["2015-08-01",6.35,"2015-09-10"],["2015-09-01",6.28,"2015-10-10"],["2015-10-01",6.03,"2015-11-10"],["2015-11-01",5.5,"2015-12-10"],["2015-12-01",5.09,"2016-01-10"],["2016-01-01",4.4,"2016-02-10"],["2016-02-01",3.97,"2016-03-10"],["2016-03-01",3.91,"2016-04-10"],["2016-04-01",3.97,"2016-05-10"],["2016-05-01",4.33,"2016-06-10"],["2016-06-01",4.76,"2016-07-10"],["2016-07-01",4.67,"2016-08-10"],["2016-08-01",4.05,"2016-09-10"],["2016-09-01",4.25,"2016-10-10"],["2016-10-01",5.34,"2016-11-10"],["2016-11-01",5.69,"2016-12-10"],["2016-12-01",5.42,"2017-01-10"],["2017-01-01",6.14,"2017-02-10"],["2017-02-01",6.05,"2017-03-10"],["2017-03-01",5.0,"2017-04-10"],["2017-04-01",5.01,"2017-05-10"],["2017-05-01",5.06,"2017-06-10"],["2017-06-01",4.89,"2017-07-10"],["2017-07-01",5.0,"2017-08-10"],["2017-08-01",5.48,"2017-09-10"],["2017-09-01",5.96,"2017-10-10"],["2017-10-01",6.18,"2017-11-10"],["2017-11-01",6.69,"2017-12-10"],["2017-12-01",7.14,"2018-01-10"],["2018-01-01",6.66,"2018-02-10"],["2018-02-01",6.72,"2018-03-10"],["2018-03-01",6.7,"2018-04-10"],["2018-04-01",6.93,"2018-05-10"],["2018-05-01",7.49,"2018-06-10"],["2018-06-01",7.45,"2018-07-10"],["2018-07-01",7.6,"2018-08-10"],["2018-08-01",8.08,"2018-09-10"],["2018-09-01",9.52,"2018-10-10"],["2018-10-01",8.79,"2018-11-10"],["2018-11-01",8.27,"2018-12-10"],["2018-12-01",7.98,"2019-01-10"],["2019-01-01",7.26,"2019-02-10"],["2019-02-01",6.01,"2019-03-10"],["2019-03-01",5.18,"2019-04-10"],["2019-04-01",4.92,"2019-05-10"],["2019-05-01",4.34,"2019-06-10"],["2019-06-01",3.59,"2019-07-10"],["2019-07-01",3.62,"2019-08-10"],["2019-08-01",3.68,"2019-09-10"],["2019-09-01",4.21,"2019-10-10"],["2019-10-01",5.06,"2019-11-10"],["2019-11-01",5.15,"2019-12-10"],["2019-12-01",4.62,"2020-01-10"],["2020-01-01",3.63,"2020-02-10"],["2020-02-01",2.91,"2020-03-10"],["2020-03-01",2.72,"2020-04-10"],["2020-04-01",2.12,"2020-05-10"],["2020-05-01",1.58,"2020-06-10"],["2020-06-01",1.75,"2020-07-10"],["2020-07-01",1.8,"2020-08-10"],["2020-08-01",2.86,"2020-09-10"],["2020-09-01",3.95,"2020-10-10"],["2020-10-01",4.89,"2020-11-10"],["2020-11-01",4.84,"2020-12-10"],["2020-12-01",5.86,"2021-01-10"],["2021-01-01",7.27,"2021-02-10"],["2021-02-01",6.16,"2021-03-10"],["2021-03-01",6.13,"2021-04-10"],["2021-04-01",7.15,"2021-05-10"],["2021-05-01",8.91,"2021-06-10"],["2021-06-01",10.3,"2021-07-10"],["2021-07-01",12.51,"2021-08-10"],["2021-08-01",15.43,"2021-09-10"],["2021-09-01",22.84,"2021-10-10"],["2021-10-01",31.05,"2021-11-10"],["2021-11-01",27.62,"2021-12-10"],["2021-12-01",38.03,"2022-01-10"],["2022-01-01",28.26,"2022-02-10"],["2022-02-01",27.23,"2022-03-10"],["2022-03-01",42.39,"2022-04-10"],["2022-04-01",32.2,"2022-05-10"],["2022-05-01",29.17,"2022-06-10"],["2022-06-01",33.56,"2022-07-10"],["2022-07-01",51.33,"2022-08-10"],["2022-08-01",70.04,"2022-09-10"],["2022-09-01",59.1,"2022-10-10"],["2022-10-01",39.02,"2022-11-10"],["2022-11-01",35.72,"2022-12-10"],["2022-12-01",36.04,"2023-01-10"],["2023-01-01",20.18,"2023-02-10"],["2023-02-01",16.54,"2023-03-10"],["2023-03-01",13.81,"2023-04-10"],["2023-04-01",13.52,"2023-05-10"],["2023-05-01",10.11,"2023-06-10"],["2023-06-01",10.35,"2023-07-10"],["2023-07-01",9.55,"2023-08-10"],["2023-08-01",11.19,"2023-09-10"],["2023-09-01",11.55,"2023-10-10"],["2023-10-01",14.57,"2023-11-10"],["2023-11-01",14.49,"2023-12-10"],["2023-12-01",11.51,"2024-01-10"],["2024-01-01",9.56,"2024-02-10"],["2024-02-01",8.15,"2024-03-10"],["2024-03-01",8.55,"2024-04-10"],["2024-04-01",9.09,"2024-05-10"],["2024-05-01",10.12,"2024-06-10"],["2024-06-01",10.87,"2024-07-10"],["2024-07-01",10.35,"2024-08-10"],["2024-08-01",12.37,"2024-09-10"],["2024-09-01",11.78,"2024-10-10"],["2024-10-01",12.92,"2024-11-10"],["2024-11-01",13.93,"2024-12-10"],["2024-12-01",13.86,"2025-01-10"],["2025-01-01",14.66,"2025-02-10"],["2025-02-01",15.34,"2025-03-10"],["2025-03-01",13.24,"2025-04-10"],["2025-04-01",11.59,"2025-05-10"],["2025-05-01",11.66,"2025-06-10"],["2025-06-01",12.37,"2025-07-10"],["2025-07-01",11.62,"2025-08-10"],["2025-08-01",11.15,"2025-09-10"],["2025-09-01",11.12,"2025-10-10"],["2025-10-01",10.89,"2025-11-10"],["2025-11-01",10.42,"2025-12-10"],["2025-12-01",9.48,"2026-01-10"],["2026-01-01",11.76,"2026-02-10"],["2026-02-01",11.24,"2026-03-10"],["2026-03-01",17.91,"2026-04-10"],["2026-04-01",15.41,"2026-05-10"],["2026-05-01",16.17,"2026-06-10"],["2026-06-01",15.17,"2026-07-10"],["2026-07-01",18.06,"2026-08-10"],["2026-08-01",21.11,"2026-09-10"],["2026-09-01",25.42,"2026-10-10"],["2026-10-01",28.5,"2026-11-10"],["2026-11-01",28.37,"2026-12-10"]],"usd_egp_monthly":[["2006-09-01",5.7326,"2006-10-30"],["2006-10-01",5.7299,"2006-11-30"],["2006-11-01",5.7162,"2006-12-30"],["2006-12-01",5.7086,"2007-01-30"],["2007-01-01",5.6971,"2007-03-02"],["2007-02-01",5.6906,"2007-03-30"],["2007-03-01",5.6921,"2007-04-30"],["2007-04-01",5.6836,"2007-05-30"],["2007-05-01",5.6822,"2007-06-30"],["2007-06-01",5.6886,"2007-07-30"],["2007-07-01",5.6721,"2007-08-30"],["2007-08-01",5.6477,"2007-09-30"],["2007-09-01",5.619,"2007-10-30"],["2007-10-01",5.5322,"2007-11-30"],["2007-11-01",5.5,"2007-12-30"],["2007-12-01",5.52,"2008-01-30"],["2008-01-01",5.5,"2008-03-01"],["2008-02-01",5.5,"2008-03-30"],["2008-03-01",5.46,"2008-04-30"],["2008-04-01",5.42,"2008-05-30"],["2008-05-01",5.34,"2008-06-30"],["2008-06-01",5.34,"2008-07-30"],["2008-07-01",5.31,"2008-08-30"],["2008-08-01",5.33,"2008-09-30"],["2008-09-01",5.42,"2008-10-30"],["2008-10-01",5.55,"2008-11-30"],["2008-11-01",5.52,"2008-12-30"],["2008-12-01",5.5,"2009-01-30"],["2009-01-01",5.52,"2009-03-02"],["2009-02-01",5.57,"2009-03-30"],["2009-03-01",5.63,"2009-04-30"],["2009-04-01",5.62,"2009-05-30"],["2009-05-01",5.61,"2009-06-30"],["2009-06-01",5.6,"2009-07-30"],["2009-07-01",5.56568,"2009-08-30"],["2009-08-01",5.52811818181818,"2009-09-30"],["2009-09-01",5.50396,"2009-10-30"],["2009-10-01",5.46267,"2009-11-30"],["2009-11-01",5.450355,"2009-12-30"],["2009-12-01",5.47385652173913,"2010-01-30"],["2010-01-01",5.43729473684211,"2010-03-02"],["2010-02-01",5.471595,"2010-03-30"],["2010-03-01",5.47502173913043,"2010-04-30"],["2010-04-01",5.51184444444444,"2010-05-30"],["2010-05-01",5.60420454545455,"2010-06-30"],["2010-06-01",5.66435454545454,"2010-07-30"],["2010-07-01",5.6853,"2010-08-30"],["2010-08-01",5.6811,"2010-09-30"],["2010-09-01",5.6909,"2010-10-30"],["2010-10-01",5.7148,"2010-11-30"],["2010-11-01",5.7442,"2010-12-30"],["2010-12-01",5.7827,"2011-01-30"],["2011-01-01",5.7973,"2011-03-02"],["2011-02-01",5.8835,"2011-03-30"],["2011-03-01",5.9187,"2011-04-30"],["2011-04-01",5.9466,"2011-05-30"],["2011-05-01",5.93453181818182,"2011-06-30"],["2011-06-01",5.9371,"2011-07-30"],["2011-07-01",5.9452,"2011-08-30"],["2011-08-01",5.9491,"2011-09-30"],["2011-09-01",5.9508,"2011-10-30"],["2011-10-01",5.9557,"2011-11-30"],["2011-11-01",5.9715,"2011-12-30"],["2011-12-01",6.0039,"2012-01-30"],["2012-01-01",6.0226,"2012-03-01"],["2012-02-01",6.0226,"2012-03-30"],["2012-03-01",6.0223,"2012-04-30"],["2012-04-01",6.029,"2012-05-30"],["2012-05-01",6.028,"2012-06-30"],["2012-06-01",6.0333,"2012-07-30"],["2012-07-01",6.0465,"2012-08-30"],["2012-08-01",6.0664,"2012-09-30"],["2012-09-01",6.0794,"2012-10-30"],["2012-10-01",6.0854,"2012-11-30"],["2012-11-01",6.0898,"2012-12-30"],["2012-12-01",6.1474,"2013-01-30"],["2013-01-01",6.5456,"2013-03-02"],["2013-02-01",6.7138,"2013-03-30"],["2013-03-01",6.7712,"2013-04-30"],["2013-04-01",6.86,"2013-05-30"],["2013-05-01",6.9636,"2013-06-30"],["2013-06-01",6.9906,"2013-07-30"],["2013-07-01",7.0065,"2013-08-30"],["2013-08-01",7.0187,"2013-09-30"],["2013-09-01",6.9053,"2013-10-30"],["2013-10-01",6.8857,"2013-11-30"],["2013-11-01",6.8843,"2013-12-30"],["2013-12-01",6.8986,"2014-01-30"],["2014-01-01",6.943,"2014-03-02"],["2014-02-01",6.9562,"2014-03-30"],["2014-03-01",6.95830272727273,"2014-04-30"],["2014-04-01",6.9781,"2014-05-30"],["2014-05-01",7.0808,"2014-06-30"],["2014-06-01",7.1429,"2014-07-30"],["2014-07-01",7.1453,"2014-08-30"],["2014-08-01",7.145,"2014-09-30"],["2014-09-01",7.145,"2014-10-30"],["2014-10-01",7.1463,"2014-11-30"],["2014-11-01",7.1454,"2014-12-30"],["2014-12-01",7.145,"2015-01-30"],["2015-01-01",7.2593,"2015-03-02"],["2015-02-01",7.5995,"2015-03-30"],["2015-03-01",7.6023,"2015-04-30"],["2015-04-01",7.6038,"2015-05-30"],["2015-05-01",7.6058,"2015-06-30"],["2015-06-01",7.6056,"2015-07-30"],["2015-07-01",7.8006,"2015-08-30"],["2015-08-01",7.8076,"2015-09-30"],["2015-09-01",7.8076,"2015-10-30"],["2015-10-01",7.9158,"2015-11-30"],["2015-11-01",7.8794,"2015-12-30"],["2015-12-01",7.8078,"2016-01-30"],["2016-01-01",7.8077,"2016-03-01"],["2016-02-01",7.8073,"2016-03-30"],["2016-03-01",8.452,"2016-04-30"],["2016-04-01",8.857247,"2016-05-30"],["2016-05-01",8.8573,"2016-06-30"],["2016-06-01",8.85732857142857,"2016-07-30"],["2016-07-01",8.8574,"2016-08-30"],["2016-08-01",8.8581,"2016-09-30"],["2016-09-01",8.85726,"2016-10-30"],["2016-10-01",8.85814389112903,"2016-11-30"],["2016-11-01",15.81253,"2016-12-30"],["2016-12-01",18.4225,"2017-01-30"],["2017-01-01",18.5991,"2017-03-02"],["2017-02-01",16.90407,"2017-03-30"],["2017-03-01",17.6472994652406,"2017-04-30"],["2017-04-01",18.02582,"2017-05-30"],["2017-05-01",18.0310590909091,"2017-06-30"],["2017-06-01",18.0398764705882,"2017-07-30"],["2017-07-01",17.8615904761905,"2017-08-30"],["2017-08-01",17.7138,"2017-09-30"],["2017-09-01",17.6133737024222,"2017-10-30"],["2017-10-01",17.59748,"2017-11-30"],["2017-11-01",17.6138,"2017-12-30"],["2017-12-01",17.7431329754124,"2018-01-30"],["2018-01-01",17.6529756944444,"2018-03-02"],["2018-02-01",17.6235583333333,"2018-03-30"],["2018-03-01",17.5763111111111,"2018-04-30"],["2018-04-01",17.63139,"2018-05-30"],["2018-05-01",17.7829,"2018-06-30"],["2018-06-01",17.8251682098765,"2018-07-30"],["2018-07-01",17.84004,"2018-08-30"],["2018-08-01",17.8340740740741,"2018-09-30"],["2018-09-01",17.8556076388889,"2018-10-30"],["2018-10-01",17.85922,"2018-11-30"],["2018-11-01",17.86144,"2018-12-30"],["2018-12-01",17.8648,"2019-01-30"],["2019-01-01",17.80474,"2019-03-02"],["2019-02-01",17.529705,"2019-03-30"],["2019-03-01",17.3338857142857,"2019-04-30"],["2019-04-01",17.2229105263158,"2019-05-30"],["2019-05-01",16.9720714285714,"2019-06-30"],["2019-06-01",16.6839823529412,"2019-07-30"],["2019-07-01",16.5553428571429,"2019-08-30"],["2019-08-01",16.5192388888889,"2019-09-30"],["2019-09-01",16.3482818181818,"2019-10-30"],["2019-10-01",16.1733727272727,"2019-11-30"],["2019-11-01",16.0734421052632,"2019-12-30"],["2019-12-01",16.0300086956522,"2020-01-30"],["2020-01-01",15.828995,"2020-03-01"],["2020-02-01",15.62848,"2020-03-30"],["2020-03-01",15.66497,"2020-04-30"],["2020-04-01",15.69869,"2020-05-30"],["2020-05-01",15.72356,"2020-06-30"],["2020-06-01",16.1018,"2020-07-30"],["2020-07-01",15.9431,"2020-08-30"],["2020-08-01",15.88034,"2020-09-30"],["2020-09-01",15.72332,"2020-10-30"],["2020-10-01",15.65602,"2020-11-30"],["2020-11-01",15.6162,"2020-12-30"],["2020-12-01",15.6446,"2021-01-30"],["2021-01-01",15.6529,"2021-03-02"],["2021-02-01",15.6155,"2021-03-30"],["2021-03-01",15.6632,"2021-04-30"],["2021-04-01",15.6393,"2021-05-30"],["2021-05-01",15.6162545454545,"2021-06-30"],["2021-06-01",15.6163,"2021-07-30"],["2021-07-01",15.6403625,"2021-08-30"],["2021-08-01",15.6499681818182,"2021-09-30"],["2021-09-01",15.6583045454545,"2021-10-30"],["2021-10-01",15.6601421052632,"2021-11-30"],["2021-11-01",15.6605863636364,"2021-12-30"],["2021-12-01",15.6615090909091,"2022-01-30"],["2022-01-01",15.66098,"2022-03-02"],["2022-02-01",15.660865,"2022-03-30"],["2022-03-01",16.6836913043478,"2022-04-30"],["2022-04-01",18.3578111111111,"2022-05-30"],["2022-05-01",18.3806222222222,"2022-06-30"],["2022-06-01",18.6756285714286,"2022-07-30"],["2022-07-01",18.85990625,"2022-08-30"],["2022-08-01",19.0982826086957,"2022-09-30"],["2022-09-01",19.3442142857143,"2022-10-30"],["2022-10-01",20.1971571428571,"2022-11-30"],["2022-11-01",24.3823136363636,"2022-12-30"],["2022-12-01",24.6238047619048,"2023-01-30"],["2023-01-01",28.713535,"2023-03-02"],["2023-02-01",30.43372,"2023-03-30"],["2023-03-01",30.8001863636364,"2023-04-30"],["2023-04-01",30.838,"2023-05-30"],["2023-05-01",30.8386136363636,"2023-06-30"],["2023-06-01",30.8423055555556,"2023-07-30"],["2023-07-01",30.84225,"2023-08-30"],["2023-08-01",30.8421826086957,"2023-09-30"],["2023-09-01",30.8423,"2023-10-30"],["2023-10-01",30.8416045454546,"2023-11-30"],["2023-11-01",30.8414,"2023-12-30"],["2023-12-01",30.8408666666667,"2024-01-30"],["2024-01-01",30.84112,"2024-03-01"],["2024-02-01",30.8414,"2024-03-30"],["2024-03-01",45.3564,"2024-04-30"],["2024-04-01",47.833,"2024-05-30"],["2024-05-01",47.1329,"2024-06-30"],["2024-06-01",47.6971,"2024-07-30"],["2024-07-01",48.14886,"2024-08-30"],["2024-08-01",48.89778,"2024-09-30"],["2024-09-01",48.42223,"2024-10-30"],["2024-10-01",48.55651,"2024-11-30"],["2024-11-01",49.3501,"2024-12-30"],["2024-12-01",50.51372,"2025-01-30"],["2025-01-01",50.36767,"2025-03-02"],["2025-02-01",50.4448,"2025-03-30"],["2025-03-01",50.5638,"2025-04-30"],["2025-04-01",51.0197,"2025-05-30"],["2025-05-01",50.1647,"2025-06-30"],["2025-06-01",49.9774,"2025-07-30"],["2025-07-01",49.2009,"2025-08-30"],["2025-08-01",48.4336,"2025-09-30"],["2025-09-01",48.1706,"2025-10-30"],["2025-10-01",47.5276,"2025-11-30"],["2025-11-01",47.3451,"2025-12-30"],["2025-12-01",47.5172,"2026-01-30"],["2026-01-01",47.1991,"2026-03-02"],["2026-02-01",47.1484,"2026-03-30"],["2026-03-01",51.9469,"2026-04-30"],["2026-04-01",52.9108,"2026-05-30"],["2026-05-01",52.9655,"2026-06-30"],["2026-06-01",50.6727,"2026-07-30"],["2026-07-01",50.2505,"2026-08-30"],["2026-08-01",50.3017,"2026-09-30"]],"gold_gram24_theoretical":[["2006-12-01",115.6275,"2007-01-30"],["2007-01-01",115.5778,"2007-03-02"],["2007-02-01",121.6664,"2007-03-30"],["2007-03-01",119.8684,"2007-04-30"],["2007-04-01",124.075,"2007-05-30"],["2007-05-01",121.8522,"2007-06-30"],["2007-06-01",119.9776,"2007-07-30"],["2007-07-01",121.2709,"2007-08-30"],["2007-08-01",120.7492,"2007-09-30"],["2007-09-01",128.807,"2007-10-30"],["2007-10-01",134.2876,"2007-11-30"],["2007-11-01",142.5243,"2007-12-30"],["2007-12-01",142.5101,"2008-01-30"],["2008-01-01",157.3779,"2008-03-01"],["2008-02-01",163.0364,"2008-03-30"],["2008-03-01",169.9257,"2008-04-30"],["2008-04-01",158.5739,"2008-05-30"],["2008-05-01",152.628,"2008-06-30"],["2008-06-01",152.628,"2008-07-30"],["2008-07-01",160.4772,"2008-08-30"],["2008-08-01",143.774,"2008-09-30"],["2008-09-01",144.6333,"2008-10-30"],["2008-10-01",143.9984,"2008-11-30"],["2008-11-01",135.0563,"2008-12-30"],["2008-12-01",144.2926,"2009-01-30"],["2009-01-01",152.4486,"2009-03-02"],["2009-02-01",168.8721,"2009-03-30"],["2009-03-01",167.252,"2009-04-30"],["2009-04-01",160.8116,"2009-05-30"],["2009-05-01",167.5597,"2009-06-30"],["2009-06-01",170.3218,"2009-07-30"],["2009-07-01",167.1307,"2009-08-30"],["2009-08-01",168.6687,"2009-09-30"],["2009-09-01",176.4256,"2009-10-30"],["2009-10-01",183.181,"2009-11-30"],["2009-11-01",197.4876,"2009-12-30"],["2009-12-01",199.747,"2010-01-30"],["2010-01-01",195.441,"2010-03-02"],["2010-02-01",192.6279,"2010-03-30"],["2010-03-01",195.917,"2010-04-30"],["2010-04-01",203.6142,"2010-05-30"],["2010-05-01",217.1161,"2010-06-30"],["2010-06-01",224.5456,"2010-07-30"],["2010-07-01",218.0645,"2010-08-30"],["2010-08-01",222.1044,"2010-09-30"],["2010-09-01",232.5507,"2010-10-30"],["2010-10-01",246.5725,"2010-11-30"],["2010-11-01",253.012,"2010-12-30"],["2010-12-01",258.6121,"2011-01-30"],["2011-01-01",253.487,"2011-03-02"],["2011-02-01",260.0935,"2011-03-30"],["2011-03-01",270.7836,"2011-04-30"],["2011-04-01",283.1489,"2011-05-30"],["2011-05-01",288.6798,"2011-06-30"],["2011-06-01",291.8589,"2011-07-30"],["2011-07-01",300.6673,"2011-08-30"],["2011-08-01",336.4404,"2011-09-30"],["2011-09-01",339.0238,"2011-10-30"],["2011-10-01",319.006,"2011-11-30"],["2011-11-01",333.8675,"2011-12-30"],["2011-12-01",316.569,"2012-01-30"],["2012-01-01",320.2658,"2012-03-01"],["2012-02-01",337.8862,"2012-03-30"],["2012-03-01",324.5095,"2012-04-30"],["2012-04-01",319.637,"2012-05-30"],["2012-05-01",307.9557,"2012-06-30"],["2012-06-01",310.1662,"2012-07-30"],["2012-07-01",309.8728,"2012-08-30"],["2012-08-01",317.914,"2012-09-30"],["2012-09-01",341.0729,"2012-10-30"],["2012-10-01",341.8008,"2012-11-30"],["2012-11-01",337.1532,"2012-12-30"],["2012-12-01",333.0293,"2013-01-30"],["2013-01-01",351.8656,"2013-03-02"],["2013-02-01",351.4098,"2013-03-30"],["2013-03-01",346.7947,"2013-04-30"],["2013-04-01",328.1845,"2013-05-30"],["2013-05-01",316.5733,"2013-06-30"],["2013-06-01",301.8433,"2013-07-30"],["2013-07-01",289.6898,"2013-08-30"],["2013-08-01",305.0875,"2013-09-30"],["2013-09-01",299.4922,"2013-10-30"],["2013-10-01",291.558,"2013-11-30"],["2013-11-01",282.424,"2013-12-30"],["2013-12-01",271.0337,"2014-01-30"],["2014-01-01",277.689,"2014-03-02"],["2014-02-01",290.7411,"2014-03-30"],["2014-03-01",298.8827,"2014-04-30"],["2014-04-01",291.2078,"2014-05-30"],["2014-05-01",293.4447,"2014-06-30"],["2014-06-01",293.7218,"2014-07-30"],["2014-07-01",301.1717,"2014-08-30"],["2014-08-01",297.4836,"2014-09-30"],["2014-09-01",284.16,"2014-10-30"],["2014-10-01",280.7654,"2014-11-30"],["2014-11-01",269.9327,"2014-12-30"],["2014-12-01",275.8902,"2015-01-30"],["2015-01-01",291.9733,"2015-03-02"],["2015-02-01",299.7924,"2015-03-30"],["2015-03-01",288.1707,"2015-04-30"],["2015-04-01",293.1169,"2015-05-30"],["2015-05-01",293.194,"2015-06-30"],["2015-06-01",289.0294,"2015-07-30"],["2015-07-01",282.8969,"2015-08-30"],["2015-08-01",280.6405,"2015-09-30"],["2015-09-01",282.3977,"2015-10-30"],["2015-10-01",294.9642,"2015-11-30"],["2015-11-01",275.1149,"2015-12-30"],["2015-12-01",270.1046,"2016-01-30"],["2016-01-01",275.6237,"2016-03-01"],["2016-02-01",301.2126,"2016-03-30"],["2016-03-01",338.3139,"2016-04-30"],["2016-04-01",353.6807,"2016-05-30"],["2016-05-01",359.0935,"2016-06-30"],["2016-06-01",363.3662,"2016-07-30"],["2016-07-01",380.7402,"2016-08-30"],["2016-08-01",381.6247,"2016-09-30"],["2016-09-01",377.8865,"2016-10-30"],["2016-10-01",360.8365,"2016-11-30"],["2016-11-01",629.3802,"2016-12-30"],["2016-12-01",685.2878,"2017-01-30"],["2017-01-01",712.7861,"2017-03-02"],["2017-02-01",670.6524,"2017-03-30"],["2017-03-01",698.4372,"2017-04-30"],["2017-04-01",734.2817,"2017-05-30"],["2017-05-01",722.3212,"2017-06-30"],["2017-06-01",730.7943,"2017-07-30"],["2017-07-01",710.3639,"2017-08-30"],["2017-08-01",730.6838,"2017-09-30"],["2017-09-01",744.096,"2017-10-30"],["2017-10-01",724.1883,"2017-11-30"],["2017-11-01",725.9925,"2017-12-30"],["2017-12-01",721.0551,"2018-01-30"],["2018-01-01",755.4175,"2018-03-02"],["2018-02-01",754.1587,"2018-03-30"],["2018-03-01",748.7463,"2018-04-30"],["2018-04-01",756.7612,"2018-05-30"],["2018-05-01",744.9688,"2018-06-30"],["2018-06-01",734.7045,"2018-07-30"],["2018-07-01",710.0804,"2018-08-30"],["2018-08-01",689.2013,"2018-09-30"],["2018-09-01",687.7372,"2018-10-30"],["2018-10-01",697.6375,"2018-11-30"],["2018-11-01",701.1698,"2018-12-30"],["2018-12-01",717.9583,"2019-01-30"],["2019-01-01",739.5869,"2019-03-02"],["2019-02-01",743.9429,"2019-03-30"],["2019-03-01",725.0439,"2019-04-30"],["2019-04-01",712.096,"2019-05-30"],["2019-05-01",700.6336,"2019-06-30"],["2019-06-01",728.971,"2019-07-30"],["2019-07-01",752.0928,"2019-08-30"],["2019-08-01",796.6588,"2019-09-30"],["2019-09-01",794.1959,"2019-10-30"],["2019-10-01",777.3791,"2019-11-30"],["2019-11-01",760.1733,"2019-12-30"],["2019-12-01",762.2422,"2020-01-30"],["2020-01-01",794.4148,"2020-03-01"],["2020-02-01",802.4403,"2020-03-30"],["2020-03-01",801.7956,"2020-04-30"],["2020-04-01",849.4515,"2020-05-30"],["2020-05-01",867.4795,"2020-06-30"],["2020-06-01",896.6302,"2020-07-30"],["2020-07-01",946.74,"2020-08-30"],["2020-08-01",1005.3021,"2020-09-30"],["2020-09-01",971.6027,"2020-10-30"],["2020-10-01",956.3702,"2020-11-30"],["2020-11-01",936.8673,"2020-12-30"],["2020-12-01",934.5472,"2021-01-30"],["2021-01-01",939.5723,"2021-03-02"],["2021-02-01",907.7064,"2021-03-30"],["2021-03-01",865.1566,"2021-04-30"],["2021-04-01",884.9547,"2021-05-30"],["2021-05-01",928.8373,"2021-06-30"],["2021-06-01",921.3089,"2021-07-30"],["2021-07-01",909.1516,"2021-08-30"],["2021-08-01",898.1373,"2021-09-30"],["2021-09-01",893.5815,"2021-10-30"],["2021-10-01",894.6933,"2021-11-30"],["2021-11-01",917.3762,"2021-12-30"],["2021-12-01",901.3173,"2022-01-30"],["2022-01-01",914.3782,"2022-03-02"],["2022-02-01",934.5118,"2022-03-30"],["2022-03-01",1044.8938,"2022-04-30"],["2022-04-01",1143.251,"2022-05-30"],["2022-05-01",1092.6679,"2022-06-30"],["2022-06-01",1102.9998,"2022-07-30"],["2022-07-01",1050.822,"2022-08-30"],["2022-08-01",1083.7524,"2022-09-30"],["2022-09-01",1045.4659,"2022-10-30"],["2022-10-01",1080.5245,"2022-11-30"],["2022-11-01",1352.244,"2022-12-30"],["2022-12-01",1423.4293,"2023-01-30"],["2023-01-01",1752.1607,"2023-03-02"],["2023-02-01",1815.0559,"2023-03-30"],["2023-03-01",1894.3463,"2023-04-30"],["2023-04-01",1982.9294,"2023-05-30"],["2023-05-01",1975.037,"2023-06-30"],["2023-06-01",1926.6849,"2023-07-30"],["2023-07-01",1934.6143,"2023-08-30"],["2023-08-01",1902.8789,"2023-09-30"],["2023-09-01",1899.9113,"2023-10-30"],["2023-10-01",1899.8685,"2023-11-30"],["2023-11-01",1967.2829,"2023-12-30"],["2023-12-01",2008.8943,"2024-01-30"],["2024-01-01",2016.8433,"2024-03-01"],["2024-02-01",2005.9543,"2024-03-30"],["2024-03-01",3146.8865,"2024-04-30"],["2024-04-01",3584.7672,"2024-05-30"],["2024-05-01",3562.6065,"2024-06-30"],["2024-06-01",3566.9149,"2024-07-30"],["2024-07-01",3712.1563,"2024-08-30"],["2024-08-01",3883.0873,"2024-09-30"],["2024-09-01",4002.5607,"2024-10-30"],["2024-10-01",4199.4344,"2024-11-30"],["2024-11-01",4206.1894,"2024-12-30"],["2024-12-01",4300.4945,"2025-01-30"],["2025-01-01",4388.4607,"2025-03-02"],["2025-02-01",4695.221,"2025-03-30"],["2025-03-01",4849.3555,"2025-04-30"],["2025-04-01",5278.5544,"2025-05-30"],["2025-05-01",5336.8629,"2025-06-30"],["2025-06-01",5387.6363,"2025-07-30"],["2025-07-01",5283.3645,"2025-08-30"],["2025-08-01",5244.5701,"2025-09-30"],["2025-09-01",5680.7077,"2025-10-30"],["2025-10-01",6200.8181,"2025-11-30"],["2025-11-01",6221.1509,"2025-12-30"],["2025-12-01",6582.9173,"2026-01-30"],["2026-01-01",7212.6124,"2026-03-02"],["2026-02-01",7609.5984,"2026-03-30"],["2026-03-01",8110.1591,"2026-04-30"],["2026-04-01",8030.9956,"2026-05-30"],["2026-05-01",7811.1122,"2026-06-30"],["2026-06-01",6888.1102,"2026-07-30"],["2026-07-01",6580.3025,"2026-08-30"],["2026-08-01",7133.6333,"2026-09-30"]],"gold_gram21_theoretical":[["2006-12-01",101.1741,"2007-01-30"],["2007-01-01",101.1305,"2007-03-02"],["2007-02-01",106.4581,"2007-03-30"],["2007-03-01",104.8849,"2007-04-30"],["2007-04-01",108.5656,"2007-05-30"],["2007-05-01",106.6207,"2007-06-30"],["2007-06-01",104.9804,"2007-07-30"],["2007-07-01",106.112,"2007-08-30"],["2007-08-01",105.6556,"2007-09-30"],["2007-09-01",112.7062,"2007-10-30"],["2007-10-01",117.5016,"2007-11-30"],["2007-11-01",124.7087,"2007-12-30"],["2007-12-01",124.6963,"2008-01-30"],["2008-01-01",137.7057,"2008-03-01"],["2008-02-01",142.6569,"2008-03-30"],["2008-03-01",148.685,"2008-04-30"],["2008-04-01",138.7522,"2008-05-30"],["2008-05-01",133.5495,"2008-06-30"],["2008-06-01",133.5495,"2008-07-30"],["2008-07-01",140.4176,"2008-08-30"],["2008-08-01",125.8022,"2008-09-30"],["2008-09-01",126.5542,"2008-10-30"],["2008-10-01",125.9986,"2008-11-30"],["2008-11-01",118.1742,"2008-12-30"],["2008-12-01",126.256,"2009-01-30"],["2009-01-01",133.3925,"2009-03-02"],["2009-02-01",147.7631,"2009-03-30"],["2009-03-01",146.3455,"2009-04-30"],["2009-04-01",140.7102,"2009-05-30"],["2009-05-01",146.6148,"2009-06-30"],["2009-06-01",149.0316,"2009-07-30"],["2009-07-01",146.2393,"2009-08-30"],["2009-08-01",147.5851,"2009-09-30"],["2009-09-01",154.3724,"2009-10-30"],["2009-10-01",160.2833,"2009-11-30"],["2009-11-01",172.8016,"2009-12-30"],["2009-12-01",174.7787,"2010-01-30"],["2010-01-01",171.0109,"2010-03-02"],["2010-02-01",168.5494,"2010-03-30"],["2010-03-01",171.4274,"2010-04-30"],["2010-04-01",178.1624,"2010-05-30"],["2010-05-01",189.9766,"2010-06-30"],["2010-06-01",196.4774,"2010-07-30"],["2010-07-01",190.8064,"2010-08-30"],["2010-08-01",194.3413,"2010-09-30"],["2010-09-01",203.4818,"2010-10-30"],["2010-10-01",215.7509,"2010-11-30"],["2010-11-01",221.3855,"2010-12-30"],["2010-12-01",226.2856,"2011-01-30"],["2011-01-01",221.8012,"2011-03-02"],["2011-02-01",227.5818,"2011-03-30"],["2011-03-01",236.9356,"2011-04-30"],["2011-04-01",247.7553,"2011-05-30"],["2011-05-01",252.5949,"2011-06-30"],["2011-06-01",255.3765,"2011-07-30"],["2011-07-01",263.0839,"2011-08-30"],["2011-08-01",294.3854,"2011-09-30"],["2011-09-01",296.6458,"2011-10-30"],["2011-10-01",279.1303,"2011-11-30"],["2011-11-01",292.134,"2011-12-30"],["2011-12-01",276.9979,"2012-01-30"],["2012-01-01",280.2326,"2012-03-01"],["2012-02-01",295.6505,"2012-03-30"],["2012-03-01",283.9458,"2012-04-30"],["2012-04-01",279.6823,"2012-05-30"],["2012-05-01",269.4612,"2012-06-30"],["2012-06-01",271.3954,"2012-07-30"],["2012-07-01",271.1387,"2012-08-30"],["2012-08-01",278.1748,"2012-09-30"],["2012-09-01",298.4388,"2012-10-30"],["2012-10-01",299.0757,"2012-11-30"],["2012-11-01",295.009,"2012-12-30"],["2012-12-01",291.4006,"2013-01-30"],["2013-01-01",307.8824,"2013-03-02"],["2013-02-01",307.4836,"2013-03-30"],["2013-03-01",303.4454,"2013-04-30"],["2013-04-01",287.1615,"2013-05-30"],["2013-05-01",277.0016,"2013-06-30"],["2013-06-01",264.1129,"2013-07-30"],["2013-07-01",253.4785,"2013-08-30"],["2013-08-01",266.9516,"2013-09-30"],["2013-09-01",262.0557,"2013-10-30"],["2013-10-01",255.1132,"2013-11-30"],["2013-11-01",247.121,"2013-12-30"],["2013-12-01",237.1545,"2014-01-30"],["2014-01-01",242.9778,"2014-03-02"],["2014-02-01",254.3985,"2014-03-30"],["2014-03-01",261.5224,"2014-04-30"],["2014-04-01",254.8068,"2014-05-30"],["2014-05-01",256.7641,"2014-06-30"],["2014-06-01",257.0066,"2014-07-30"],["2014-07-01",263.5253,"2014-08-30"],["2014-08-01",260.2982,"2014-09-30"],["2014-09-01",248.64,"2014-10-30"],["2014-10-01",245.6697,"2014-11-30"],["2014-11-01",236.1911,"2014-12-30"],["2014-12-01",241.4039,"2015-01-30"],["2015-01-01",255.4766,"2015-03-02"],["2015-02-01",262.3184,"2015-03-30"],["2015-03-01",252.1494,"2015-04-30"],["2015-04-01",256.4773,"2015-05-30"],["2015-05-01",256.5448,"2015-06-30"],["2015-06-01",252.9007,"2015-07-30"],["2015-07-01",247.5348,"2015-08-30"],["2015-08-01",245.5605,"2015-09-30"],["2015-09-01",247.098,"2015-10-30"],["2015-10-01",258.0937,"2015-11-30"],["2015-11-01",240.7255,"2015-12-30"],["2015-12-01",236.3415,"2016-01-30"],["2016-01-01",241.1707,"2016-03-01"],["2016-02-01",263.561,"2016-03-30"],["2016-03-01",296.0247,"2016-04-30"],["2016-04-01",309.4706,"2016-05-30"],["2016-05-01",314.2068,"2016-06-30"],["2016-06-01",317.9454,"2016-07-30"],["2016-07-01",333.1477,"2016-08-30"],["2016-08-01",333.9216,"2016-09-30"],["2016-09-01",330.6507,"2016-10-30"],["2016-10-01",315.7319,"2016-11-30"],["2016-11-01",550.7077,"2016-12-30"],["2016-12-01",599.6268,"2017-01-30"],["2017-01-01",623.6879,"2017-03-02"],["2017-02-01",586.8209,"2017-03-30"],["2017-03-01",611.1326,"2017-04-30"],["2017-04-01",642.4965,"2017-05-30"],["2017-05-01",632.031,"2017-06-30"],["2017-06-01",639.445,"2017-07-30"],["2017-07-01",621.5684,"2017-08-30"],["2017-08-01",639.3483,"2017-09-30"],["2017-09-01",651.084,"2017-10-30"],["2017-10-01",633.6648,"2017-11-30"],["2017-11-01",635.2435,"2017-12-30"],["2017-12-01",630.9232,"2018-01-30"],["2018-01-01",660.9903,"2018-03-02"],["2018-02-01",659.8888,"2018-03-30"],["2018-03-01",655.153,"2018-04-30"],["2018-04-01",662.1661,"2018-05-30"],["2018-05-01",651.8477,"2018-06-30"],["2018-06-01",642.8665,"2018-07-30"],["2018-07-01",621.3204,"2018-08-30"],["2018-08-01",603.0511,"2018-09-30"],["2018-09-01",601.77,"2018-10-30"],["2018-10-01",610.4328,"2018-11-30"],["2018-11-01",613.5236,"2018-12-30"],["2018-12-01",628.2135,"2019-01-30"],["2019-01-01",647.1385,"2019-03-02"],["2019-02-01",650.95,"2019-03-30"],["2019-03-01",634.4134,"2019-04-30"],["2019-04-01",623.084,"2019-05-30"],["2019-05-01",613.0544,"2019-06-30"],["2019-06-01",637.8496,"2019-07-30"],["2019-07-01",658.0812,"2019-08-30"],["2019-08-01",697.0764,"2019-09-30"],["2019-09-01",694.9214,"2019-10-30"],["2019-10-01",680.2067,"2019-11-30"],["2019-11-01",665.1517,"2019-12-30"],["2019-12-01",666.9619,"2020-01-30"],["2020-01-01",695.1129,"2020-03-01"],["2020-02-01",702.1352,"2020-03-30"],["2020-03-01",701.5712,"2020-04-30"],["2020-04-01",743.2701,"2020-05-30"],["2020-05-01",759.0446,"2020-06-30"],["2020-06-01",784.5515,"2020-07-30"],["2020-07-01",828.3975,"2020-08-30"],["2020-08-01",879.6393,"2020-09-30"],["2020-09-01",850.1523,"2020-10-30"],["2020-10-01",836.8239,"2020-11-30"],["2020-11-01",819.7589,"2020-12-30"],["2020-12-01",817.7288,"2021-01-30"],["2021-01-01",822.1257,"2021-03-02"],["2021-02-01",794.2431,"2021-03-30"],["2021-03-01",757.012,"2021-04-30"],["2021-04-01",774.3354,"2021-05-30"],["2021-05-01",812.7327,"2021-06-30"],["2021-06-01",806.1453,"2021-07-30"],["2021-07-01",795.5076,"2021-08-30"],["2021-08-01",785.8702,"2021-09-30"],["2021-09-01",781.8838,"2021-10-30"],["2021-10-01",782.8566,"2021-11-30"],["2021-11-01",802.7041,"2021-12-30"],["2021-12-01",788.6526,"2022-01-30"],["2022-01-01",800.0809,"2022-03-02"],["2022-02-01",817.6978,"2022-03-30"],["2022-03-01",914.2821,"2022-04-30"],["2022-04-01",1000.3446,"2022-05-30"],["2022-05-01",956.0844,"2022-06-30"],["2022-06-01",965.1249,"2022-07-30"],["2022-07-01",919.4692,"2022-08-30"],["2022-08-01",948.2834,"2022-09-30"],["2022-09-01",914.7827,"2022-10-30"],["2022-10-01",945.459,"2022-11-30"],["2022-11-01",1183.2135,"2022-12-30"],["2022-12-01",1245.5007,"2023-01-30"],["2023-01-01",1533.1406,"2023-03-02"],["2023-02-01",1588.174,"2023-03-30"],["2023-03-01",1657.553,"2023-04-30"],["2023-04-01",1735.0633,"2023-05-30"],["2023-05-01",1728.1574,"2023-06-30"],["2023-06-01",1685.8493,"2023-07-30"],["2023-07-01",1692.7875,"2023-08-30"],["2023-08-01",1665.019,"2023-09-30"],["2023-09-01",1662.4224,"2023-10-30"],["2023-10-01",1662.3849,"2023-11-30"],["2023-11-01",1721.3725,"2023-12-30"],["2023-12-01",1757.7825,"2024-01-30"],["2024-01-01",1764.7379,"2024-03-01"],["2024-02-01",1755.21,"2024-03-30"],["2024-03-01",2753.5257,"2024-04-30"],["2024-04-01",3136.6713,"2024-05-30"],["2024-05-01",3117.2807,"2024-06-30"],["2024-06-01",3121.0505,"2024-07-30"],["2024-07-01",3248.1367,"2024-08-30"],["2024-08-01",3397.7014,"2024-09-30"],["2024-09-01",3502.2406,"2024-10-30"],["2024-10-01",3674.5051,"2024-11-30"],["2024-11-01",3680.4157,"2024-12-30"],["2024-12-01",3762.9327,"2025-01-30"],["2025-01-01",3839.9031,"2025-03-02"],["2025-02-01",4108.3183,"2025-03-30"],["2025-03-01",4243.186,"2025-04-30"],["2025-04-01",4618.7351,"2025-05-30"],["2025-05-01",4669.7551,"2025-06-30"],["2025-06-01",4714.1818,"2025-07-30"],["2025-07-01",4622.944,"2025-08-30"],["2025-08-01",4588.9988,"2025-09-30"],["2025-09-01",4970.6193,"2025-10-30"],["2025-10-01",5425.7158,"2025-11-30"],["2025-11-01",5443.5071,"2025-12-30"],["2025-12-01",5760.0526,"2026-01-30"],["2026-01-01",6311.0358,"2026-03-02"],["2026-02-01",6658.3986,"2026-03-30"],["2026-03-01",7096.3892,"2026-04-30"],["2026-04-01",7027.1212,"2026-05-30"],["2026-05-01",6834.7232,"2026-06-30"],["2026-06-01",6027.0964,"2026-07-30"],["2026-07-01",5757.7647,"2026-08-30"],["2026-08-01",6241.9292,"2026-09-30"]],"gold_gram18_theoretical":[["2006-12-01",86.7206,"2007-01-30"],["2007-01-01",86.6833,"2007-03-02"],["2007-02-01",91.2498,"2007-03-30"],["2007-03-01",89.9013,"2007-04-30"],["2007-04-01",93.0563,"2007-05-30"],["2007-05-01",91.3892,"2007-06-30"],["2007-06-01",89.9832,"2007-07-30"],["2007-07-01",90.9532,"2007-08-30"],["2007-08-01",90.5619,"2007-09-30"],["2007-09-01",96.6053,"2007-10-30"],["2007-10-01",100.7157,"2007-11-30"],["2007-11-01",106.8932,"2007-12-30"],["2007-12-01",106.8826,"2008-01-30"],["2008-01-01",118.0334,"2008-03-01"],["2008-02-01",122.2773,"2008-03-30"],["2008-03-01",127.4443,"2008-04-30"],["2008-04-01",118.9304,"2008-05-30"],["2008-05-01",114.471,"2008-06-30"],["2008-06-01",114.471,"2008-07-30"],["2008-07-01",120.3579,"2008-08-30"],["2008-08-01",107.8305,"2008-09-30"],["2008-09-01",108.475,"2008-10-30"],["2008-10-01",107.9988,"2008-11-30"],["2008-11-01",101.2922,"2008-12-30"],["2008-12-01",108.2194,"2009-01-30"],["2009-01-01",114.3364,"2009-03-02"],["2009-02-01",126.6541,"2009-03-30"],["2009-03-01",125.439,"2009-04-30"],["2009-04-01",120.6087,"2009-05-30"],["2009-05-01",125.6698,"2009-06-30"],["2009-06-01",127.7413,"2009-07-30"],["2009-07-01",125.348,"2009-08-30"],["2009-08-01",126.5016,"2009-09-30"],["2009-09-01",132.3192,"2009-10-30"],["2009-10-01",137.3857,"2009-11-30"],["2009-11-01",148.1157,"2009-12-30"],["2009-12-01",149.8103,"2010-01-30"],["2010-01-01",146.5808,"2010-03-02"],["2010-02-01",144.4709,"2010-03-30"],["2010-03-01",146.9377,"2010-04-30"],["2010-04-01",152.7106,"2010-05-30"],["2010-05-01",162.8371,"2010-06-30"],["2010-06-01",168.4092,"2010-07-30"],["2010-07-01",163.5483,"2010-08-30"],["2010-08-01",166.5783,"2010-09-30"],["2010-09-01",174.413,"2010-10-30"],["2010-10-01",184.9294,"2010-11-30"],["2010-11-01",189.759,"2010-12-30"],["2010-12-01",193.9591,"2011-01-30"],["2011-01-01",190.1153,"2011-03-02"],["2011-02-01",195.0701,"2011-03-30"],["2011-03-01",203.0877,"2011-04-30"],["2011-04-01",212.3617,"2011-05-30"],["2011-05-01",216.5099,"2011-06-30"],["2011-06-01",218.8942,"2011-07-30"],["2011-07-01",225.5005,"2011-08-30"],["2011-08-01",252.3303,"2011-09-30"],["2011-09-01",254.2678,"2011-10-30"],["2011-10-01",239.2545,"2011-11-30"],["2011-11-01",250.4006,"2011-12-30"],["2011-12-01",237.4267,"2012-01-30"],["2012-01-01",240.1994,"2012-03-01"],["2012-02-01",253.4147,"2012-03-30"],["2012-03-01",243.3822,"2012-04-30"],["2012-04-01",239.7277,"2012-05-30"],["2012-05-01",230.9668,"2012-06-30"],["2012-06-01",232.6246,"2012-07-30"],["2012-07-01",232.4046,"2012-08-30"],["2012-08-01",238.4355,"2012-09-30"],["2012-09-01",255.8047,"2012-10-30"],["2012-10-01",256.3506,"2012-11-30"],["2012-11-01",252.8649,"2012-12-30"],["2012-12-01",249.772,"2013-01-30"],["2013-01-01",263.8992,"2013-03-02"],["2013-02-01",263.5573,"2013-03-30"],["2013-03-01",260.096,"2013-04-30"],["2013-04-01",246.1384,"2013-05-30"],["2013-05-01",237.43,"2013-06-30"],["2013-06-01",226.3825,"2013-07-30"],["2013-07-01",217.2673,"2013-08-30"],["2013-08-01",228.8156,"2013-09-30"],["2013-09-01",224.6192,"2013-10-30"],["2013-10-01",218.6685,"2013-11-30"],["2013-11-01",211.818,"2013-12-30"],["2013-12-01",203.2752,"2014-01-30"],["2014-01-01",208.2667,"2014-03-02"],["2014-02-01",218.0558,"2014-03-30"],["2014-03-01",224.1621,"2014-04-30"],["2014-04-01",218.4058,"2014-05-30"],["2014-05-01",220.0835,"2014-06-30"],["2014-06-01",220.2913,"2014-07-30"],["2014-07-01",225.8788,"2014-08-30"],["2014-08-01",223.1127,"2014-09-30"],["2014-09-01",213.12,"2014-10-30"],["2014-10-01",210.574,"2014-11-30"],["2014-11-01",202.4495,"2014-12-30"],["2014-12-01",206.9177,"2015-01-30"],["2015-01-01",218.98,"2015-03-02"],["2015-02-01",224.8443,"2015-03-30"],["2015-03-01",216.128,"2015-04-30"],["2015-04-01",219.8377,"2015-05-30"],["2015-05-01",219.8955,"2015-06-30"],["2015-06-01",216.772,"2015-07-30"],["2015-07-01",212.1727,"2015-08-30"],["2015-08-01",210.4804,"2015-09-30"],["2015-09-01",211.7983,"2015-10-30"],["2015-10-01",221.2232,"2015-11-30"],["2015-11-01",206.3361,"2015-12-30"],["2015-12-01",202.5785,"2016-01-30"],["2016-01-01",206.7178,"2016-03-01"],["2016-02-01",225.9095,"2016-03-30"],["2016-03-01",253.7355,"2016-04-30"],["2016-04-01",265.2606,"2016-05-30"],["2016-05-01",269.3201,"2016-06-30"],["2016-06-01",272.5246,"2016-07-30"],["2016-07-01",285.5551,"2016-08-30"],["2016-08-01",286.2185,"2016-09-30"],["2016-09-01",283.4149,"2016-10-30"],["2016-10-01",270.6273,"2016-11-30"],["2016-11-01",472.0351,"2016-12-30"],["2016-12-01",513.9658,"2017-01-30"],["2017-01-01",534.5896,"2017-03-02"],["2017-02-01",502.9893,"2017-03-30"],["2017-03-01",523.8279,"2017-04-30"],["2017-04-01",550.7113,"2017-05-30"],["2017-05-01",541.7409,"2017-06-30"],["2017-06-01",548.0957,"2017-07-30"],["2017-07-01",532.7729,"2017-08-30"],["2017-08-01",548.0128,"2017-09-30"],["2017-09-01",558.072,"2017-10-30"],["2017-10-01",543.1412,"2017-11-30"],["2017-11-01",544.4944,"2017-12-30"],["2017-12-01",540.7913,"2018-01-30"],["2018-01-01",566.5631,"2018-03-02"],["2018-02-01",565.619,"2018-03-30"],["2018-03-01",561.5597,"2018-04-30"],["2018-04-01",567.5709,"2018-05-30"],["2018-05-01",558.7266,"2018-06-30"],["2018-06-01",551.0284,"2018-07-30"],["2018-07-01",532.5603,"2018-08-30"],["2018-08-01",516.901,"2018-09-30"],["2018-09-01",515.8029,"2018-10-30"],["2018-10-01",523.2281,"2018-11-30"],["2018-11-01",525.8773,"2018-12-30"],["2018-12-01",538.4687,"2019-01-30"],["2019-01-01",554.6902,"2019-03-02"],["2019-02-01",557.9572,"2019-03-30"],["2019-03-01",543.7829,"2019-04-30"],["2019-04-01",534.072,"2019-05-30"],["2019-05-01",525.4752,"2019-06-30"],["2019-06-01",546.7282,"2019-07-30"],["2019-07-01",564.0696,"2019-08-30"],["2019-08-01",597.4941,"2019-09-30"],["2019-09-01",595.6469,"2019-10-30"],["2019-10-01",583.0343,"2019-11-30"],["2019-11-01",570.13,"2019-12-30"],["2019-12-01",571.6817,"2020-01-30"],["2020-01-01",595.8111,"2020-03-01"],["2020-02-01",601.8302,"2020-03-30"],["2020-03-01",601.3467,"2020-04-30"],["2020-04-01",637.0886,"2020-05-30"],["2020-05-01",650.6096,"2020-06-30"],["2020-06-01",672.4727,"2020-07-30"],["2020-07-01",710.055,"2020-08-30"],["2020-08-01",753.9765,"2020-09-30"],["2020-09-01",728.702,"2020-10-30"],["2020-10-01",717.2776,"2020-11-30"],["2020-11-01",702.6504,"2020-12-30"],["2020-12-01",700.9104,"2021-01-30"],["2021-01-01",704.6792,"2021-03-02"],["2021-02-01",680.7798,"2021-03-30"],["2021-03-01",648.8674,"2021-04-30"],["2021-04-01",663.716,"2021-05-30"],["2021-05-01",696.628,"2021-06-30"],["2021-06-01",690.9817,"2021-07-30"],["2021-07-01",681.8637,"2021-08-30"],["2021-08-01",673.603,"2021-09-30"],["2021-09-01",670.1861,"2021-10-30"],["2021-10-01",671.02,"2021-11-30"],["2021-11-01",688.0321,"2021-12-30"],["2021-12-01",675.988,"2022-01-30"],["2022-01-01",685.7836,"2022-03-02"],["2022-02-01",700.8838,"2022-03-30"],["2022-03-01",783.6704,"2022-04-30"],["2022-04-01",857.4382,"2022-05-30"],["2022-05-01",819.5009,"2022-06-30"],["2022-06-01",827.2499,"2022-07-30"],["2022-07-01",788.1165,"2022-08-30"],["2022-08-01",812.8143,"2022-09-30"],["2022-09-01",784.0994,"2022-10-30"],["2022-10-01",810.3934,"2022-11-30"],["2022-11-01",1014.183,"2022-12-30"],["2022-12-01",1067.572,"2023-01-30"],["2023-01-01",1314.1205,"2023-03-02"],["2023-02-01",1361.292,"2023-03-30"],["2023-03-01",1420.7597,"2023-04-30"],["2023-04-01",1487.1971,"2023-05-30"],["2023-05-01",1481.2778,"2023-06-30"],["2023-06-01",1445.0137,"2023-07-30"],["2023-07-01",1450.9607,"2023-08-30"],["2023-08-01",1427.1591,"2023-09-30"],["2023-09-01",1424.9335,"2023-10-30"],["2023-10-01",1424.9013,"2023-11-30"],["2023-11-01",1475.4622,"2023-12-30"],["2023-12-01",1506.6707,"2024-01-30"],["2024-01-01",1512.6325,"2024-03-01"],["2024-02-01",1504.4657,"2024-03-30"],["2024-03-01",2360.1649,"2024-04-30"],["2024-04-01",2688.5754,"2024-05-30"],["2024-05-01",2671.9549,"2024-06-30"],["2024-06-01",2675.1862,"2024-07-30"],["2024-07-01",2784.1172,"2024-08-30"],["2024-08-01",2912.3155,"2024-09-30"],["2024-09-01",3001.9205,"2024-10-30"],["2024-10-01",3149.5758,"2024-11-30"],["2024-11-01",3154.6421,"2024-12-30"],["2024-12-01",3225.3709,"2025-01-30"],["2025-01-01",3291.3455,"2025-03-02"],["2025-02-01",3521.4157,"2025-03-30"],["2025-03-01",3637.0166,"2025-04-30"],["2025-04-01",3958.9158,"2025-05-30"],["2025-05-01",4002.6472,"2025-06-30"],["2025-06-01",4040.7273,"2025-07-30"],["2025-07-01",3962.5234,"2025-08-30"],["2025-08-01",3933.4276,"2025-09-30"],["2025-09-01",4260.5308,"2025-10-30"],["2025-10-01",4650.6135,"2025-11-30"],["2025-11-01",4665.8632,"2025-12-30"],["2025-12-01",4937.188,"2026-01-30"],["2026-01-01",5409.4593,"2026-03-02"],["2026-02-01",5707.1988,"2026-03-30"],["2026-03-01",6082.6193,"2026-04-30"],["2026-04-01",6023.2467,"2026-05-30"],["2026-05-01",5858.3342,"2026-06-30"],["2026-06-01",5166.0826,"2026-07-30"],["2026-07-01",4935.2269,"2026-08-30"],["2026-08-01",5350.225,"2026-09-30"]],"egypt_cpi_yoy_monthly":[["2011-01-01",10.78981649208823,"2011-03-02"],["2011-02-01",10.70964164352589,"2011-03-30"],["2011-03-01",11.48649958882437,"2011-04-30"],["2011-04-01",12.07746316903504,"2011-05-30"],["2011-05-01",11.79907341196105,"2011-06-30"],["2011-06-01",11.79192030665784,"2011-07-30"],["2011-07-01",10.36443899450137,"2011-08-30"],["2011-08-01",8.485565858944202,"2011-09-30"],["2011-09-01",8.21303606354696,"2011-10-30"],["2011-10-01",7.104118960262202,"2011-11-30"],["2011-11-01",9.06812995025203,"2011-12-30"],["2011-12-01",9.550366990051332,"2012-01-30"],["2012-01-01",8.602060464058487,"2012-03-01"],["2012-02-01",9.188318941571293,"2012-03-30"],["2012-03-01",9.026713297617375,"2012-04-30"],["2012-04-01",8.778220317351714,"2012-05-30"],["2012-05-01",8.299673954381518,"2012-06-30"],["2012-06-01",7.255350734403797,"2012-07-30"],["2012-07-01",6.392252386865632,"2012-08-30"],["2012-08-01",6.4653867262008,"2012-09-30"],["2012-09-01",6.219666154344798,"2012-10-30"],["2012-10-01",6.701459260806433,"2012-11-30"],["2012-11-01",4.254622591091123,"2012-12-30"],["2012-12-01",4.662691145156199,"2013-01-30"],["2013-01-01",6.273952109397601,"2013-03-02"],["2013-02-01",8.209619796737648,"2013-03-30"],["2013-03-01",7.589218476466659,"2013-04-30"],["2013-04-01",8.111833804870344,"2013-05-30"],["2013-05-01",8.198165558957992,"2013-06-30"],["2013-06-01",9.753259955673574,"2013-07-30"],["2013-07-01",10.27874374970978,"2013-08-30"],["2013-08-01",9.74463224725338,"2013-09-30"],["2013-09-01",10.14513586117798,"2013-10-30"],["2013-10-01",10.44464041679084,"2013-11-30"],["2013-11-01",12.97241551893325,"2013-12-30"],["2013-12-01",11.65560082354525,"2014-01-30"],["2014-01-01",11.36246687463447,"2014-03-02"],["2014-02-01",9.764694445664285,"2014-03-30"],["2014-03-01",9.629344843818195,"2014-04-30"],["2014-04-01",8.871328948844441,"2014-05-30"],["2014-05-01",8.242449099141718,"2014-06-30"],["2014-06-01",8.200237953385042,"2014-07-30"],["2014-07-01",11.04185823381029,"2014-08-30"],["2014-08-01",11.49431329951249,"2014-09-30"],["2014-09-01",11.11895184289962,"2014-10-30"],["2014-10-01",11.83605959676884,"2014-11-30"],["2014-11-01",9.087250982847076,"2014-12-30"],["2014-12-01",10.12828943815963,"2015-01-30"],["2015-01-01",9.658420967987793,"2015-03-02"],["2015-02-01",10.56055652737779,"2015-03-30"],["2015-03-01",11.69557675631033,"2015-04-30"],["2015-04-01",10.9636563592705,"2015-05-30"],["2015-05-01",13.11270406287799,"2015-06-30"],["2015-06-01",11.38838596729096,"2015-07-30"],["2015-07-01",8.376624479156915,"2015-08-30"],["2015-08-01",7.88011674757488,"2015-09-30"],["2015-09-01",9.209740596289603,"2015-10-30"],["2015-10-01",9.701459276952312,"2015-11-30"],["2015-11-01",11.07946564316317,"2015-12-30"],["2015-12-01",11.06127472082669,"2016-01-30"],["2016-01-01",10.09781449045344,"2016-03-01"],["2016-02-01",9.131245478849229,"2016-03-30"],["2016-03-01",9.015042669107764,"2016-04-30"],["2016-04-01",10.27371381836217,"2016-05-30"],["2016-05-01",12.29981482632155,"2016-06-30"],["2016-06-01",13.96881090135052,"2016-07-30"],["2016-07-01",13.99934960646382,"2016-08-30"],["2016-08-01",15.46916695131191,"2016-09-30"],["2016-09-01",14.08837273460666,"2016-10-30"],["2016-10-01",13.56340056135616,"2016-11-30"],["2016-11-01",19.42682229376004,"2016-12-30"],["2016-12-01",23.26928710169047,"2017-01-30"],["2017-01-01",28.13796623150193,"2017-03-02"],["2017-02-01",30.24858935122684,"2017-03-30"],["2017-03-01",30.91224283994988,"2017-04-30"],["2017-04-01",31.46372247131223,"2017-05-30"],["2017-05-01",29.70990984886754,"2017-06-30"],["2017-06-01",29.76322373470262,"2017-07-30"],["2017-07-01",32.95222402969793,"2017-08-30"],["2017-08-01",31.91561670630959,"2017-09-30"],["2017-09-01",31.59223214740819,"2017-10-30"],["2017-10-01",30.82080031105896,"2017-11-30"],["2017-11-01",25.97792995767076,"2017-12-30"],["2017-12-01",21.90104892548624,"2018-01-30"],["2018-01-01",17.06833222889321,"2018-03-02"],["2018-02-01",14.39653023721444,"2018-03-30"],["2018-03-01",13.31869404860882,"2018-04-30"],["2018-04-01",13.1245644771295,"2018-05-30"],["2018-05-01",11.4471786502968,"2018-06-30"],["2018-06-01",14.38431045909369,"2018-07-30"],["2018-07-01",13.50930407997206,"2018-08-30"],["2018-08-01",14.23958919289803,"2018-09-30"],["2018-09-01",15.96976071424053,"2018-10-30"],["2018-10-01",17.67465981634967,"2018-11-30"],["2018-11-01",15.65515242564535,"2018-12-30"],["2018-12-01",11.97078968802851,"2019-01-30"],["2019-01-01",12.7135508145234,"2019-03-02"],["2019-02-01",14.35034406188287,"2019-03-30"],["2019-03-01",14.16202824410357,"2019-04-30"],["2019-04-01",13.01465612320245,"2019-05-30"],["2019-05-01",14.08792725557349,"2019-06-30"],["2019-06-01",9.376758151334004,"2019-07-30"],["2019-07-01",8.659263757397339,"2019-08-30"],["2019-08-01",7.455339293472756,"2019-09-30"],["2019-09-01",4.774429665405212,"2019-10-30"],["2019-10-01",3.14602562871015,"2019-11-30"],["2019-11-01",3.628019984798877,"2019-12-30"],["2019-12-01",7.10017406106913,"2020-01-30"],["2020-01-01",7.168288373235828,"2020-03-01"],["2020-02-01",5.319285445894517,"2020-03-30"],["2020-03-01",5.091954793626196,"2020-04-30"],["2020-04-01",5.880674946860609,"2020-05-30"],["2020-05-01",4.696363016783205,"2020-06-30"],["2020-06-01",5.630827842695543,"2020-07-30"],["2020-07-01",4.202593506045245,"2020-08-30"],["2020-08-01",3.366064456457232,"2020-09-30"],["2020-09-01",3.693661147852981,"2020-10-30"],["2020-10-01",4.519732741682666,"2020-11-30"],["2020-11-01",5.696186046231321,"2020-12-30"],["2020-12-01",5.42808335859758,"2021-01-30"],["2021-01-01",4.284256293847756,"2021-03-02"],["2021-02-01",4.455278421930567,"2021-03-30"],["2021-03-01",4.465363736026511,"2021-04-30"],["2021-04-01",4.103475728126831,"2021-05-30"],["2021-05-01",4.862090023406388,"2021-06-30"],["2021-06-01",4.956063105102768,"2021-07-30"],["2021-07-01",5.484283058859438,"2021-08-30"],["2021-08-01",5.646401369747303,"2021-09-30"],["2021-09-01",6.542712395902662,"2021-10-30"],["2021-10-01",6.29194120167538,"2021-11-30"],["2021-11-01",5.516090925224939,"2021-12-30"],["2021-12-01",5.856509983909384,"2022-01-30"],["2022-01-01",7.216746949622411,"2022-03-02"],["2022-02-01",8.77745855970858,"2022-03-30"],["2022-03-01",10.54054054054054,"2022-04-30"],["2022-04-01",13.125,"2022-05-30"],["2022-05-01",13.47517730496454,"2022-06-30"],["2022-06-01",13.09734513274336,"2022-07-30"],["2022-07-01",13.59649122807018,"2022-08-30"],["2022-08-01",14.56140350877193,"2022-09-30"],["2022-09-01",15.09106678230703,"2022-10-30"],["2022-10-01",16.22544833475662,"2022-11-30"],["2022-11-01",18.77133105802048,"2022-12-30"],["2022-12-01",21.34927412467976,"2023-01-30"],["2023-01-01",25.91024555461473,"2023-03-02"],["2023-02-01",32.0,"2023-03-30"],["2023-03-01",32.599837000815,"2023-04-30"],["2023-04-01",30.54459352801894,"2023-05-30"],["2023-05-01",32.734375,"2023-06-30"],["2023-06-01",35.75899843505477,"2023-07-30"],["2023-07-01",36.44787644787645,"2023-08-30"],["2023-08-01",37.44257274119449,"2023-09-30"],["2023-09-01",37.90504898266767,"2023-10-30"],["2023-10-01",35.85598824393828,"2023-11-30"],["2023-11-01",34.55459770114943,"2023-12-30"],["2023-12-01",33.63828289936664,"2024-01-30"],["2024-01-01",29.79152656355077,"2024-03-01"],["2024-02-01",35.66919191919192,"2024-03-30"],["2024-03-01",33.37430854333128,"2024-04-30"],["2024-04-01",32.58766626360339,"2024-05-30"],["2024-05-01",28.19305473808122,"2024-06-30"],["2024-06-01",27.49279538904899,"2024-07-30"],["2024-07-01",25.69326542161856,"2024-08-30"],["2024-08-01",26.23955431754875,"2024-09-30"],["2024-09-01",26.44808743169399,"2024-10-30"],["2024-10-01",26.50081124932396,"2024-11-30"],["2024-11-01",25.52055525894287,"2024-12-30"],["2024-12-01",24.06529752501316,"2025-01-30"],["2025-01-01",23.93782383419689,"2025-03-02"],["2025-02-01",12.84318287575617,"2025-03-30"],["2025-03-01",13.59447004608295,"2025-04-30"],["2025-04-01",13.9078887368901,"2025-05-30"],["2025-05-01",16.85032139577594,"2025-06-30"],["2025-06-01",14.87341772151899,"2025-07-30"],["2025-07-01",13.86762719495723,"2025-08-30"],["2025-08-01",12.00353045013239,"2025-09-30"],["2025-09-01",11.66810717372515,"2025-10-30"],["2025-10-01",12.51272811359,"2025-11-30"],["2025-11-01",12.29264142917907,"2025-12-30"],["2025-12-01",12.26655348047538,"2026-01-30"],["2026-01-01",11.87290969899666,"2026-03-02"],["2026-02-01",13.44329896907216,"2026-03-30"],["2026-03-01",15.17241379310345,"2026-04-30"],["2026-04-01",14.89191353082466,"2026-05-30"],["2026-05-01",14.61689587426326,"2026-06-30"],["2026-06-01",14.32506887052342,"2026-07-30"],["2026-07-01",14.86753657572163,"2026-08-30"],["2026-08-01",14.53900709219858,"2026-09-30"],["2026-09-01",13.97058823529412,"2026-10-30"],["2026-10-01",12.70398435487232,"2026-11-30"]],"egypt_reserves_ex_gold_monthly":[["2006-11-01",23306423707.50094,"2006-12-30"],["2006-12-01",24461557537.3543,"2007-01-30"],["2007-01-01",24498878086.107,"2007-03-02"],["2007-02-01",24637244424.64906,"2007-03-30"],["2007-03-01",24783943469.19975,"2007-04-30"],["2007-04-01",25555100779.01016,"2007-05-30"],["2007-05-01",26510324093.30697,"2007-06-30"],["2007-06-01",26981961575.76786,"2007-07-30"],["2007-07-01",27996694996.8763,"2007-08-30"],["2007-08-01",28081071044.9765,"2007-09-30"],["2007-09-01",28304442582.17168,"2007-10-30"],["2007-10-01",29345777884.84059,"2007-11-30"],["2007-11-01",29986014294.11952,"2007-12-30"],["2007-12-01",30187705601.34764,"2008-01-30"],["2008-01-01",30714976205.02349,"2008-03-01"],["2008-02-01",31447231196.77116,"2008-03-30"],["2008-03-01",32246545051.04524,"2008-04-30"],["2008-04-01",32365731316.38215,"2008-05-30"],["2008-05-01",32638911418.06937,"2008-06-30"],["2008-06-01",32680464750.65304,"2008-07-30"],["2008-07-01",32769700506.36358,"2008-08-30"],["2008-08-01",32907197681.92115,"2008-09-30"],["2008-09-01",33030450650.84113,"2008-10-30"],["2008-10-01",33135765175.04603,"2008-11-30"],["2008-11-01",32507250288.294,"2008-12-30"],["2008-12-01",32216142798.39257,"2009-01-30"],["2009-01-01",31533150072.50744,"2009-03-02"],["2009-02-01",31165206230.7225,"2009-03-30"],["2009-03-01",30326427906.76118,"2009-04-30"],["2009-04-01",29314612621.92345,"2009-05-30"],["2009-05-01",29325130675.53802,"2009-06-30"],["2009-06-01",29392904322.32908,"2009-07-30"],["2009-07-01",29701689354.09411,"2009-08-30"],["2009-08-01",31028598406.68771,"2009-09-30"],["2009-09-01",31640414890.58311,"2009-10-30"],["2009-10-01",32154001946.02639,"2009-11-30"],["2009-11-01",32237799495.36912,"2009-12-30"],["2009-12-01",32252965766.342,"2010-01-30"],["2010-01-01",32297425129.11453,"2010-03-02"],["2010-02-01",32406625150.00161,"2010-03-30"],["2010-03-01",32598790235.28179,"2010-04-30"],["2010-04-01",32742901042.97315,"2010-05-30"],["2010-05-01",33200481136.70709,"2010-06-30"],["2010-06-01",32821460835.8721,"2010-07-30"],["2010-07-01",32871485188.40219,"2010-08-30"],["2010-08-01",33127057595.18597,"2010-09-30"],["2010-09-01",33143585056.55186,"2010-10-30"],["2010-10-01",33150330507.26244,"2010-11-30"],["2010-11-01",33153634188.98878,"2010-12-30"],["2010-12-01",33611735634.55592,"2011-01-30"],["2011-01-01",32596356371.37221,"2011-03-02"],["2011-02-01",30917567879.56701,"2011-03-30"],["2011-03-01",27675544306.92834,"2011-04-30"],["2011-04-01",25594561689.62214,"2011-05-30"],["2011-05-01",24763900208.98143,"2011-06-30"],["2011-06-01",23511622606.32977,"2011-07-30"],["2011-07-01",22676179780.32943,"2011-08-30"],["2011-08-01",21974491628.91376,"2011-09-30"],["2011-09-01",20956383206.91987,"2011-10-30"],["2011-10-01",18868273262.01004,"2011-11-30"],["2011-11-01",16870025475.00908,"2011-12-30"],["2011-12-01",14915680110.47773,"2012-01-30"],["2012-01-01",13134997204.94486,"2012-03-01"],["2012-02-01",12459994776.43061,"2012-03-30"],["2012-03-01",11819310506.5201,"2012-04-30"],["2012-04-01",11920490875.03528,"2012-05-30"],["2012-05-01",12689435316.45168,"2012-06-30"],["2012-06-01",12152408810.5767,"2012-07-30"],["2012-07-01",11039173640.69118,"2012-08-30"],["2012-08-01",11747351886.68907,"2012-09-30"],["2012-09-01",11662885677.53756,"2012-10-30"],["2012-10-01",12106559698.66432,"2012-11-30"],["2012-11-01",11654815308.51237,"2012-12-30"],["2012-12-01",11627543554.77275,"2013-01-30"],["2013-01-01",10233456214.25743,"2013-03-02"],["2013-02-01",10127465495.54163,"2013-03-30"],["2013-03-01",10043819370.81724,"2013-04-30"],["2013-04-01",11045350553.28346,"2013-05-30"],["2013-05-01",12663055722.6681,"2013-06-30"],["2013-06-01",11579312700.02647,"2013-07-30"],["2013-07-01",15524049677.22214,"2013-08-30"],["2013-08-01",15555883793.82556,"2013-09-30"],["2013-09-01",15351008320.10186,"2013-10-30"],["2013-10-01",15219840607.34137,"2013-11-30"],["2013-11-01",14294529490.71046,"2013-12-30"],["2013-12-01",13608097326.40744,"2014-01-30"],["2014-01-01",13609432262.71661,"2014-03-02"],["2014-02-01",13632845032.8359,"2014-03-30"],["2014-03-01",13831787097.40242,"2014-04-30"],["2014-04-01",13869703754.9009,"2014-05-30"],["2014-05-01",13683932314.46564,"2014-06-30"],["2014-06-01",13092414314.64454,"2014-07-30"],["2014-07-01",13129480193.31217,"2014-08-30"],["2014-08-01",13258299638.62465,"2014-09-30"],["2014-09-01",13450685289.20768,"2014-10-30"],["2014-10-01",13456656201.58477,"2014-11-30"],["2014-11-01",12511504256.90469,"2014-12-30"],["2014-12-01",11995212051.73972,"2015-01-30"],["2015-01-01",11898033942.83813,"2015-03-02"],["2015-02-01",12113926480.262,"2015-03-30"],["2015-03-01",11909022663.65938,"2015-04-30"],["2015-04-01",17108166513.36728,"2015-05-30"],["2015-05-01",16182233155.11739,"2015-06-30"],["2015-06-01",16703835957.66196,"2015-07-30"],["2015-07-01",15310673136.68061,"2015-08-30"],["2015-08-01",14818934527.5931,"2015-09-30"],["2015-09-01",13043491262.95028,"2015-10-30"],["2015-10-01",13048438834.50391,"2015-11-30"],["2015-11-01",13264402712.77143,"2015-12-30"],["2015-12-01",13282027325.77556,"2016-01-30"],["2016-01-01",13224479222.42147,"2016-03-01"],["2016-02-01",13009537923.44202,"2016-03-30"],["2016-03-01",13065972079.55049,"2016-04-30"],["2016-04-01",13457332764.70055,"2016-05-30"],["2016-05-01",14010564742.85233,"2016-06-30"],["2016-06-01",13888143070.68638,"2016-07-30"],["2016-07-01",11739104082.46584,"2016-08-30"],["2016-08-01",12761790878.21256,"2016-09-30"],["2016-09-01",15773888708.42569,"2016-10-30"],["2016-10-01",15362656519.87547,"2016-11-30"],["2016-11-01",19538503734.48927,"2016-12-30"],["2016-12-01",20858154705.96776,"2017-01-30"],["2017-01-01",22827537569.35461,"2017-03-02"],["2017-02-01",22861687212.89014,"2017-03-30"],["2017-03-01",24833423711.19753,"2017-04-30"],["2017-04-01",24911643001.33538,"2017-05-30"],["2017-05-01",27382213289.75492,"2017-06-30"],["2017-06-01",27594797976.28404,"2017-07-30"],["2017-07-01",32278103024.126,"2017-08-30"],["2017-08-01",32324813442.74853,"2017-09-30"],["2017-09-01",32690099127.43122,"2017-10-30"],["2017-10-01",32936642018.50533,"2017-11-30"],["2017-11-01",32880417098.25125,"2017-12-30"],["2017-12-01",33213917118.80555,"2018-01-30"],["2018-01-01",34234341798.20533,"2018-03-02"],["2018-02-01",38545180313.38154,"2018-03-30"],["2018-03-01",38612756797.25278,"2018-04-30"],["2018-04-01",39998472599.15442,"2018-05-30"],["2018-05-01",40182630365.92104,"2018-06-30"],["2018-06-01",40390731781.78995,"2018-07-30"],["2018-07-01",40496437094.53774,"2018-08-30"],["2018-08-01",40617701764.62839,"2018-09-30"],["2018-09-01",40671177096.67833,"2018-10-30"],["2018-10-01",40640201529.04607,"2018-11-30"],["2018-11-01",40676331701.31185,"2018-12-30"],["2018-12-01",38609411065.13772,"2019-01-30"],["2019-01-01",38564173337.72219,"2019-03-02"],["2019-02-01",39970152131.91299,"2019-03-30"],["2019-03-01",40030399068.34497,"2019-04-30"],["2019-04-01",40238555374.39061,"2019-05-30"],["2019-05-01",40276482555.20809,"2019-06-30"],["2019-06-01",40289051663.73564,"2019-07-30"],["2019-07-01",40604528586.12589,"2019-08-30"],["2019-08-01",40393040447.83002,"2019-09-30"],["2019-09-01",40491416959.93652,"2019-10-30"],["2019-10-01",40548220489.18696,"2019-11-30"],["2019-11-01",40778622886.93479,"2019-12-30"],["2019-12-01",40685367785.55694,"2020-01-30"],["2020-01-01",40590196152.79755,"2020-03-01"],["2020-02-01",40484765053.29018,"2020-03-30"],["2020-03-01",35152236020.98514,"2020-04-30"],["2020-04-01",31896883565.73556,"2020-05-30"],["2020-05-01",30763990072.75816,"2020-06-30"],["2020-06-01",32689191486.50787,"2020-07-30"],["2020-07-01",32312600688.16414,"2020-08-30"],["2020-08-01",32340578776.61348,"2020-09-30"],["2020-09-01",32622550657.75954,"2020-10-30"],["2020-10-01",33447378823.14412,"2020-11-30"],["2020-11-01",33687918200.79942,"2020-12-30"],["2020-12-01",34094946983.71776,"2021-01-30"],["2021-01-01",34224896281.57877,"2021-03-02"],["2021-02-01",34496771066.90309,"2021-03-30"],["2021-03-01",34809684859.54766,"2021-04-30"],["2021-04-01",34613186275.5516,"2021-05-30"],["2021-05-01",34451095482.38156,"2021-06-30"],["2021-06-01",34878256563.4031,"2021-07-30"],["2021-07-01",34735528586.8593,"2021-08-30"],["2021-08-01",34828171716.1287,"2021-09-30"],["2021-09-01",35161609780.94868,"2021-10-30"],["2021-10-01",35041301041.71974,"2021-11-30"],["2021-11-01",35099060237.01462,"2021-12-30"],["2021-12-01",35089750384.11853,"2022-01-30"],["2022-01-01",35104287622.59865,"2022-03-02"],["2022-02-01",32389103339.02438,"2022-03-30"],["2022-03-01",27520927079.81974,"2022-04-30"],["2022-04-01",27758127465.45142,"2022-05-30"],["2022-05-01",26283693571.37555,"2022-06-30"],["2022-06-01",24235376084.00076,"2022-07-30"],["2022-07-01",24265128842.27468,"2022-08-30"],["2022-08-01",24401599408.1485,"2022-09-30"],["2022-09-01",24729654670.60358,"2022-10-30"],["2022-10-01",24993055481.26712,"2022-11-30"],["2022-11-01",24617764795.64735,"2022-12-30"],["2022-12-01",24823644492.50269,"2023-01-30"],["2023-01-01",24464786709.76372,"2023-03-02"],["2023-02-01",25004684148.78675,"2023-03-30"],["2023-03-01",24510552472.06292,"2023-04-30"],["2023-04-01",24528693457.58137,"2023-05-30"],["2023-05-01",24734129118.98858,"2023-06-30"],["2023-06-01",25104195267.59754,"2023-07-30"],["2023-07-01",24900134963.61314,"2023-08-30"],["2023-08-01",25068664651.62858,"2023-09-30"],["2023-09-01",25323239538.70633,"2023-10-30"],["2023-10-01",24997603842.53492,"2023-11-30"],["2023-11-01",24898727329.81613,"2023-12-30"],["2023-12-01",24695657741.43344,"2024-01-30"],["2024-01-01",24805891712.82474,"2024-03-01"],["2024-02-01",24883654698.58309,"2024-03-30"],["2024-03-01",29232681044.38345,"2024-04-30"],["2024-04-01",29550186611.41907,"2024-05-30"],["2024-05-01",34442663736.351,"2024-06-30"],["2024-06-01",34783751500.08484,"2024-07-30"],["2024-07-01",34411239622.96735,"2024-08-30"],["2024-08-01",34125941603.91485,"2024-09-30"],["2024-09-01",33808553707.57439,"2024-10-30"],["2024-10-01",33598215259.72859,"2024-11-30"],["2024-11-01",33995890823.1374,"2024-12-30"],["2024-12-01",34277830660.46594,"2025-01-30"],["2025-01-01",33631038724.65038,"2025-03-02"],["2025-02-01",33318571780.50632,"2025-03-30"],["2025-03-01",32909666782.35174,"2025-04-30"],["2025-04-01",32253403152.96562,"2025-05-30"],["2025-05-01",32586899647.79847,"2025-06-30"],["2025-06-01",32839447998.07639,"2025-07-30"],["2025-07-01",33042319731.02312,"2025-08-30"],["2025-08-01",32765327228.45791,"2025-09-30"],["2025-09-01",31203838172.27372,"2025-10-30"],["2025-10-01",31013240486.14234,"2025-11-30"],["2025-11-01",30420603268.71086,"2025-12-30"],["2025-12-01",30709770617.59099,"2026-01-30"],["2026-01-01",29237556574.1781,"2026-03-02"],["2026-02-01",28620219073.49082,"2026-03-30"],["2026-03-01",31002875194.87936,"2026-04-30"],["2026-04-01",31155639708.36409,"2026-05-30"],["2026-05-01",31710142707.83146,"2026-06-30"],["2026-06-01",35637340896.95379,"2026-07-30"],["2026-07-01",36420092850.91864,"2026-08-30"],["2026-08-01",35368821292.87664,"2026-09-30"],["2026-09-01",37065980324.48955,"2026-10-30"],["2026-10-01",37738400690.27713,"2026-11-30"]],"egypt_policy_rate_related_monthly":[["2011-11-01",9.75,"2012-01-14"],["2011-12-01",9.75,"2012-02-14"],["2012-12-01",9.75,"2013-02-14"],["2013-12-01",8.75,"2014-02-14"],["2014-11-01",9.75,"2015-01-14"],["2014-12-01",9.75,"2015-02-14"],["2015-10-01",9.25,"2015-12-15"],["2015-11-01",9.25,"2016-01-14"],["2015-12-01",9.25,"2016-02-14"],["2016-01-01",9.25,"2016-03-16"],["2016-02-01",9.25,"2016-04-14"],["2016-03-01",10.4,"2016-05-15"],["2016-04-01",10.4,"2016-06-14"],["2016-05-01",10.4,"2016-07-15"],["2016-06-01",10.4,"2016-08-14"],["2016-07-01",10.4,"2016-09-14"],["2016-08-01",10.4,"2016-10-15"],["2016-09-01",10.4,"2016-11-14"],["2016-10-01",12.25,"2016-12-15"],["2016-11-01",12.25,"2017-01-14"],["2016-12-01",15.25,"2017-02-14"],["2017-01-01",15.25,"2017-03-17"],["2017-02-01",15.25,"2017-04-14"],["2017-03-01",15.25,"2017-05-15"],["2017-04-01",15.25,"2017-06-14"],["2017-05-01",17.25,"2017-07-15"],["2017-06-01",17.25,"2017-08-14"],["2017-07-01",19.25,"2017-09-14"],["2017-08-01",19.25,"2017-10-15"],["2017-09-01",19.25,"2017-11-14"],["2017-10-01",19.25,"2017-12-15"],["2017-11-01",19.25,"2018-01-14"],["2017-12-01",19.25,"2018-02-14"],["2018-01-01",19.25,"2018-03-17"],["2018-02-01",18.25,"2018-04-14"],["2018-03-01",17.25,"2018-05-15"],["2018-04-01",17.25,"2018-06-14"],["2018-05-01",17.25,"2018-07-15"],["2018-06-01",17.25,"2018-08-14"],["2018-07-01",17.25,"2018-09-14"],["2018-08-01",17.25,"2018-10-15"],["2018-09-01",17.25,"2018-11-14"],["2018-10-01",17.25,"2018-12-15"],["2018-11-01",17.25,"2019-01-14"],["2018-12-01",17.25,"2019-02-14"],["2019-01-01",17.25,"2019-03-17"],["2019-02-01",16.25,"2019-04-14"],["2019-03-01",16.25,"2019-05-15"],["2019-04-01",16.25,"2019-06-14"],["2019-05-01",16.25,"2019-07-15"],["2019-06-01",16.25,"2019-08-14"],["2019-07-01",16.25,"2019-09-14"],["2019-08-01",14.75,"2019-10-15"],["2019-09-01",13.75,"2019-11-14"],["2019-10-01",13.75,"2019-12-15"],["2019-11-01",12.75,"2020-01-14"],["2019-12-01",12.75,"2020-02-14"],["2020-01-01",12.75,"2020-03-16"],["2020-02-01",12.75,"2020-04-14"],["2020-03-01",9.75,"2020-05-15"],["2020-04-01",9.75,"2020-06-14"],["2020-05-01",9.75,"2020-07-15"],["2020-06-01",9.75,"2020-08-14"],["2020-07-01",9.75,"2020-09-14"],["2020-08-01",9.75,"2020-10-15"],["2020-09-01",9.25,"2020-11-14"],["2020-10-01",9.25,"2020-12-15"],["2020-11-01",8.75,"2021-01-14"],["2020-12-01",8.75,"2021-02-14"],["2021-01-01",8.75,"2021-03-17"],["2021-02-01",8.75,"2021-04-14"],["2021-03-01",8.75,"2021-05-15"],["2021-04-01",8.75,"2021-06-14"],["2021-05-01",8.75,"2021-07-15"],["2021-06-01",8.75,"2021-08-14"],["2021-07-01",8.75,"2021-09-14"],["2021-08-01",8.75,"2021-10-15"],["2021-09-01",8.75,"2021-11-14"],["2021-10-01",8.75,"2021-12-15"],["2021-11-01",8.75,"2022-01-14"],["2021-12-01",8.75,"2022-02-14"],["2022-01-01",8.75,"2022-03-17"],["2022-02-01",8.75,"2022-04-14"],["2022-03-01",9.75,"2022-05-15"],["2022-04-01",9.75,"2022-06-14"],["2022-05-01",11.75,"2022-07-15"],["2022-06-01",11.75,"2022-08-14"],["2022-07-01",11.75,"2022-09-14"],["2022-08-01",11.75,"2022-10-15"],["2022-09-01",11.75,"2022-11-14"],["2022-10-01",13.75,"2022-12-15"],["2022-11-01",13.75,"2023-01-14"],["2022-12-01",16.75,"2023-02-14"],["2023-01-01",16.75,"2023-03-17"],["2023-02-01",16.75,"2023-04-14"],["2023-03-01",18.75,"2023-05-15"],["2023-04-01",18.75,"2023-06-14"],["2023-05-01",18.75,"2023-07-15"],["2023-06-01",18.75,"2023-08-14"],["2023-07-01",19.75,"2023-09-14"],["2023-08-01",19.75,"2023-10-15"],["2023-09-01",19.75,"2023-11-14"],["2023-10-01",19.75,"2023-12-15"],["2023-11-01",19.75,"2024-01-14"],["2023-12-01",19.75,"2024-02-14"],["2024-01-01",19.75,"2024-03-16"],["2024-02-01",21.75,"2024-04-14"],["2024-03-01",27.75,"2024-05-15"],["2024-04-01",27.75,"2024-06-14"],["2024-05-01",27.75,"2024-07-15"],["2024-06-01",27.75,"2024-08-14"],["2024-07-01",27.75,"2024-09-14"],["2024-08-01",27.75,"2024-10-15"],["2024-09-01",27.75,"2024-11-14"],["2024-10-01",27.75,"2024-12-15"],["2024-11-01",27.75,"2025-01-14"],["2024-12-01",27.75,"2025-02-14"],["2025-01-01",27.75,"2025-03-17"],["2025-02-01",27.75,"2025-04-14"],["2025-03-01",27.75,"2025-05-15"],["2025-04-01",25.5,"2025-06-14"],["2025-05-01",24.5,"2025-07-15"],["2025-06-01",24.5,"2025-08-14"],["2025-07-01",24.5,"2025-09-14"],["2025-08-01",22.5,"2025-10-15"]],"egypt_tbill_yield_monthly":[["2005-09-01",9.2,"2005-11-14"],["2005-10-01",9.316,"2005-12-15"],["2005-11-01",9.104,"2006-01-14"],["2005-12-01",8.572,"2006-02-14"],["2006-01-01",8.095,"2006-03-17"],["2006-02-01",8.05,"2006-04-14"],["2006-03-01",8.613,"2006-05-15"],["2006-04-01",8.663,"2006-06-14"],["2006-05-01",8.662,"2006-07-15"],["2006-06-01",8.843,"2006-08-14"],["2006-07-01",8.861,"2006-09-14"],["2006-08-01",8.846,"2006-10-15"],["2006-09-01",9.327,"2006-11-14"],["2006-10-01",9.415,"2006-12-15"],["2006-11-01",9.453,"2007-01-14"],["2006-12-01",9.534,"2007-02-14"],["2007-01-01",9.442,"2007-03-17"],["2007-02-01",8.372,"2007-04-14"],["2007-03-01",8.285,"2007-05-15"],["2007-04-01",7.531,"2007-06-14"],["2007-05-01",7.12,"2007-07-15"],["2007-06-01",6.781,"2007-08-14"],["2007-07-01",6.976,"2007-09-14"],["2007-08-01",7.817,"2007-10-15"],["2007-09-01",7.203,"2007-11-14"],["2007-10-01",6.924,"2007-12-15"],["2007-11-01",7.124,"2008-01-14"],["2007-12-01",6.852,"2008-02-14"],["2008-01-01",5.993,"2008-03-16"],["2008-02-01",5.258,"2008-04-14"],["2008-03-01",5.733,"2008-05-15"],["2008-04-01",5.943,"2008-06-14"],["2008-05-01",9.21,"2008-07-15"],["2008-06-01",9.675,"2008-08-14"],["2008-07-01",10.306,"2008-09-14"],["2008-08-01",12.115,"2008-10-15"],["2008-09-01",13.497,"2008-11-14"],["2008-10-01",12.762,"2008-12-15"],["2008-11-01",11.901,"2009-01-14"],["2008-12-01",11.369,"2009-02-14"],["2009-01-01",11.369,"2009-03-17"],["2009-02-01",10.511,"2009-04-14"],["2009-03-01",10.259,"2009-05-15"],["2009-04-01",10.413,"2009-06-14"],["2009-05-01",10.176,"2009-07-15"],["2009-06-01",10.156,"2009-08-14"],["2009-07-01",10.179,"2009-09-14"],["2009-08-01",9.629,"2009-10-15"],["2009-09-01",9.611,"2009-11-14"],["2009-10-01",9.715,"2009-12-15"],["2009-11-01",10.116,"2010-01-14"],["2009-12-01",9.842,"2010-02-14"],["2010-01-01",9.708,"2010-03-17"],["2010-02-01",9.629,"2010-04-14"],["2010-03-01",9.707,"2010-05-15"],["2010-04-01",9.743,"2010-06-14"],["2010-05-01",10.208,"2010-07-15"],["2010-06-01",10.179,"2010-08-14"],["2010-07-01",10.159,"2010-09-14"],["2010-08-01",9.662,"2010-10-15"],["2010-09-01",9.422,"2010-11-14"],["2010-10-01",9.348,"2010-12-15"],["2010-11-01",8.681,"2011-01-14"],["2010-12-01",9.277,"2011-02-14"],["2011-01-01",9.499,"2011-03-17"],["2011-02-01",10.941,"2011-04-14"],["2011-03-01",11.201,"2011-05-15"],["2011-04-01",11.348,"2011-06-14"],["2011-05-01",11.561,"2011-07-15"],["2011-06-01",12.095,"2011-08-14"],["2011-07-01",11.756,"2011-09-14"],["2011-08-01",11.995,"2011-10-15"],["2011-09-01",13.024,"2011-11-14"],["2011-10-01",12.242,"2011-12-15"],["2011-11-01",14.258,"2012-01-14"],["2011-12-01",13.95,"2012-02-14"],["2012-01-01",13.834,"2012-03-16"],["2012-02-01",13.834,"2012-04-14"],["2012-03-01",13.834,"2012-05-15"],["2012-04-01",13.938,"2012-06-14"],["2012-05-01",14.388,"2012-07-15"],["2012-06-01",14.753,"2012-08-14"],["2012-07-01",14.196,"2012-09-14"],["2012-08-01",14.227,"2012-10-15"],["2012-09-01",12.396,"2012-11-14"],["2012-10-01",12.414,"2012-12-15"],["2012-11-01",12.494,"2013-01-14"],["2012-12-01",12.964,"2013-02-14"],["2013-01-01",12.825,"2013-03-17"],["2013-02-01",12.723,"2013-04-14"],["2013-03-01",12.868,"2013-05-15"],["2013-04-01",13.018,"2013-06-14"],["2013-05-01",14.008,"2013-07-15"],["2013-06-01",14.211,"2013-08-14"],["2013-07-01",12.513,"2013-09-14"],["2013-08-01",11.613,"2013-10-15"],["2013-09-01",10.949,"2013-11-14"],["2013-10-01",11.003,"2013-12-15"],["2013-11-01",10.662,"2014-01-14"],["2013-12-01",11.003,"2014-02-14"],["2014-01-01",10.373,"2014-03-17"],["2014-02-01",10.151,"2014-04-14"],["2014-03-01",10.226,"2014-05-15"],["2014-04-01",10.423,"2014-06-14"],["2014-05-01",10.423,"2014-07-15"],["2014-06-01",10.636,"2014-08-14"],["2014-07-01",11.912,"2014-09-14"],["2014-08-01",11.683,"2014-10-15"],["2014-09-01",11.605,"2014-11-14"],["2014-10-01",11.579,"2014-12-15"],["2014-11-01",11.573,"2015-01-14"],["2014-12-01",11.652,"2015-02-14"],["2015-01-01",11.11,"2015-03-17"],["2015-02-01",10.849,"2015-04-14"],["2015-03-01",11.179,"2015-05-15"],["2015-04-01",11.227,"2015-06-14"],["2015-05-01",11.499,"2015-07-15"],["2015-06-01",11.196,"2015-08-14"],["2015-07-01",11.432,"2015-09-14"],["2015-08-01",11.159,"2015-10-15"],["2015-09-01",11.245,"2015-11-14"],["2015-10-01",11.322,"2015-12-15"],["2015-11-01",11.209,"2016-01-14"],["2015-12-01",11.336,"2016-02-14"],["2016-01-01",11.409,"2016-03-16"],["2016-02-01",11.344,"2016-04-14"],["2016-03-01",13.217,"2016-05-15"],["2016-04-01",13.35,"2016-06-14"],["2016-05-01",12.858,"2016-07-15"],["2016-06-01",13.96,"2016-08-14"],["2016-07-01",14.272,"2016-09-14"],["2016-08-01",14.03,"2016-10-15"],["2016-09-01",14.775,"2016-11-14"],["2016-10-01",14.594,"2016-12-15"],["2016-11-01",18.186,"2017-01-14"],["2016-12-01",19.036,"2017-02-14"],["2017-01-01",18.938,"2017-03-17"],["2017-02-01",19.094,"2017-04-14"],["2017-03-01",19.375,"2017-05-15"],["2017-04-01",19.35,"2017-06-14"],["2017-05-01",20.519,"2017-07-15"],["2017-06-01",20.375,"2017-08-14"],["2017-07-01",21.564,"2017-09-14"],["2017-08-01",19.379,"2017-10-15"],["2017-09-01",18.46,"2017-11-14"],["2017-10-01",18.571,"2017-12-15"],["2017-11-01",18.869,"2018-01-14"],["2017-12-01",18.77,"2018-02-14"],["2018-01-01",18.006,"2018-03-17"],["2018-02-01",17.989,"2018-04-14"],["2018-03-01",17.999,"2018-05-15"],["2018-04-01",17.651,"2018-06-14"],["2018-05-01",19.158,"2018-07-15"],["2018-06-01",19.468,"2018-08-14"],["2018-07-01",18.713,"2018-09-14"],["2018-08-01",19.059,"2018-10-15"],["2018-09-01",19.62,"2018-11-14"],["2018-10-01",19.709,"2018-12-15"],["2018-11-01",19.359,"2019-01-14"],["2018-12-01",19.848,"2019-02-14"],["2019-01-01",18.114,"2019-03-17"],["2019-02-01",17.663,"2019-04-14"],["2019-03-01",17.248,"2019-05-15"],["2019-04-01",17.375,"2019-06-14"],["2019-05-01",17.593,"2019-07-15"],["2019-06-01",17.724,"2019-08-14"],["2019-07-01",17.895,"2019-09-14"],["2019-08-01",16.443,"2019-10-15"],["2019-09-01",15.052,"2019-11-14"],["2019-10-01",15.905,"2019-12-15"],["2019-11-01",15.35,"2020-01-14"],["2019-12-01",15.065,"2020-02-14"],["2020-01-01",14.362,"2020-03-16"],["2020-02-01",13.157,"2020-04-14"],["2020-03-01",12.533,"2020-05-15"],["2020-04-01",12.439,"2020-06-14"],["2020-05-01",12.371,"2020-07-15"],["2020-06-01",13.294,"2020-08-14"],["2020-07-01",13.418,"2020-09-14"],["2020-08-01",13.525,"2020-10-15"],["2020-09-01",13.152,"2020-11-14"],["2020-10-01",13.388,"2020-12-15"],["2020-11-01",13.135,"2021-01-14"],["2020-12-01",12.627,"2021-02-14"],["2021-01-01",12.678,"2021-03-17"],["2021-02-01",12.793,"2021-04-14"],["2021-03-01",13.105,"2021-05-15"],["2021-04-01",13.135,"2021-06-14"],["2021-05-01",13.165,"2021-07-15"],["2021-06-01",13.165,"2021-08-14"],["2021-07-01",13.127,"2021-09-14"],["2021-08-01",12.627,"2021-10-15"],["2021-09-01",12.316,"2021-11-14"],["2021-10-01",12.384,"2021-12-15"],["2021-11-01",12.405,"2022-01-14"],["2021-12-01",11.58,"2022-02-14"],["2022-01-01",11.295,"2022-03-17"],["2022-02-01",11.325,"2022-04-14"],["2022-03-01",11.49,"2022-05-15"],["2022-04-01",13.02,"2022-06-14"],["2022-05-01",14.664,"2022-07-15"],["2022-06-01",15.268,"2022-08-14"],["2022-07-01",15.779,"2022-09-14"],["2022-08-01",16.065,"2022-10-15"],["2022-09-01",15.891,"2022-11-14"],["2022-10-01",16.182,"2022-12-15"],["2022-11-01",18.031,"2023-01-14"],["2022-12-01",18.088,"2023-02-14"],["2023-01-01",20.671,"2023-03-17"],["2023-02-01",20.29,"2023-04-14"],["2023-03-01",20.968,"2023-05-15"],["2023-04-01",21.858,"2023-06-14"],["2023-05-01",22.901,"2023-07-15"],["2023-06-01",23.29,"2023-08-14"],["2023-07-01",23.511,"2023-09-14"],["2023-08-01",24.771,"2023-10-15"],["2023-09-01",25.217,"2023-11-14"],["2023-10-01",25.468,"2023-12-15"],["2023-11-01",25.602,"2024-01-14"],["2023-12-01",25.625,"2024-02-14"],["2024-01-01",26.144,"2024-03-16"],["2024-02-01",27.456,"2024-04-14"],["2024-03-01",25.596,"2024-05-15"],["2024-04-01",25.946,"2024-06-14"],["2024-05-01",25.857,"2024-07-15"],["2024-06-01",25.758,"2024-08-14"],["2024-07-01",27.15,"2024-09-14"],["2024-08-01",29.621,"2024-10-15"],["2024-09-01",29.601,"2024-11-14"],["2024-10-01",30.004,"2024-12-15"],["2024-11-01",30.922,"2025-01-14"],["2024-12-01",28.72,"2025-02-14"],["2025-01-01",26.842,"2025-03-17"],["2025-02-01",29.193,"2025-04-14"],["2025-03-01",27.35,"2025-05-15"],["2025-04-01",27.828,"2025-06-14"],["2025-05-01",28.025,"2025-07-15"],["2025-06-01",29.108,"2025-08-14"],["2025-07-01",28.779,"2025-09-14"],["2025-08-01",27.677,"2025-10-15"]]};
 
 EC.coreSeries83=(D,id)=>{
  if(EC.CORE83&&EC.CORE83[id])return{series_id:id,...EC.CORE83_META[id],
   label_ar:EC.CORE83_META[id].ar,label_en:EC.CORE83_META[id].en,
   unit:EC.CORE83_META[id].unit,history:EC.CORE83[id],
-  source:"World Bank Commodity Price Data (Pink Sheet) Monthly Prices",
-  licence:"CC BY 4.0 (World Bank)",frequency:"monthly"};
+  source:EC.CORE83_META[id].source||"World Bank Commodity Price Data (Pink Sheet) Monthly Prices",
+  licence:EC.CORE83_META[id].licence||"CC BY 4.0 (World Bank)",frequency:"monthly"};
  if(id==="dubai"||id==="lng_japan"){
   const frag=id==="dubai"?"series_dubai_usd_bbl":"series_lng_japan_usd_mmbtu";
   const s=Object.values((D&&D.series)||{}).find(x=>x.series_id&&x.series_id.includes(frag));
@@ -10230,15 +10892,18 @@ EC.coreSeries83=(D,id)=>{
 EC.dataBase83=D=>({as_of:(D&&D.as_of)||null,
  markets:[
   {id:"oil",ar:"البترول",en:"Oil",series:["brent","wti","dubai"],status:"licensed_direct"},
-  {id:"gold",ar:"الذهب",en:"Gold",series:["gold"],status:"licensed_direct_global",
-   local_ar:"جرام 24/21/18 بالجنيه: قيمة نظرية = (الأونصة×الدولار/جنيه÷31.1035)×العيار/24 — محجوبة حتى تتوفر سلسلة دولار/جنيه مرخصة وعلاوة سوق محلية موثقة؛ لا قيم مخترعة.",
-   local_en:"Local gram 24/21/18 EGP: theoretical =(oz×USD/EGP÷31.1035)×karat/24 — blocked until a licensed USD/EGP series and documented local premium exist; no invented values."},
+  {id:"gold",ar:"الذهب",en:"Gold",series:["gold","gold_gram24_theoretical","gold_gram21_theoretical","gold_gram18_theoretical"],status:"licensed_direct_global",
+   local_ar:"جرام 24/21/18 نظري محسوب شهريًا = (الأونصة×دولار/جنيه IMF÷31.1034768)×العيار/24 حتى 2026-08 (24=7133.63، 21=6241.93، 18=5350.23 جنيه) — ليس سعر صاغة؛ علاوة السوق المحلية مجهولة/محجوبة بلا سلسلة موثقة.",
+   local_en:"Gram 24/21/18 theoretical monthly =(oz x IMF USD/EGP /31.1034768) x karat/24 to 2026-08 (24=7133.63, 21=6241.93, 18=5350.23 EGP) — not jeweller price; local premium unknown/blocked."},
   {id:"gas",ar:"الغاز",en:"Gas",series:["lng_japan","henryhub","europe_gas"],status:"licensed_direct_by_market",
-   egypt_ar:"تكلفة الغاز المستورد لمصر: لا سلسلة مرخصة — فجوة معلنة، وHenry Hub ليس تكلفة مصر.",
-   egypt_en:"Egypt LNG import cost: no licensed series — declared gap; Henry Hub is not Egypt's cost."},
-  {id:"usd_egp",ar:"الدولار مقابل الجنيه",en:"USD/EGP",series:[],status:"licence_blocked",
-   reason_ar:"سلسلة IMF الشهرية موجودة في طبقة البحث (440 شهرًا حتى 2026-08) لكن حقل ترخيصها فارغ في الكتالوج، والسنوية WDI مرشحة مرخصة لم تُدخل. لا قيم معروضة قبل تسجيل الترخيص.",
-   reason_en:"Monthly IMF series exists in the research layer (440 months to 2026-08) but its licence field is blank in the catalog; annual WDI is a licensed candidate not yet ingested. No values before licence registration."}],
+   egypt_ar:"تكلفة الغاز المستورد لمصر: محجوبة — لا سلسلة مرخصة (نقاط Kpler/Platts مفردة بلا ترخيص مسجل)؛ LNG اليابان وكيل عالمي موسوم لا تكلفة مصر. الخطوة: مصدر رسمي/مرخص لعقود الاستيراد.",
+   egypt_en:"Egypt imported-gas cost: blocked — no licensed series (single Kpler/Platts points, no recorded licence); Japan LNG is a labelled global proxy, not Egypt cost. Next: official/licensed import-contract source."},
+  {id:"usd_egp",ar:"الدولار مقابل الجنيه",en:"USD/EGP",series:["usd_egp_monthly","usd_egp_annual"],status:"licensed_monthly_imf_annual_wdi_daily_blocked",
+   reason_ar:"شهري IMF مرخص بشروط IMF الإحصائية (نسبة المصدر؛ التجاري بإذن IMF) 240 شهرًا حتى 2026-08=50.3017 + سنوي WDI CC BY 4.0 بديل موسوم حتى 2025. اليومي CBE محجوب: بلا ترخيص مفتوح صريح.",
+   reason_en:"Monthly IMF licensed under IMF statistical-data terms (attribution; commercial by permission), 240 months to 2026-08=50.3017, plus annual WDI CC BY 4.0 labelled fallback to 2025. Daily CBE blocked: no explicit open licence."},
+  {id:"egypt_monetary",ar:"النقدي المصري",en:"Egyptian monetary",series:["egypt_cpi_yoy_monthly","egypt_reserves_ex_gold_monthly","egypt_policy_rate_related_monthly","egypt_tbill_yield_monthly"],status:"licensed_monthly_imf_partly_stale",
+   reason_ar:"تضخم شهري حتى 2026-10 واحتياطي بلا ذهب حتى 2026-10 (ليس NIR) وسعر سياسة/أذون حتى 2025-08 فقط (قديمان، لا يُعرضان كحاليين) — كلها IMF بشروطه الإحصائية.",
+   reason_en:"CPI to 2026-10, reserves ex-gold to 2026-10 (not NIR), policy/T-bill only to 2025-08 (stale, never shown as current) — all IMF statistical-data terms."}],
  approvedForecasts:0});
 EC._metrics84=(oos,model)=>{
  const rows=(oos||[]).filter(r=>r.preds&&r.preds[model]!=null);
@@ -10314,7 +10979,7 @@ EC._marketEngine84Raw=(D,id,opts={})=>{
   note_en:"Future point labelled research/reference; approval requires all V85 criteria."};};
 EC.marketBoard82=D=>{
  const oil=EC.marketEngine84(D,"brent"),gold=EC.marketEngine84(D,"gold"),
-  gas=EC.marketEngine84(D,"lng_japan");
+  gas=EC.marketEngine84(D,"lng_japan"),usd=EC.marketEngine84(D,"usd_egp_monthly");
  const card=(e,ar,en)=>e&&e.ok?{id:e.id,ar,en,unit:e.unit,lastValue:e.lastValue,
    lastPeriod:e.lastPeriod,lastAvailable:e.lastAvailable,
    next:e.horizons[0],state:e.horizons[0].state,source:e.source,licence:e.licence}
@@ -10322,18 +10987,24 @@ EC.marketBoard82=D=>{
  return{cards:[card(oil,"البترول (برنت)","Oil (Brent)"),
    card(gold,"الذهب العالمي","Gold (global)"),
    card(gas,"الغاز المسال (اليابان)","LNG (Japan)"),
-   {id:"usd_egp",ar:"الدولار مقابل الجنيه",en:"USD/EGP",state:"insufficient",
-    lastValue:null,next:null,
-    reason_ar:"محجوب الترخيص — لا قيمة ولا توقع مخترع.",
-    reason_en:"Licence-blocked — no invented value or forecast."}],
+   card(usd,"الدولار مقابل الجنيه — شهري IMF","USD/EGP — monthly IMF")],
   slogan_ar:"نتوقّع التغيّر، نقيس الأثر، وندعم القرار",
   slogan_en:"Forecast the change, measure the impact, support the decision",
   pillars:["Predict — نتنبأ","Explain — نفسّر","Simulate — نحاكي","Decide — ندعم القرار"],
   approvedForecasts:0};};
 /* V85 هجين الأسواق: أوزان عكس MAE من ماضٍ مؤهل فقط (hybridLab74) +
    حكم اعتماد بمعايير معلنة؛ لا اعتماد إن لم يتفوق على M0 بكل الآفاق. */
+EC._hybridCache85={};
 EC.hybridMarkets85=D=>{
- const ids=["brent","gold","lng_japan","henryhub"];
+ const ids=["brent","gold","lng_japan","henryhub","usd_egp_monthly"];
+ /* V88: كاش ببصمة محتوى السلاسل (الهجين كان يعيد الاختبار الخلفي كاملًا
+    عند كل عرض شاشة) — نفس منطق كاش المحرك V87.1. */
+ const _ck=((D&&D.as_of)||"")+"|"+ids.map(id=>{const s=EC.coreSeries83(D,id);
+  return EC._historyFingerprint84(s&&s.history)}).join("|");
+ if(EC._hybridCache85[_ck])return EC._hybridCache85[_ck];
+ const _out=EC._hybridMarkets85Raw(D,ids);
+ EC._hybridCache85[_ck]=_out;return _out;};
+EC._hybridMarkets85Raw=(D,ids)=>{
  const markets=ids.map(id=>{
   const s=EC.coreSeries83(D,id);
   if(!s)return{id,ok:false,state:"insufficient"};
@@ -10384,8 +11055,8 @@ EC.acceptance87=D=>{
  const items=[
   ["four_market_cards",board.cards.length===4],
   ["oil_gold_gas_direct_licensed",board.cards.slice(0,3).every(c=>c.lastValue!=null)],
-  ["usd_egp_abstains_no_invented_value",board.cards[3].state==="insufficient"&&board.cards[3].lastValue===null],
-  ["future_points_labelled_state",board.cards.slice(0,3).every(c=>c.next&&c.next.point!=null&&!!EC.FORECAST_STATES82[c.state])],
+  ["usd_egp_monthly_licensed_daily_blocked",board.cards[3].lastValue!=null&&board.cards[3].lastPeriod==="2026-08-01"],
+  ["future_points_labelled_state",board.cards.every(c=>c.next&&c.next.point!=null&&!!EC.FORECAST_STATES82[c.state])],
   ["approved_forecasts_zero",board.approvedForecasts===0&&hy.approvedForecasts===0],
   ["hybrid_frozen_until_criteria",hy.verdict==="frozen_not_approved"],
   ["scheduled_update_active",false],
@@ -10395,11 +11066,11 @@ EC.acceptance87=D=>{
  const open=items.filter(x=>!x[1]).map(x=>x[0]);
  return{verdict:"VERIFIED WITH LIMITATIONS",passed,open,approvedForecasts:0,
   jury_ar:["المنصة تتوقع برنت والذهب العالمي والغاز المسال شهريًا بآفاق 1/3/6/12 بحالة بحثية/مرجعية معلنة ودقة تاريخية لكل أفق.",
-   "الدولار/جنيه محجوب الترخيص فيمتنع بلا رقم مخترع.",
+   "الدولار/جنيه شهري IMF مرخص بشروط IMF حتى 2026-08؛ اليومي CBE محجوب بلا ترخيص مفتوح.",
    "الهجين يعمل بحثيًا والاعتماد مجمد حتى تتحقق المعايير المعلنة كلها.",
    "التميّز: تنبؤ + تفسير + محاكاة أثر على مصر + دعم قرار بالعربية في تجربة واحدة."],
   jury_en:["The platform forecasts Brent, global gold and LNG monthly at 1/3/6/12 horizons, research/reference-labelled with historical accuracy per horizon.",
-   "USD/EGP is licence-blocked and abstains with no invented number.",
+   "USD/EGP monthly IMF licensed under IMF terms to 2026-08; daily CBE blocked without open licence.",
    "The hybrid runs as research; adoption stays frozen until all pre-declared criteria are met.",
    "Distinction: forecast + explanation + Egypt impact simulation + decision support in Arabic, in one experience."]};};
 EC.V82_V87=["refocus_six_sections_four_market_cards","forecast_core_licensed_brent_gold_gas_usdegp_blocked",
@@ -10435,7 +11106,7 @@ EC.CORE82=["home","markets82","ops","forecast84","sections","explorer","whatif",
  "decisionroom80","decision","reports","exec79","hybrid85","update86","accept87",
  "trust","method"];
 Object.assign(INTRO,{
- markets82:["الأسواق الأربعة أولًا: آخر سعر، نقطة مستقبلية بحالتها، نطاق، ودقة تاريخية — والدولار/جنيه يمتنع بلا قيمة مخترعة.","افتح محركات التنبؤ للتفاصيل.","Four markets first: last price, labelled future point, band, historical accuracy — USD/EGP abstains.","Open forecast engines for detail.","forecast84",["snapshot","abstain"]],
+ markets82:["الأسواق الأربعة أولًا: آخر سعر، نقطة مستقبلية بحالتها، نطاق، ودقة تاريخية — والدولار/جنيه شهري IMF مرخص واليومي محجوب.","افتح محركات التنبؤ للتفاصيل.","Four markets first: last price, labelled future point, band, historical accuracy — USD/EGP abstains.","Open forecast engines for detail.","forecast84",["snapshot","abstain"]],
  forecast84:["محرك لكل سوق وآفاق 1/3/6/12 شهرًا بنفس حالات الاختبار لكل النماذج، وحالة كل نقطة معلنة.","راجع الهجين ومعايير الاعتماد.","An engine per market, horizons 1/3/6/12 months, identical cases, labelled state per point.","Review hybrid criteria.","hybrid85",["mae","abstain"]],
  hybrid85:["هجين بأوزان أداء سابقة فقط، واعتماد مجمد حتى تتحقق المعايير المعلنة كلها.","راجع سجل التوقعات.","Hybrid with past-performance weights only; adoption frozen until all criteria met.","Review the registry.","update86",["abstain"]],
  update86:["دورة تحديث موثقة وسجل توقعات لا يُعدّل بعد ظهور الفعلي.","راجع القبول.","Documented update cycle and immutable forecast registry.","Review acceptance.","accept87",["snapshot"]],
@@ -10469,10 +11140,10 @@ VIEWS.markets82=()=>marketCards82()
  <p><a class="btn" href="data/forecast-core.csv" download>${T("بيانات الأسواق المرخصة CSV","Licensed market data CSV")}</a>
  <a class="btn" href="data/forecast-core.json" download>JSON</a></p></div>`;
 VIEWS.forecast84=()=>{
- const ids=["brent","wti","dubai","gold","lng_japan","henryhub","europe_gas"];
+ const ids=["brent","wti","dubai","gold","lng_japan","henryhub","europe_gas","usd_egp_monthly","gold_gram21_theoretical","egypt_cpi_yoy_monthly","egypt_reserves_ex_gold_monthly","egypt_policy_rate_related_monthly","egypt_tbill_yield_monthly"];
  return head80("V84","محركات التنبؤ بالأسعار الأربعة — آفاق 1/3/6/12 شهرًا","Four-price forecast engines — 1/3/6/12 month horizons",
-  "منافسة 11 نموذجًا بنفس حالات الاختبار وتاريخ الإتاحة لكل سوق وأفق. النقطة المستقبلية بحثية أو مرجعية بحالتها، والنطاق من أخطاء خارج العينة. البيانات الشهرية لا تنتج توقعًا يوميًا موثوقًا، والدولار/جنيه يمتنع.",
-  "11-model competition, identical availability-aware cases per market/horizon. Future points are labelled research/reference with OOS bands. Monthly data cannot yield a reliable daily forecast; USD/EGP abstains.")
+  "منافسة 11 نموذجًا بنفس حالات الاختبار وتاريخ الإتاحة لكل سوق وأفق. النقطة المستقبلية بحثية أو مرجعية بحالتها، والنطاق من أخطاء خارج العينة. البيانات الشهرية لا تنتج توقعًا يوميًا موثوقًا، والدولار/جنيه شهري IMF واليومي محجوب.",
+  "11-model competition, identical availability-aware cases per market/horizon. Future points are labelled research/reference with OOS bands. Monthly data cannot yield a reliable daily forecast; USD/EGP monthly IMF runs, daily CBE blocked.")
  +ids.map(id=>{const e=EC.marketEngine84(D,id);
    if(!e.ok)return `<div class="card"><h3>${esc(id)}</h3>${stateTag82("insufficient")}</div>`;
    return `<div class="card"><h3>${esc(T(e.label_ar,e.label_en))} — ${EC.fmt(e.lastValue,2)} ${esc(EC.unitLabel(e.unit,lang))} (${esc(e.lastPeriod)})</h3>
@@ -10486,8 +11157,9 @@ VIEWS.forecast84=()=>{
      <td>${h.dirAcc!=null?EC.fmt(h.dirAcc*100,1)+"%":"—"}</td><td>${h.n}</td>
      <td>${stateTag82(h.state)}</td></tr>`))}
    <p class="muted">${esc(T(e.note_ar,e.note_en))}</p></div>`}).join("")
- +`<div class="card"><h3>${T("الدولار مقابل الجنيه","USD/EGP")}</h3>${stateTag82("insufficient")}
-  <p>${esc(T(EC.dataBase83(D).markets[3].reason_ar,EC.dataBase83(D).markets[3].reason_en))}</p></div></div>`;};
+ +`<div class="card"><h3>${T("الدولار اليومي وجرام الصاغة وتكلفة غاز مصر — محجوبة","Daily USD, jeweller gram, Egypt gas cost — blocked")}</h3>${stateTag82("insufficient")}
+  <p>${esc(T(EC.dataBase83(D).markets[3].reason_ar,EC.dataBase83(D).markets[3].reason_en))}</p>
+  <p>${esc(T(EC.dataBase83(D).markets[2].egypt_ar,EC.dataBase83(D).markets[2].egypt_en))}</p></div></div>`;};
 VIEWS.hybrid85=()=>{
  const h=EC.hybridMarkets85(D);
  return head80("V85","النموذج الهجين — أوزان أداء سابقة واعتماد مجمد بمعايير","Hybrid — past-performance weights, adoption frozen by criteria",
@@ -10521,7 +11193,7 @@ VIEWS.update86=()=>{
  ${tbl80([T("السوق","Market"),T("الإصدار","Issued"),T("المستهدف","Target"),T("النقطة","Point"),T("النطاق","Band"),T("النموذج","Model"),T("الفعلي","Actual"),T("الحالة","State")],
   r.entries.map(e=>`<tr><td>${esc(T({brent:"برنت",gold:"الذهب العالمي",lng_japan:"الغاز المسال (اليابان)"}[e.market]||e.market,{brent:"Brent",gold:"Gold (global)",lng_japan:"LNG (Japan)"}[e.market]||e.market))}</td><td>${esc(e.issuedAt||"—")}</td><td>${esc(e.targetPeriod)}</td>
    <td>${EC.fmt(e.point,2)}</td><td>${EC.fmt(e.lo,2)} – ${EC.fmt(e.hi,2)}</td><td>${esc(e.model||"—")}</td>
-   <td>${e.actual==null?T("بانتظار الصدور","awaiting"):""}</td><td>${stateTag82(e.state)}</td></tr>`))}
+   <td>${e.actual==null?T("بانتظار الصدور","awaiting"):EC.fmt(e.actual,2)}</td><td>${stateTag82(e.state)}</td></tr>`))}
  <p class="muted">${esc(T(r.rule_ar,r.rule_en))}</p>
  <p><button id="reg86Dl">${T("تنزيل سجل التوقعات JSON","Download registry JSON")}</button>
  <button data-go="exec79" class="gold">${T("التقرير التنفيذي","Executive report")}</button></p></div>`;};
@@ -10567,3 +11239,664 @@ render=function(){_render87();
    "application/json;charset=utf-8");}};
 }
 
+
+/* ================= V88 Track C — UX / innovation / reports =================
+   Additive layer: no tool deleted, no citizen simplification added.
+   Every number below is computed from the licensed histories / engines
+   already in the platform. Merged with Track A: USD/EGP monthly IMF and
+   theoretical gold gram 21k show real values with source/licence/
+   staleness; daily CBE, jeweller premium and Egypt imported-gas cost
+   stay blocked. Zero approved forecasts. */
+EC._hist88=(D,id)=>{const s=EC.coreSeries83(D,id);
+ if(!s||!Array.isArray(s.history))return null;
+ const by=new Map();
+ for(const x of s.history){if(!Array.isArray(x)||!EC.validDate(x[0])
+   ||typeof x[1]!=="number"||!isFinite(x[1])||!EC.validDate(x[2]))continue;
+  const cur=by.get(x[0]);if(!cur||x[2]>cur[2])by.set(x[0],x);}
+ return{series:s,rows:[...by.values()].sort((a,b)=>a[0]<b[0]?-1:1)};};
+EC._pct88=(a,b)=>(a==null||b==null||b===0)?null:(a/b-1)*100;
+EC.MARKETS88=[["brent","البترول (برنت)","Oil (Brent)"],["gold","الذهب العالمي","Gold (global)"],
+ ["lng_japan","الغاز المسال (اليابان)","LNG (Japan)"],
+ ["usd_egp_monthly","الدولار/جنيه شهري (IMF)","USD/EGP monthly (IMF)"],
+ ["gold_gram21_theoretical","جرام الذهب 21 نظري (ليس صاغة)","Gold gram 21k theoretical (not jeweller)"]];
+EC.BLOCKED88={
+ usd_egp_monthly:{ar:"اليومي CBE محجوب بلا ترخيص مفتوح؛ المعروض متوسط شهري IMF فقط.",
+  en:"Daily CBE blocked without an open licence; shown value is the IMF monthly average only."},
+ gold_gram21_theoretical:{ar:"جرام نظري محسوب؛ علاوة الصاغة/المصنعية المحلية محجوبة بلا سلسلة موثقة — ليس سعر صاغة.",
+  en:"Theoretical computed gram; local jeweller premium/making charge blocked, no documented series — not a jeweller price."},
+ lng_japan:{ar:"وكيل عالمي موسوم؛ تكلفة الغاز المستورد لمصر محجوبة بلا مصدر مرخص.",
+  en:"Labelled global proxy; Egypt imported-gas cost blocked without a licensed source."}};
+
+/* Top-3 descriptive factors + what changed, per market (non-causal). */
+EC.marketBrief88=(D,id)=>{
+ const h=EC._hist88(D,id),e=EC.marketEngine84(D,id);
+ if(!h||!e.ok||h.rows.length<14)return{id,abstained:true,state:"insufficient",
+  lastValue:null,factors:[],changed:null,approvedForecasts:0,
+  reason_ar:"بيانات غير كافية — امتناع.",reason_en:"Insufficient data — abstention."};
+ const r=h.rows,last=r[r.length-1],prev=r[r.length-2],nx=e.horizons[0];
+ const cand=[
+  {id:"mom",ar:"تغير آخر شهر ٪",en:"Last month change %",value:EC._pct88(last[1],prev[1])},
+  {id:"m3",ar:"تغير 3 أشهر ٪",en:"3-month change %",value:EC._pct88(last[1],r[r.length-4][1])},
+  {id:"m12",ar:"تغير 12 شهرًا ٪",en:"12-month change %",value:EC._pct88(last[1],r[r.length-13][1])},
+  {id:"point_gap",ar:"النقطة القادمة مقابل آخر سعر ٪",en:"Next point vs last %",
+   value:nx?EC._pct88(nx.point,last[1]):null},
+  {id:"band_half",ar:"نصف عرض نطاق 80٪ من السعر",en:"80% band half-width % of price",
+   value:nx&&nx.lo!=null?Math.abs(nx.hi-nx.lo)/2/Math.abs(last[1])*100:null}];
+ const factors=cand.filter(c=>c.value!=null&&isFinite(c.value))
+  .sort((a,b)=>Math.abs(b.value)-Math.abs(a.value)).slice(0,3)
+  .map(c=>({...c,value:EC.round3(c.value)}));
+ return{id,abstained:false,ar:e.label_ar,en:e.label_en,unit:e.unit,state:nx?nx.state:"insufficient",
+  lastValue:last[1],lastPeriod:last[0],lastAvailable:last[2],
+  prevValue:prev[1],prevPeriod:prev[0],
+  next:nx?{point:nx.point,lo:nx.lo,hi:nx.hi,targetPeriod:nx.targetPeriod,
+   model:nx.bestModel,pointModel:nx.pointModel,mae:nx.bestMae,n:nx.n,
+   unstable:!!nx.unstable,rawPoint:nx.rawPoint,rejectedModel:nx.rejectedModel}:null,
+  factors,factorsNote_ar:"أكبر الحركات الوصفية المحسوبة — ليست أسبابًا ولا إثباتًا سببيًا.",
+  factorsNote_en:"Largest computed descriptive moves — not causes, no causal claim.",
+  changed:{newPeriod:last[0],newValue:last[1],prevPeriod:prev[0],prevValue:prev[1],
+   delta:EC.round3(last[1]-prev[1]),deltaPct:EC.round3(EC._pct88(last[1],prev[1])),
+   available:last[2],snapshotAsOf:(D&&D.as_of)||null},
+  source:e.source,licence:e.licence,
+  stalenessDays:D&&D.as_of?Math.round((Date.parse(D.as_of)-Date.parse(last[2]))/864e5):null,
+  blockedNote_ar:(EC.BLOCKED88[id]||{}).ar||null,
+  blockedNote_en:(EC.BLOCKED88[id]||{}).en||null,
+  approvedForecasts:0};};
+EC.homeBrief88=D=>({as_of:(D&&D.as_of)||null,snapshot:(D&&D.snapshot_id)||null,
+ markets:EC.MARKETS88.map(m=>EC.marketBrief88(D,m[0])),
+ approvedForecasts:0,
+ note_ar:"الأسواق الخمسة في الرئيسية مباشرة (صفر نقرة للبطاقات، نقرة للتفاصيل): برنت/ذهب عالمي/غاز مسال/دولار-جنيه شهري IMF/جرام 21 نظري. صفر توقعات معتمدة.",
+ note_en:"Five markets on the homepage itself (0 clicks to cards, 1 to detail): Brent/global gold/LNG/USD-EGP monthly IMF/theoretical gram 21k. Zero approved forecasts."});
+
+/* Homepage chart data: history (solid) + forecast horizons (dashed) + band. */
+EC.homeChart88=(D,id,months=36)=>{
+ const b=EC.marketBrief88(D,id);
+ if(b.abstained)return{id,abstained:true,reason_ar:b.reason_ar,reason_en:b.reason_en,
+  history:[],forecast:[],approvedForecasts:0};
+ const h=EC._hist88(D,id),e=EC.marketEngine84(D,id);
+ const hist=h.rows.slice(-Math.max(6,months)).map(x=>[x[0],x[1]]);
+ const fc=e.horizons.filter(x=>x.point!=null).map(x=>({period:x.targetPeriod,
+  horizonMonths:x.horizonMonths,point:x.point,lo:x.lo,hi:x.hi,state:x.state}));
+ return{id,abstained:false,ar:b.ar,en:b.en,unit:b.unit,history:hist,forecast:fc,
+  lastPeriod:b.lastPeriod,lastValue:b.lastValue,state:b.state,
+  legend_ar:"متصل: تاريخ مرخص · متقطع: نقطة مستقبلية بحالتها · مظلل: نطاق 80٪ من أخطاء خارج العينة (وصفي، لا فترة ثقة معتمدة)",
+  legend_en:"Solid: licensed history · Dashed: labelled future point · Shaded: 80% OOS-error band (descriptive, not an approved confidence interval)",
+  source:b.source,licence:b.licence,approvedForecasts:0};};
+
+/* Egypt impact from the current declared scenario (hypothetical, labelled). */
+EC.egyptImpact88=(scenario)=>{
+ const r=EC.whatif(scenario||{oilShock:20,gasShock:40,fxShock:10,fin:2,finMonth:5});
+ const f=EC.financingSummary(r.fx);
+ return{hypothetical:true,approvedForecasts:0,scenario:r.s,
+  energyBillUSD:EC.round3(r.billUSD),extraUSD:EC.round3(r.extraUSD),
+  gap:EC.round3(f.gap),residual:EC.round3(f.residual),
+  peakBefore:EC.round3(f.peakBefore),peakAfter:EC.round3(f.peakAfter),
+  peakImprovement:EC.round3(f.peakImprovement),finalGap:EC.round3(f.finalGap),
+  note_ar:"أثر افتراضي موسوم بسيناريو معلن — ليس أرقامًا حكومية فعلية ولا توقعًا معتمدًا.",
+  note_en:"Labelled hypothetical impact under a declared scenario — not actual government figures, not an approved forecast."};};
+
+/* Time-machine simulator: only information available at as-of is used for
+   the issued point; the realized outcome is shown afterwards, never fed in. */
+EC._tmCache88={};
+EC.timeMachine88=(D,id,asOf,horizon=1)=>{
+ const h=EC._hist88(D,id),hz=Math.max(1,Math.min(12,Math.floor(horizon)||1));
+ if(!h)return{ok:false,abstained:true,approvedForecasts:0,
+  reason_ar:"بلا سلسلة مرخصة — امتناع.",
+  reason_en:"No licensed series — abstention."};
+ if(!EC.validDate(asOf))return{ok:false,abstained:true,approvedForecasts:0,
+  reason_ar:"تاريخ معرفة غير صالح (YYYY-MM-DD).",reason_en:"Invalid knowledge date (YYYY-MM-DD)."};
+ const key=id+"|"+asOf+"|"+hz+"|"+EC._historyFingerprint84(h.rows);
+ if(EC._tmCache88[key])return EC._tmCache88[key];
+ const known=h.rows.filter(x=>x[2]<=asOf);
+ let out;
+ if(known.length<60){out={ok:false,abstained:true,approvedForecasts:0,knownPoints:known.length,
+   reason_ar:"أقل من 60 نقطة متاحة عند تاريخ المعرفة — امتناع بلا نقطة.",
+   reason_en:"Fewer than 60 points available at the knowledge date — abstention, no point."};}
+ else{
+  const bt=EC.mlBacktestHorizons(known,{minTrain:60,horizons:[hz]});
+  const hzn=(bt.horizons||[])[0],ranked=(hzn&&hzn.models||[]).filter(m=>m.mae!=null);
+  const best=ranked[0]||null,vals=known.map(x=>x[1]),last=known[known.length-1];
+  const models=EC.forecastModels();
+  const future=m=>{try{const r=models[m](vals,hz,{seasonalPeriod:12});
+   return r&&isFinite(r.pred)?r.pred:null}catch(e){return null}};
+  const raw=best?future(best.model):null;
+  const unstable=raw!=null&&best&&best.mae>0&&Math.abs(raw-last[1])>2.5*best.mae;
+  const pointModel=unstable?"M0_last_value":(best?best.model:null);
+  const met=pointModel?EC._metrics84(hzn.oos,pointModel):null;
+  const point=unstable?last[1]:raw;
+  const target=EC._addPeriods(last[0],hz,1);
+  const realizedRow=h.rows.find(x=>x[0]===target)||null;
+  const realized=realizedRow?realizedRow[1]:null;
+  out={ok:point!=null,abstained:point==null,approvedForecasts:0,id,asOf,horizonMonths:hz,
+   knownPoints:known.length,lastKnownPeriod:last[0],lastKnownValue:last[1],
+   lastKnownAvailable:last[2],targetPeriod:target,point,rawPoint:raw,
+   bestModel:best?best.model:null,pointModel,rejectedModel:unstable?best.model:null,
+   unstable:!!unstable,bestMae:best?best.mae:null,n:hzn?hzn.n:null,
+   lo:point!=null&&met?point-met.q80:null,hi:point!=null&&met?point+met.q80:null,
+   state:!best?"insufficient":(best.model==="M0_last_value"||unstable?"reference":"research"),
+   realized,realizedAvailable:realizedRow?realizedRow[2]:null,
+   error:realized!=null&&point!=null?EC.round3(realized-point):null,
+   absError:realized!=null&&point!=null?EC.round3(Math.abs(realized-point)):null,
+   inBand:realized!=null&&met&&point!=null?Math.abs(realized-point)<=met.q80:null,
+   leakageGuard_ar:"النقطة من بيانات متاحة حتى تاريخ المعرفة فقط؛ الفعلي المتحقق يُعرض بعدها للمقارنة ولم يدخل الحساب.",
+   leakageGuard_en:"Point uses only data available by the knowledge date; realized outcome is shown after, never fed into the calculation."};}
+ EC._tmCache88[key]=out;return out;};
+
+/* Why did the point change? Same-target descriptive revision, non-causal. */
+EC.whyChanged88=(D,id)=>{
+ const b=EC.marketBrief88(D,id);
+ if(b.abstained||!b.next)return{id,abstained:true,approvedForecasts:0,
+  reason_ar:b.reason_ar||"لا نقطة حالية للمقارنة.",reason_en:b.reason_en||"No current point to compare."};
+ const h=EC._hist88(D,id),rows=h.rows,prev=rows[rows.length-2];
+ /* Prior origin: data available when the previous observation arrived,
+    forecasting 2 months to the SAME target as today's 1-month point.
+    Recomputed descriptively with today's best model — not a stored issue. */
+ const priorKnown=rows.filter(x=>x[2]<=prev[2]);
+ const vals=priorKnown.map(x=>x[1]),models=EC.forecastModels();
+ const model=b.next.model||"M0_last_value";
+ let priorPoint=null;try{const r=models[model](vals,2,{seasonalPeriod:12});
+  priorPoint=r&&isFinite(r.pred)?r.pred:null}catch(e){}
+ if(priorPoint==null)return{id,abstained:true,approvedForecasts:0,
+  reason_ar:"تعذّرت إعادة حساب نقطة الأصل السابق — امتناع عن التفسير.",
+  reason_en:"Prior-origin point could not be recomputed — explanation abstains."};
+ const revision=b.next.point-priorPoint;
+ return{id,abstained:false,approvedForecasts:0,targetPeriod:b.next.targetPeriod,
+  currentPoint:EC.round3(b.next.point),priorPoint:EC.round3(priorPoint),
+  revision:EC.round3(revision),revisionPct:EC.round3(EC._pct88(b.next.point,priorPoint)),
+  model,pointModel:b.next.pointModel,unstable:b.next.unstable,
+  rejectedModel:b.next.rejectedModel,rawPoint:b.next.rawPoint==null?null:EC.round3(b.next.rawPoint),
+  components:[
+   {id:"new_observation",ar:"المشاهدة الجديدة مقابل السابقة",en:"New observation vs previous",
+    value:EC.round3(b.lastValue-b.prevValue)},
+   {id:"last_value_move_pct",ar:"حركة آخر سعر ٪",en:"Last value move %",
+    value:EC.round3(EC._pct88(b.lastValue,b.prevValue))},
+   {id:"band_half_width",ar:"نصف عرض النطاق الحالي",en:"Current band half-width",
+    value:b.next.lo==null?null:EC.round3(Math.abs(b.next.hi-b.next.lo)/2)}],
+  causal:false,
+  note_ar:"تفكيك وصفي غير سببي: النقطة السابقة إعادة حساب بنفس النموذج على ما كان متاحًا عند الأصل السابق لنفس الفترة المستهدفة، وليست إصدارًا محفوظًا. لا يثبت سببًا اقتصاديًا.",
+  note_en:"Non-causal descriptive decomposition: prior point is recomputed with the same model on then-available data for the same target; it is not a stored issue and proves no economic cause."};};
+
+/* Forecast-vs-actual scoring: issued points are never edited; actuals are
+   attached as a separate scoring layer. */
+EC.scoreRegistry88=(entries,actuals)=>{
+ const act=actuals&&typeof actuals==="object"?actuals:{};
+ const scored=(Array.isArray(entries)?entries:[]).map(e=>{
+  const key=e.market+"|"+e.targetPeriod;
+  const actual=e.actual!=null?e.actual:(act[key]!=null?act[key]:null);
+  if(actual==null||!isFinite(actual))return{...e,actual:null,error:null,
+   absError:null,inBand:null,status:"awaiting_actual"};
+  const error=actual-e.point;
+  return{...e,actual,error:EC.round3(error),absError:EC.round3(Math.abs(error)),
+   inBand:e.lo!=null&&e.hi!=null?actual>=e.lo&&actual<=e.hi:null,status:"scored"};});
+ const done=scored.filter(e=>e.status==="scored");
+ return{entries:scored,issued:scored.length,scored:done.length,
+  awaiting:scored.length-done.length,
+  mae:done.length?EC.round3(done.reduce((s,e)=>s+e.absError,0)/done.length):null,
+  bandCoverage:done.filter(e=>e.inBand!=null).length
+   ?EC.round3(done.filter(e=>e.inBand).length/done.filter(e=>e.inBand!=null).length):null,
+  immutableIssuedPoints:true,approvedForecasts:0,
+  note_ar:"النقاط الصادرة لا تُعدّل؛ الفعلي طبقة تقييم منفصلة. بلا فعلي لا MAE مختلق.",
+  note_en:"Issued points are never edited; actuals are a separate scoring layer. No actual, no invented MAE."};};
+/* Simulated past M0 issues scored against realized history (labelled). */
+EC.simulatedRegistry88=(D,id="brent",count=12)=>{
+ const h=EC._hist88(D,id);if(!h)return{entries:[],simulated:true,approvedForecasts:0};
+ const rows=h.rows,out=[];
+ for(let i=Math.max(0,rows.length-1-count);i<rows.length-1;i++){
+  const origin=rows[i],target=rows[i+1];
+  out.push({market:id,issuedAt:origin[2],originPeriod:origin[0],
+   targetPeriod:target[0],horizonMonths:1,model:"M0_last_value",
+   point:origin[1],lo:null,hi:null,state:"reference",actual:target[1],
+   simulated:true});}
+ const s=EC.scoreRegistry88(out,{});
+ return{...s,simulated:true,
+  label_ar:"إصدارات محاكاة رجعية مرجعية (M0) للتقييم فقط — ليست إصدارات منشورة سابقًا.",
+  label_en:"Simulated past reference (M0) issues for scoring only — not previously published issues."};};
+
+/* Egypt risk index: computed component scores, documented declared weights,
+   honest abstention below coverage. Not an official index. */
+EC.RISK_WEIGHTS88={oil_point_gap:30,gas_point_gap:25,gold_point_gap:10,
+ band_uncertainty:15,data_staleness:10,usd_egp:10};
+EC.egyptRisk88=(D)=>{
+ const briefs={};for(const m of EC.MARKETS88)briefs[m[0]]=EC.marketBrief88(D,m[0]);
+ const clamp=v=>Math.max(0,Math.min(100,v));
+ /* Declared mapping: score=50 at 0% point gap, +4 pts per +1% gap (oil/gas),
+    +2 per +1% (gold, haven direction declared judgement). */
+ const gapScore=(b,k)=>b.abstained||!b.next?null
+  :clamp(50+k*(EC._pct88(b.next.point,b.lastValue)||0));
+ const bands=EC.MARKETS88.map(m=>briefs[m[0]])
+  .filter(b=>!b.abstained&&b.next&&b.next.lo!=null)
+  .map(b=>Math.abs(b.next.hi-b.next.lo)/2/Math.abs(b.lastValue)*100);
+ const staleDays=EC.MARKETS88.map(m=>briefs[m[0]])
+  .filter(b=>!b.abstained)
+  .map(b=>Math.round((Date.parse(D.as_of)-Date.parse(b.lastAvailable))/864e5));
+ const comps=[
+  {id:"oil_point_gap",ar:"فجوة نقطة النفط",en:"Oil point gap",weight:30,score:gapScore(briefs.brent,4)},
+  {id:"gas_point_gap",ar:"فجوة نقطة الغاز المسال",en:"LNG point gap",weight:25,score:gapScore(briefs.lng_japan,4)},
+  {id:"gold_point_gap",ar:"فجوة نقطة الذهب",en:"Gold point gap",weight:10,score:gapScore(briefs.gold,2)},
+  {id:"band_uncertainty",ar:"اتساع نطاقات عدم اليقين",en:"Band uncertainty width",weight:15,
+   score:bands.length?clamp(bands.reduce((a,b)=>a+b,0)/bands.length*6):null},
+  {id:"data_staleness",ar:"قدم البيانات",en:"Data staleness",weight:10,
+   score:staleDays.length?clamp(Math.max(...staleDays)/45*100):null},
+  {id:"usd_egp",ar:"فجوة نقطة الدولار/جنيه شهري IMF",en:"USD/EGP monthly IMF point gap",weight:10,score:gapScore(briefs.usd_egp_monthly,4)}];
+ const r=EC.compositeIndex({components:comps.map(c=>({id:c.id,score:c.score,weight:c.weight})),
+  minCoveragePct:70,sensitivityDelta:10});
+ return{...r,components:comps.map(c=>({...c,score:c.score==null?null:EC.round3(c.score)})),
+  weights:{...EC.RISK_WEIGHTS88},official:false,
+  mapping_ar:"درجة=50 عند فجوة صفر، +4 نقاط لكل +1٪ فجوة نفط/غاز/دولار-جنيه شهري و+2 للذهب، عدم يقين=متوسط نصف عرض نطاق الأسواق الخمسة٪×6، قدم=أقصى أيام منذ الإتاحة بين الأسواق الخمسة/45×100 — كلها مقصوصة 0–100. الأوزان حكم معلن لا مقدّرة من البيانات. التغطية تُحسب من المكونات المسجلة فعلًا؛ اليومي CBE وعلاوة الصاغة وتكلفة غاز مصر خارج المؤشر محجوبة لا صفرًا.",
+  mapping_en:"Score=50 at zero gap, +4 pts per +1% oil/gas/USD-EGP-monthly gap and +2 gold; uncertainty=mean band half-width % over five markets x6; staleness=max days since availability over five markets/45 x100; clamped 0-100. Weights are declared judgement, not estimated. Coverage is computed from actually scored components; daily CBE, jeweller premium and Egypt gas cost are outside the index, blocked not zero.",
+  gaps:["weights_are_declared_judgement_not_estimated_from_data",
+   "daily_cbe_outside_index_blocked_not_zero",
+   "jeweller_premium_and_egypt_gas_cost_outside_index_blocked_not_zero",
+   "renormalization_over_scored_components_only_missing_not_zero",
+   "bands_are_declared_thresholds_not_official","not_an_official_egypt_risk_index"],
+  note_ar:"مؤشر مخاطر وصفي بأوزان معلنة — ليس مؤشرًا رسميًا ولا توقعًا معتمدًا؛ يمتنع تحت تغطية 70٪ والمفقود لا يُحسب صفرًا.",
+  note_en:"Descriptive risk index with declared weights — not official, not an approved forecast; abstains below 70% coverage, missing is never zero."};};
+
+/* Early-warning alerts from computed signals vs declared thresholds. */
+EC.alerts88=(D)=>{
+ const briefs=EC.MARKETS88.map(m=>EC.marketBrief88(D,m[0]));
+ const sig=[];
+ for(const b of briefs){
+  if(b.abstained){sig.push({id:b.id+"_blocked",label_ar:b.id+" — امتناع بلا دليل",
+   label_en:b.id+" — abstention, no evidence",value:null,threshold:null,direction:"above",
+   source:"",period:"",history:[]});continue;}
+  sig.push({id:b.id+"_point_gap_pct",label_ar:b.ar+" — فجوة النقطة ٪",
+   label_en:b.en+" point gap %",value:EC.round3(EC._pct88(b.next.point,b.lastValue)),
+   threshold:5,direction:"above",source:b.source,period:b.lastPeriod,history:[]});
+  sig.push({id:b.id+"_band_pct",label_ar:b.ar+" — نصف عرض النطاق ٪",
+   label_en:b.en+" band half-width %",
+   value:b.next.lo==null?null:EC.round3(Math.abs(b.next.hi-b.next.lo)/2/Math.abs(b.lastValue)*100),
+   threshold:10,direction:"above",source:b.source,period:b.lastPeriod,history:[]});
+  sig.push({id:b.id+"_stale_days",label_ar:b.ar+" — أيام منذ الإتاحة",
+   label_en:b.en+" days since available",
+   value:Math.round((Date.parse(D.as_of)-Date.parse(b.lastAvailable))/864e5),
+   threshold:45,direction:"above",source:b.source,period:b.lastAvailable,history:[]});}
+ for(const [bid,bar,ben] of [["usd_egp_daily_cbe","الدولار اليومي CBE محجوب الترخيص","Daily CBE USD licence-blocked"],
+   ["local_gold_premium","علاوة الصاغة المحلية محجوبة المصدر","Local jeweller premium source-blocked"],
+   ["egypt_imported_gas_cost","تكلفة غاز مصر المستورد محجوبة المصدر","Egypt imported-gas cost source-blocked"]])
+  sig.push({id:bid+"_blocked",label_ar:bar,label_en:ben,value:null,threshold:null,
+   direction:"above",source:"",period:"",history:[]});
+ const r=EC.earlyWarning(sig);
+ return{...r,thresholdsDeclared:true,
+  note_ar:"عتبات معلنة قابلة للمراجعة (فجوة نقطة 5٪، نطاق 10٪، قدم 45 يومًا) — ليست حدودًا رسمية. الأسواق الخمسة (منها دولار شهري IMF وجرام نظري) بإشارات محسوبة وقدمها ظاهر؛ اليومي CBE وعلاوة الصاغة وتكلفة غاز مصر رمادية بلا دليل لا خضراء.",
+  note_en:"Declared reviewable thresholds (point gap 5%, band 10%, staleness 45d) — not official limits. Five markets (incl. USD/EGP monthly IMF, theoretical gram) carry computed signals with staleness shown; daily CBE, jeweller premium and Egypt gas cost are grey/no-evidence, never green."};};
+
+/* Arabic assistant bound to computed results only. */
+EC.assistant88=(qRaw,D,ctx={})=>{
+ const q=String(qRaw||"").trim().toLowerCase(),en=ctx.lang==="en";
+ const cite=(label,source,period)=>({label,source,period:period||(D&&D.as_of)||"",
+  snapshot:(D&&D.snapshot_id)||""});
+ const abstain=t=>({abstained:true,text:t,citations:[],approved:false,approvedForecasts:0});
+ if(q.length<2)return abstain(en?"Abstention: question too short.":"امتناع: سؤال قصير جدًا.");
+ const market=/برنت|نفط|بترول|brent|oil/.test(q)?"brent"
+  :/جرام|gram/.test(q)?"gold_gram21_theoretical"
+  :/ذهب|gold/.test(q)?"gold":/غاز|lng|gas/.test(q)?"lng_japan"
+  :/دولار|جنيه|usd|egp|صرف/.test(q)?"usd_egp_monthly":null;
+ if(/مخاطر|risk/.test(q)){const r=EC.egyptRisk88(D);
+  if(r.abstained)return abstain(en?"Risk index abstains below declared coverage — no figure."
+   :"مؤشر المخاطر يمتنع تحت حد التغطية المعلن — بلا رقم.");
+  return{abstained:false,approved:false,approvedForecasts:0,
+   text:(en?`Descriptive Egypt risk index ${r.index}/100 (${r.band}), coverage ${r.coveragePct}%, declared weights, not official. Missing: ${r.missing.join(", ")||"none"}.`
+    :`مؤشر مخاطر مصر الوصفي ${r.index}/100 (${EC.plainStatus812?EC.plainStatus812(r.band,"ar"):r.band})، تغطية ${r.coveragePct}٪، أوزان معلنة، ليس رسميًا. المفقود: ${r.missing.join("، ")||"لا شيء"}.`),
+   citations:[cite(en?"Egypt risk index (declared weights)":"مؤشر مخاطر مصر (أوزان معلنة)",
+    en?"Computed from licensed market engines":"محسوب من محركات الأسواق المرخصة")]};}
+ if(/إنذار|تنبيه|alert|warning/.test(q)){const a=EC.alerts88(D);
+  return{abstained:false,approved:false,approvedForecasts:0,
+   text:(en?`Early warning level ${a.level}: red ${a.counts.red}, amber ${a.counts.amber}, green ${a.counts.green}, grey/no-evidence ${a.counts.grey}, of ${a.signals.length} declared-threshold signals.`
+    :`مستوى الإنذار المبكر ${a.level}: أحمر ${a.counts.red}، أصفر ${a.counts.amber}، أخضر ${a.counts.green}، رمادي بلا دليل ${a.counts.grey}، من ${a.signals.length} إشارة بعتبات معلنة.`),
+   citations:[cite(en?"Early warning (declared thresholds)":"الإنذار المبكر (عتبات معلنة)",
+    en?"Computed market signals":"إشارات أسواق محسوبة")]};}
+ if(market&&/لماذا|ليه|تغير|changed|why/.test(q)){const w=EC.whyChanged88(D,market);
+  if(w.abstained)return abstain(en?w.reason_en:w.reason_ar);
+  return{abstained:false,approved:false,approvedForecasts:0,
+   text:(en?`Same-target (${w.targetPeriod}) point revision ${w.revision} (${w.revisionPct}%): prior recomputed ${w.priorPoint} -> current ${w.currentPoint}, model ${w.model}. Non-causal descriptive decomposition, not a stored issue.`
+    :`مراجعة النقطة لنفس المستهدف (${w.targetPeriod}): ${w.revision} (${w.revisionPct}٪)، من إعادة حساب سابقة ${w.priorPoint} إلى حالية ${w.currentPoint}، نموذج ${w.model}. تفكيك وصفي غير سببي وليس إصدارًا محفوظًا.`),
+   citations:[cite(en?"Why-changed decomposition":"تفكيك لماذا تغيرت",
+    en?"Licensed history, then-available data":"تاريخ مرخص، بيانات متاحة حينها")]};}
+ if(market){const b=EC.marketBrief88(D,market);
+  if(b.abstained)return abstain(en?b.reason_en:b.reason_ar);
+  const top=b.factors.map(f=>(en?f.en:f.ar)+" "+f.value+"%").join(en?"; ":"؛ ");
+  const blk=en?b.blockedNote_en:b.blockedNote_ar;
+  const stale=b.stalenessDays==null?"":(en?` Staleness ${b.stalenessDays}d since availability.`:` القدم ${b.stalenessDays} يومًا منذ الإتاحة.`);
+  return{abstained:false,approved:false,approvedForecasts:0,
+   text:(en?`${b.en}: last ${EC.fmt(b.lastValue,2)} ${b.unit} (${b.lastPeriod}, available ${b.lastAvailable}); next point ${EC.fmt(b.next.point,2)} for ${b.next.targetPeriod}, 80% band ${EC.fmt(b.next.lo,2)}-${EC.fmt(b.next.hi,2)}, state ${b.state}, model ${b.next.model}, MAE ${EC.fmt(b.next.mae,3)} (n=${b.next.n}). Top descriptive factors: ${top}.${stale}${blk?" "+blk:""} Source/licence: ${b.source} | ${b.licence}. Zero approved forecasts.`
+    :`${b.ar}: آخر سعر ${EC.fmt(b.lastValue,2)} ${EC.unitLabel(b.unit,"ar")} (${b.lastPeriod}، متاح ${b.lastAvailable})؛ النقطة القادمة ${EC.fmt(b.next.point,2)} لفترة ${b.next.targetPeriod}، نطاق 80٪ ${EC.fmt(b.next.lo,2)}–${EC.fmt(b.next.hi,2)}، الحالة ${EC.FORECAST_STATES82[b.state].ar}، النموذج ${b.next.model}، MAE ${EC.fmt(b.next.mae,3)} (n=${b.next.n}). أهم العوامل الوصفية: ${top}.${stale}${blk?" "+blk:""} المصدر/الترخيص: ${b.source} | ${b.licence}. صفر توقعات معتمدة.`),
+   citations:[cite(en?b.en:b.ar,b.source+" | "+b.licence,b.lastPeriod)]};}
+ if(ctx.series||ctx.scenarioResult){
+  const r=EC.sourcedAnswer(qRaw,{series:ctx.series||{},scenarioResult:ctx.scenarioResult,
+   snapshot:(D&&D.snapshot_id)||"",asOf:(D&&D.as_of)||"",lang:ctx.lang});
+  return{...r,approvedForecasts:0};}
+ return abstain(en?"Abstention: no computed answer in allowed data for this question."
+  :"امتناع: لا إجابة محسوبة في البيانات المسموحة لهذا السؤال.");};
+
+/* Automatic report pack from one computed source. */
+EC.reportPack88=(D,scenario,lang="ar")=>{
+ const en=lang==="en",brief=EC.homeBrief88(D),risk=EC.egyptRisk88(D),
+  alerts=EC.alerts88(D),impact=EC.egyptImpact88(scenario),
+  reg=EC.scoreRegistry88(EC.forecastRegistry86(D).entries,{}),
+  sim=EC.simulatedRegistry88(D,"brent",12);
+ const mrows=brief.markets.map(b=>b.abstained
+  ?[b.id,"","","","","",b.state,en?b.reason_en:b.reason_ar]
+  :[b.id,b.lastPeriod,b.lastValue,b.next.targetPeriod,EC.round3(b.next.point),
+    EC.round3(b.next.lo),EC.round3(b.next.hi),b.state,b.next.model]);
+ const head=en?["market","last_period","last","target","point","band_lo","band_hi","state","model"]
+  :["السوق","آخر_فترة","آخر_سعر","المستهدف","النقطة","نطاق_أدنى","نطاق_أعلى","الحالة","النموذج"];
+ const csv=[head.join(","),...mrows.map(r=>r.map(x=>EC.csvCell?EC.csvCell(x):x).join(","))].join("\n")+"\n";
+ const lines=[en?"Economic Compass — one-page report pack":"بوصلة الاقتصاد — حزمة تقرير من صفحة واحدة",
+  (en?"Snapshot ":"لقطة ")+(D.snapshot_id||"")+" | "+(en?"As of ":"تاريخ المعرفة ")+(D.as_of||""),
+  en?"Zero approved forecasts. No government/operational approval.":"صفر توقعات معتمدة. لا اعتماد حكومي/تشغيلي.",
+  ...brief.markets.map(b=>b.abstained
+   ?`${b.id}: ${en?"abstention — no invented value.":"امتناع — بلا قيمة مخترعة."}`
+   :`${en?b.en:b.ar}: ${EC.fmt(b.lastValue,2)} (${b.lastPeriod}, ${en?"available":"متاح"} ${b.lastAvailable}, ${en?"staleness":"قدم"} ${b.stalenessDays}d) -> ${EC.fmt(b.next.point,2)} (${b.next.targetPeriod}) [${EC.fmt(b.next.lo,2)}-${EC.fmt(b.next.hi,2)}] ${b.state} ${b.next.model} MAE ${EC.fmt(b.next.mae,3)} | ${b.source} | ${b.licence}${(en?b.blockedNote_en:b.blockedNote_ar)?" | "+(en?b.blockedNote_en:b.blockedNote_ar):""}`),
+  en?"Blocked (no values): daily CBE USD/EGP, local jeweller premium, Egypt imported-gas cost."
+   :"محجوب بلا قيم: دولار يومي CBE، علاوة الصاغة المحلية، تكلفة غاز مصر المستورد.",
+  (en?`Egypt risk (declared weights, not official): ${risk.abstained?"abstains":risk.index+"/100"}, coverage ${risk.coveragePct}%`
+      :`مخاطر مصر (أوزان معلنة، ليس رسميًا): ${risk.abstained?"يمتنع":risk.index+"/100"}، تغطية ${risk.coveragePct}٪`),
+  (en?`Early warning: ${alerts.level} (red ${alerts.counts.red}/amber ${alerts.counts.amber}/green ${alerts.counts.green}/grey ${alerts.counts.grey})`
+      :`الإنذار المبكر: ${alerts.level} (أحمر ${alerts.counts.red}/أصفر ${alerts.counts.amber}/أخضر ${alerts.counts.green}/رمادي ${alerts.counts.grey})`),
+  (en?`Egypt impact (hypothetical scenario): gap ${impact.gap}, residual ${impact.residual}, peak ${impact.peakBefore}->${impact.peakAfter} $bn`
+      :`أثر مصر (سيناريو افتراضي): فجوة ${impact.gap}، متبقٍ ${impact.residual}، ذروة ${impact.peakBefore}←${impact.peakAfter} مليار $`),
+  (en?`Registry: ${reg.issued} issued, ${reg.awaiting} awaiting actual, ${reg.scored} scored; simulated M0 past issues MAE ${sim.mae} (labelled simulation)`
+      :`السجل: ${reg.issued} صادرة، ${reg.awaiting} بانتظار الفعلي، ${reg.scored} مقيّمة؛ محاكاة M0 رجعية MAE ${sim.mae} (محاكاة موسومة)`)];
+ const onePage=lines.join("\n");
+ const comparison=[head.join(","),...mrows.map(r=>r.join(",")),
+  "",en?"scenario,gap,residual,peak_before,peak_after":"سيناريو,فجوة,متبقٍ,ذروة_قبل,ذروة_بعد",
+  [en?"current_declared":"الحالي_المعلن",impact.gap,impact.residual,impact.peakBefore,impact.peakAfter].join(",")].join("\n")+"\n";
+ const sheets=[
+  {name:en?"Markets":"الأسواق",lines:[head.join("\t"),...mrows.map(r=>r.join("\t"))]},
+  {name:en?"Risk_alerts":"المخاطر_والإنذار",lines:["metric\tvalue",
+   "risk_index\t"+(risk.abstained?"abstain":risk.index),"risk_coverage_pct\t"+risk.coveragePct,
+   "alert_level\t"+alerts.level,"alert_red\t"+alerts.counts.red,
+   "alert_amber\t"+alerts.counts.amber,"alert_grey\t"+alerts.counts.grey]},
+  {name:en?"Registry":"السجل",lines:["market\ttarget\tpoint\tactual\tstatus",
+   ...reg.entries.map(e=>[e.market,e.targetPeriod,EC.round3(e.point),
+    e.actual==null?"":e.actual,e.status].join("\t"))]},
+  {name:en?"Egypt_impact":"أثر_مصر",lines:["metric\tvalue_usd_bn_hypothetical",
+   "gap\t"+impact.gap,"residual\t"+impact.residual,
+   "peak_before\t"+impact.peakBefore,"peak_after\t"+impact.peakAfter]}];
+ const slides=[
+  {title:en?"Five markets":"الأسواق الخمسة",lines:lines.slice(3,9)},
+  {title:en?"Risk & early warning":"المخاطر والإنذار المبكر",lines:lines.slice(9,11)},
+  {title:en?"Egypt impact (hypothetical)":"أثر مصر (افتراضي)",lines:[lines[11]]},
+  {title:en?"Registry & limits":"السجل والحدود",lines:[lines[12],
+   en?"Zero approved forecasts; daily CBE/premium/Egypt gas cost blocked.":"صفر توقعات معتمدة؛ اليومي CBE والعلاوة وتكلفة غاز مصر محجوبة."]}];
+ return{ok:true,approvedForecasts:0,snapshot:D.snapshot_id,as_of:D.as_of,
+  formats:["print_pdf","xlsx","pptx","csv","json","one_page","comparison"],
+  onePage,csv,comparison,sheets,slides,
+  json:JSON.stringify({snapshot:D.snapshot_id,as_of:D.as_of,approvedForecasts:0,
+   markets:brief.markets,risk:{index:risk.index??null,abstained:!!risk.abstained,
+    coveragePct:risk.coveragePct,weights:risk.weights,components:risk.components},
+   alerts:{level:alerts.level,counts:alerts.counts},impact,
+   registry:reg,simulatedRegistry:{mae:sim.mae,scored:sim.scored,simulated:true}},null,2),
+  html:"<!doctype html><html lang=\""+(en?"en":"ar")+"\" dir=\""+(en?"ltr":"rtl")+"\"><meta charset=\"utf-8\"><title>"
+   +EC.esc(lines[0])+"</title><pre>"+EC.esc(onePage)+"</pre></html>"};};
+
+/* WCAG / mobile code checks (computed, not claimed). */
+EC.contrast88=(fg,bg)=>{
+ const lum=hex=>{const c=String(hex).replace("#","");
+  const v=[0,2,4].map(i=>parseInt(c.slice(i,i+2),16)/255)
+   .map(x=>x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4));
+  return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2];};
+ const a=lum(fg),b=lum(bg);return EC.round3((Math.max(a,b)+0.05)/(Math.min(a,b)+0.05));};
+EC.a11yCheck88=(css,html)=>{
+ css=String(css||"");html=String(html||"");
+ const pairs=[["#102840","#FFFFFF"],["#4A5A6E","#FFFFFF"],["#00796B","#FFFFFF"],
+  ["#C2414B","#FFFFFF"],["#D4AA55","#081D35"],["#F4F6F8","#102840"],["#B9C6D6","#102840"]];
+ const contrast=pairs.map(([f,b])=>({fg:f,bg:b,ratio:EC.contrast88(f,b),
+  aa:EC.contrast88(f,b)>=4.5}));
+ const checks={
+  contrastAA:contrast.every(c=>c.aa),
+  focusVisible:css.includes(":focus-visible"),
+  reducedMotion:css.includes("prefers-reduced-motion"),
+  printRules:css.includes("@media print"),
+  touchTargets44:/min-height:\s*44px/.test(css),
+  noFixedPageWidth:!/body\{[^}]*width:\s*\d{3,}px/.test(css),
+  tableScrollWrap:css.includes(".tblwrap")&&/overflow-x:\s*auto/.test(css),
+  canvasRoleImg:!html.includes("<canvas")||/role="img"/.test(html),
+  canvasAriaLabel:!html.includes("<canvas")||/aria-label=/.test(html),
+  buttonsHaveText:![...html.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)]
+   .some(m=>!m[1].replace(/<[^>]+>/g,"").trim()),
+  inputsLabelled:![...html.matchAll(/<input[^>]* id="?([\w-]+)"?/g)]
+   .some(m=>!html.includes("for="+m[1])&&!html.includes('for="'+m[1]+'"'))};
+ return{checks,contrast,passed:Object.values(checks).filter(Boolean).length,
+  total:Object.keys(checks).length,
+  note_ar:"فحوص كود محسوبة (تباين/تركيز/حركة/طباعة/لمس/تجاوز) — ليست شهادة WCAG ولا اختبار جهاز حقيقي/قارئ شاشة.",
+  note_en:"Computed code checks (contrast/focus/motion/print/touch/overflow) — not a WCAG certificate, real-device or screen-reader test."};};
+EC.V88_TRACKC=["home_five_markets_2clicks_chart_dashed_band_top3_changed_impact",
+ "time_machine_asof_realized","registry_scoring_actual_fixed",
+ "why_changed_noncausal","egypt_risk_declared_weights_abstention",
+ "early_warning_alerts","assistant_bound_computed","report_pack_all_formats",
+ "wcag_mobile_code_checks"];
+
+/* ---- V88 UI ---- */
+if(typeof document!=="undefined"){
+let sel88="brent";
+const brief88=()=>EC.homeBrief88(D);
+const chartHTML88=id=>{const c=EC.homeChart88(D,id);
+ if(c.abstained)return `<p class="notice">${esc(T(c.reason_ar,c.reason_en))}</p>`;
+ const spec={kind:"forecast88",unit:c.unit,history:c.history,forecast:c.forecast,
+  title_ar:c.ar+" — تاريخ وتوقع متقطع ونطاق",title_en:c.en+" — history, dashed forecast, band"};
+ const rows=c.forecast.map(f=>`<tr><td>${esc(f.period)}</td><td>${f.horizonMonths}</td>
+  <td>${EC.fmt(f.point,2)}</td><td>${f.lo==null?"—":EC.fmt(f.lo,2)+" – "+EC.fmt(f.hi,2)}</td>
+  <td>${esc(T(EC.FORECAST_STATES82[f.state].ar,EC.FORECAST_STATES82[f.state].en))}</td></tr>`).join("");
+ return `<figure class="chartfig v88-chart" tabindex="0">${EC.chartCanvas(spec,lang)}
+  <figcaption class="muted">${esc(T(c.legend_ar,c.legend_en))} · ${esc(EC.publicText(c.source,lang,state.mode==="pro"))} | ${esc(c.licence)}</figcaption></figure>
+  <details><summary>${T("جدول بيانات الرسم (بديل نصي)","Chart data table (text alternative)")}</summary>
+  <div class="tblwrap"><table><tr><th>${T("الفترة","Period")}</th><th>${T("الأفق شهر","Horizon mo")}</th>
+  <th>${T("النقطة","Point")}</th><th>${T("نطاق 80٪","80% band")}</th><th>${T("الحالة","State")}</th></tr>${rows}</table></div></details>`;};
+const homeStrip88=()=>{const b=brief88(),risk=EC.egyptRisk88(D),al=EC.alerts88(D),
+  imp=EC.egyptImpact88(state.scenario);
+ const sel=b.markets.find(m=>m.id===sel88)||b.markets[0];
+ return `<section class="card v88-home" aria-label="${T("ملخص الأسواق والمخاطر","Markets and risk brief")}">
+ <h3>${T("الرسم والأسواق — تاريخ متصل وتوقع متقطع ونطاق عدم يقين","Chart & markets — solid history, dashed forecast, uncertainty band")}</h3>
+ <p>${b.markets.map(m=>`<button data-m88="${m.id}" class="${m.id===sel88?"gold":""}" aria-pressed="${m.id===sel88}">${esc(T(EC.MARKETS88.find(x=>x[0]===m.id)[1],EC.MARKETS88.find(x=>x[0]===m.id)[2]))}</button>`).join(" ")}
+ <button data-go="forecast84">${T("تفاصيل المحركات","Engine detail")}</button></p>
+ ${chartHTML88(sel88)}
+ ${sel.abstained?`<p class="notice">${esc(T(sel.reason_ar,sel.reason_en))}</p>`
+  :`<h4>${T("أهم 3 عوامل وصفية","Top 3 descriptive factors")} — ${esc(T(sel.ar,sel.en))}</h4>
+   <ol>${sel.factors.map(f=>`<li>${esc(T(f.ar,f.en))}: <b>${EC.fmt(f.value,2)}٪</b></li>`).join("")}</ol>
+   <p class="muted">${esc(T(sel.factorsNote_ar,sel.factorsNote_en))}</p>
+   <p><b>${T("ماذا تغير منذ آخر تحديث؟","What changed since the last update?")}</b>
+   ${T("مشاهدة جديدة","New observation")} ${esc(sel.changed.newPeriod)}: ${EC.fmt(sel.changed.newValue,2)}
+   (${T("سابقًا","prev")} ${EC.fmt(sel.changed.prevValue,2)} ${esc(sel.changed.prevPeriod)}،
+   ${EC.fmt(sel.changed.deltaPct,2)}٪) · ${T("متاح","available")} ${esc(sel.changed.available)} ·
+   ${T("قدم","staleness")} ${sel.stalenessDays} ${T("يومًا","d")}</p>
+   <p class="muted">${esc(T(sel.ar,sel.en))}: <b>${EC.fmt(sel.lastValue,2)}</b> ${esc(EC.unitLabel(sel.unit,lang))}
+   (${esc(sel.lastPeriod)}) · ${esc(EC.publicText(sel.source,lang,state.mode==="pro"))} | ${esc(sel.licence)}
+   ${(lang==="en"?sel.blockedNote_en:sel.blockedNote_ar)?"<br>"+esc(lang==="en"?sel.blockedNote_en:sel.blockedNote_ar):""}</p>`}
+ <div class="grid">
+  <div class="card"><h4>${T("أثر مصر بسيناريوك الحالي (افتراضي)","Egypt impact, your current scenario (hypothetical)")}</h4>
+   <p>${T("فجوة","Gap")} <b>${EC.fmt(imp.gap)}</b> · ${T("متبقٍ","residual")} <b>${EC.fmt(imp.residual)}</b> ·
+   ${T("ذروة","peak")} ${EC.fmt(imp.peakBefore)} ← ${EC.fmt(imp.peakAfter)} ${T("مليار $","$bn")}</p>
+   <p class="muted">${esc(T(imp.note_ar,imp.note_en))}</p>
+   <p><button data-go="whatif" class="gold">${T("جرّب سيناريو","Try a scenario")}</button>
+   <button data-go="exec79">${T("حزمة التقرير","Report pack")}</button></p></div>
+  <div class="card"><h4>${T("مؤشر مخاطر مصر الوصفي والإنذار المبكر","Descriptive Egypt risk & early warning")}</h4>
+   <p>${risk.abstained?T("المؤشر يمتنع تحت حد التغطية — بلا رقم.","Index abstains below coverage — no figure.")
+     :`<b>${EC.fmt(risk.index,1)}/100</b> · ${T("تغطية","coverage")} ${EC.fmt(risk.coveragePct,0)}٪ · ${T("أوزان معلنة، ليس رسميًا","declared weights, not official")}`}
+   <br>${T("إنذار","Alert")}: <b>${esc(al.level)}</b> (${T("أحمر","red")} ${al.counts.red} · ${T("أصفر","amber")} ${al.counts.amber} · ${T("رمادي بلا دليل","grey")} ${al.counts.grey})</p>
+   <p><button data-go="earlywarn">${T("إشارات الإنذار","Warning signals")}</button>
+   <button data-go="index65">${T("المؤشر المركب","Composite index")}</button>
+   <button data-go="time">${T("آلة الزمن","Time machine")}</button>
+   <button data-go="update86">${T("سجل التوقعات","Forecast registry")}</button></p></div>
+ </div></section>`;};
+/* forecast chart drawing: solid history, dashed forecast, shaded band */
+const _draw88=EC.drawChartSpec;
+EC.drawChartSpec=(ctx,W,H,spec,progress,dark)=>{
+ if(!spec||!spec.ch||spec.ch.kind!=="forecast88")return _draw88(ctx,W,H,spec,progress,dark);
+ const ch=spec.ch,lang2=spec.lang||"ar",ink=dark?"#F4F6F8":"#102840";
+ const mob=W<520,pad={l:mob?54:76,r:mob?12:20,t:44,b:54};
+ const pw=W-pad.l-pad.r,ph=H-pad.t-pad.b;
+ const pts=[...ch.history,...ch.forecast.map(f=>[f.period,f.point])];
+ const vals=[...ch.history.map(p=>p[1]),
+  ...ch.forecast.flatMap(f=>[f.point,f.lo,f.hi].filter(v=>v!=null))];
+ let mn=Math.min(...vals),mx=Math.max(...vals);const rg=(mx-mn)||1;mn-=rg*0.05;mx+=rg*0.05;
+ const t0=Date.parse(pts[0][0]),t1=Date.parse(pts[pts.length-1][0]);
+ const X=d=>pad.l+((Date.parse(d)-t0)/((t1-t0)||1))*pw;
+ const Y=v=>H-pad.b-((v-mn)/(mx-mn))*ph;
+ ctx.clearRect(0,0,W,H);ctx.direction="ltr";
+ ctx.font="600 "+(mob?12:15)+"px 'IBM Plex Sans Arabic',Inter,Tahoma,sans-serif";
+ ctx.fillStyle=ink;ctx.textAlign="left";
+ ctx.fillText((lang2==="ar"?"الوحدة: ":"Unit: ")+EC.unitLabel(ch.unit||"",lang2),pad.l,18);
+ ctx.strokeStyle="#B9C6D6";ctx.lineWidth=1.2;ctx.setLineDash([]);
+ for(let i=0;i<=4;i++){const f=i/4,y=H-pad.b-f*ph;
+  ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();
+  ctx.fillStyle=ink;ctx.textAlign="right";
+  ctx.fillText(EC.fmt(mn+f*(mx-mn),Math.abs(mx)>=100?0:2),pad.l-6,y+4);}
+ ctx.strokeStyle="#5A6B80";ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,H-pad.b);
+ ctx.lineTo(W-pad.r,H-pad.b);ctx.stroke();
+ const lastH=ch.history[ch.history.length-1];
+ /* uncertainty band polygon */
+ ctx.beginPath();
+ const bandPts=[[lastH[0],lastH[1]],...ch.forecast.filter(f=>f.hi!=null).map(f=>[f.period,f.hi])];
+ const bandLo=[...ch.forecast.filter(f=>f.lo!=null).map(f=>[f.period,f.lo])].reverse();
+ bandPts.forEach((p,i)=>i?ctx.lineTo(X(p[0]),Y(p[1])):ctx.moveTo(X(p[0]),Y(p[1])));
+ bandLo.forEach(p=>ctx.lineTo(X(p[0]),Y(p[1])));
+ ctx.closePath();ctx.fillStyle=dark?"rgba(212,170,85,.28)":"rgba(212,170,85,.35)";ctx.fill();
+ /* history solid */
+ ctx.strokeStyle="#2F6FBE";ctx.lineWidth=3.4;ctx.setLineDash([]);
+ ctx.beginPath();ch.history.forEach((p,i)=>i?ctx.lineTo(X(p[0]),Y(p[1])):ctx.moveTo(X(p[0]),Y(p[1])));
+ ctx.stroke();
+ /* forecast dashed */
+ ctx.strokeStyle=dark?"#D4AA55":"#7C5E14";ctx.lineWidth=3.4;ctx.setLineDash([7,5]);
+ ctx.beginPath();ctx.moveTo(X(lastH[0]),Y(lastH[1]));
+ ch.forecast.forEach(f=>ctx.lineTo(X(f.period),Y(f.point)));ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle="#0E9A8B";ctx.beginPath();
+ ctx.arc(X(lastH[0]),Y(lastH[1]),5,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=ink;ctx.textAlign="left";
+ ctx.fillText(String(pts[0][0]).slice(0,7),pad.l,H-32);
+ ctx.textAlign="right";ctx.fillText(String(pts[pts.length-1][0]).slice(0,7),W-pad.r,H-32);
+ ctx.textAlign="center";
+ ctx.fillText(lang2==="ar"?"متصل تاريخ · متقطع توقع · مظلل نطاق 80٪":"solid history · dashed forecast · shaded 80% band",
+  W/2,H-8);};
+/* why-changed + risk/alert detail panels */
+const whyHTML88=()=>`<div class="card v88-why"><h3>${T("لماذا تغيرت النقطة؟ (وصفي غير سببي)","Why did the point change? (descriptive, non-causal)")}</h3>
+ ${EC.MARKETS88.map(m=>m[0]).map(id=>{const w=EC.whyChanged88(D,id);
+  const nm=T(EC.MARKETS88.find(m=>m[0]===id)[1],EC.MARKETS88.find(m=>m[0]===id)[2]);
+  return w.abstained?`<p>${esc(nm)}: ${esc(T(w.reason_ar,w.reason_en))}</p>`
+   :`<p><b>${esc(nm)}</b> (${esc(w.targetPeriod)}): ${EC.fmt(w.priorPoint,2)} ← ${EC.fmt(w.currentPoint,2)}
+     (${T("مراجعة","revision")} ${EC.fmt(w.revision,2)}، ${EC.fmt(w.revisionPct,2)}٪) ·
+     ${esc(w.model)}${w.unstable?` · ${T("بوابة الثبات رفضت الخام","stability gate rejected raw")} ${EC.fmt(w.rawPoint,2)}`:""}</p>`}).join("")}
+ <p class="muted">${esc(T(EC.whyChanged88(D,"brent").note_ar||"",EC.whyChanged88(D,"brent").note_en||""))}</p></div>`;
+const riskHTML88=()=>{const r=EC.egyptRisk88(D),al=EC.alerts88(D);
+ return `<div class="card v88-risk"><h3>${T("مؤشر مخاطر مصر الوصفي — أوزان معلنة أو امتناع","Descriptive Egypt risk index — declared weights or abstention")}</h3>
+ ${r.abstained?`<p class="notice">${T("يمتنع تحت حد تغطية 70٪ — بلا رقم.","Abstains below 70% coverage — no figure.")}</p>`
+  :`<p><b>${EC.fmt(r.index,1)}/100</b> · ${esc(EC.plainStatus812(r.band,lang))} ·
+    ${T("تغطية","coverage")} ${EC.fmt(r.coveragePct,0)}٪ · ${T("حساسية","sensitivity")} ${EC.fmt(r.sensitivityRange[0],1)}–${EC.fmt(r.sensitivityRange[1],1)} ·
+    ${T("أوزان متساوية للمقارنة","equal-weight check")} ${EC.fmt(r.equalWeightIndex,1)}</p>`}
+ <div class="tblwrap"><table><tr><th>${T("المكوّن","Component")}</th><th>${T("الوزن المعلن","Declared weight")}</th><th>${T("الدرجة","Score")}</th></tr>
+ ${r.components.map(c=>`<tr><td>${esc(T(c.ar,c.en))}</td><td>${c.weight}</td>
+  <td>${c.score==null?T("مفقود — لا يُحسب صفرًا","missing — never zero"):EC.fmt(c.score,1)}</td></tr>`).join("")}</table></div>
+ <p class="muted">${esc(T(r.mapping_ar,r.mapping_en))}<br>${esc(T(r.note_ar,r.note_en))}</p>
+ <h4>${T("الإنذار المبكر بعتبات معلنة","Early warning, declared thresholds")}: ${esc(al.level)}</h4>
+ <div class="tblwrap"><table><tr><th>${T("الإشارة","Signal")}</th><th>${T("القيمة","Value")}</th><th>${T("العتبة","Threshold")}</th><th>${T("الحالة","Level")}</th></tr>
+ ${al.signals.map(s=>`<tr><td>${esc(T(s.label_ar,s.label_en))}</td>
+  <td>${s.value==null?"—":EC.fmt(s.value,2)}</td><td>${s.threshold==null?"—":s.threshold}</td>
+  <td>${esc(s.level)}</td></tr>`).join("")}</table></div>
+ <p class="muted">${esc(T(al.note_ar,al.note_en))}</p></div>`;};
+const registryHTML88=()=>{const reg=EC.scoreRegistry88(EC.forecastRegistry86(D).entries,{});
+ const sim=EC.simulatedRegistry88(D,"brent",12);
+ const tbl=rows=>`<div class="tblwrap"><table><tr><th>${T("السوق","Market")}</th><th>${T("الإصدار","Issued")}</th>
+  <th>${T("المستهدف","Target")}</th><th>${T("النقطة","Point")}</th><th>${T("الفعلي","Actual")}</th>
+  <th>${T("الخطأ","Error")}</th><th>${T("داخل النطاق؟","In band?")}</th><th>${T("الحالة","Status")}</th></tr>
+  ${rows.map(e=>`<tr><td>${esc(e.market)}</td><td>${esc(e.issuedAt||"—")}</td><td>${esc(e.targetPeriod)}</td>
+   <td>${EC.fmt(e.point,2)}</td><td>${e.actual==null?T("بانتظار الصدور","awaiting"):EC.fmt(e.actual,2)}</td>
+   <td>${e.error==null?"—":EC.fmt(e.error,2)}</td><td>${e.inBand==null?"—":e.inBand?"✓":"✗"}</td>
+   <td>${esc(EC.plainStatus812(e.status,lang))}</td></tr>`).join("")}</table></div>`;
+ return `<div class="card v88-registry"><h3>${T("سجل التوقع مقابل الواقع — تقييم بلا تعديل للإصدار","Forecast vs actual — scoring without editing issues")}</h3>
+ <p>${T("صادرة","Issued")} ${reg.issued} · ${T("بانتظار الفعلي","awaiting actual")} ${reg.awaiting} ·
+ ${T("مقيّمة","scored")} ${reg.scored}${reg.mae==null?"":" · MAE "+EC.fmt(reg.mae,3)}</p>
+ ${tbl(reg.entries)}
+ <h4>${esc(T(sim.label_ar,sim.label_en))}</h4>
+ <p>MAE ${sim.mae==null?"—":EC.fmt(sim.mae,3)} · n=${sim.scored}</p>${tbl(sim.entries)}
+ <p class="muted">${esc(T(reg.note_ar,reg.note_en))}</p></div>`;};
+const packHTML88=()=>`<div class="card v88-pack"><h3>${T("حزمة تقرير تلقائية من مصدر محسوب واحد","Automatic report pack from one computed source")}</h3>
+ <p class="muted">${T("أسواق خمسة (دولار شهري IMF وجرام 21 نظري بقيم ومصدر/ترخيص/قدم) + مخاطر + إنذار + أثر مصر + سجل — صفر توقعات معتمدة، واليومي CBE والعلاوة وتكلفة غاز مصر محجوبة في كل صيغة.","Five markets (USD/EGP monthly IMF and theoretical gram 21k with values, source/licence/staleness) + risk + alerts + Egypt impact + registry — zero approved forecasts; daily CBE, premium and Egypt gas cost blocked in every format.")}</p>
+ <p>${[["print_pdf",T("طباعة / PDF","Print / PDF")],["xlsx","Excel"],["pptx","PowerPoint"],
+  ["csv","CSV"],["json","JSON"],["one_page",T("صفحة واحدة","One page")],
+  ["comparison",T("مقارنة CSV","Comparison CSV")]]
+  .map(x=>`<button data-pack88="${x[0]}">${esc(x[1])}</button>`).join(" ")}</p>
+ <pre class="memo-print v88-onepage">${esc(EC.reportPack88(D,state.scenario,lang).onePage)}</pre></div>`;
+const timeHTML88=()=>`<div class="card v88-time"><h3>${T("محاكي آلة الزمن — كما كان معروفًا عند تاريخ المعرفة","Time-machine simulator — as known at the knowledge date")}</h3>
+ <div class="row"><div><label for="tm88Market">${T("السوق","Market")}</label>
+ <select id="tm88Market">${EC.MARKETS88.map(m=>`<option value="${m[0]}">${esc(T(m[1],m[2]))}</option>`).join("")}</select></div>
+ <div><label for="tm88Date">${T("تاريخ المعرفة (as-of)","Knowledge date (as-of)")}</label>
+ <input id="tm88Date" type="date" value="2024-06-15"></div>
+ <div><label for="tm88Horizon">${T("الأفق (شهر)","Horizon (months)")}</label>
+ <select id="tm88Horizon">${[1,3,6,12].map(h=>`<option value="${h}">${h}</option>`).join("")}</select></div>
+ <div><button id="tm88Run" class="gold">${T("شغّل المحاكاة","Run simulator")}</button></div></div>
+ <div id="tm88Out" aria-live="polite"></div></div>`;
+/* view appends (nothing removed) */
+const _v88wrap=(name,fn)=>{const orig=VIEWS[name];if(!orig)return;
+ VIEWS[name]=()=>orig()+fn();};
+_v88wrap("forecast84",whyHTML88);
+_v88wrap("update86",registryHTML88);
+_v88wrap("earlywarn",riskHTML88);
+_v88wrap("alerts",riskHTML88);
+_v88wrap("index65",riskHTML88);
+_v88wrap("exec79",packHTML88);
+_v88wrap("reports",packHTML88);
+_v88wrap("time",timeHTML88);
+const _origAssistant88=VIEWS.assistant;
+VIEWS.assistant=()=>_origAssistant88()
+ +`<div class="card v88-assistant"><h3>${T("أسئلة محسوبة من المحركات مباشرة","Questions computed straight from the engines")}</h3>
+ <p>${(lang==="ar"?["ما سعر برنت؟","ما سعر الذهب؟","ما سعر جرام الذهب 21؟","لماذا تغيرت نقطة برنت؟","ما مؤشر مخاطر مصر؟","ما حالة الإنذار المبكر؟","ما سعر الدولار مقابل الجنيه؟"]
+  :["Brent price?","Gold price?","Gold gram 21k price?","Why did the Brent point change?","Egypt risk index?","Early warning status?","USD/EGP price?"])
+  .map(q=>`<button data-q88="${esc(q)}">${esc(q)}</button>`).join(" ")}</p>
+ <p class="muted">${T("المساعد مربوط بالنتائج المحسوبة فقط: كل رقم من محرك السوق/المخاطر/الإنذار بمصدره، أو امتناع صريح.","Assistant is bound to computed results only: every number from the market/risk/alert engines with its source, or explicit abstention.")}</p></div>`;
+/* assistant binding: market/risk/alert/why questions never use stale counters */
+const _answer88=answer;
+answer=function(qRaw){
+ const r=EC.assistant88(qRaw,D,{series:ALL(),scenarioResult:curR(),lang});
+ const q=String(qRaw||"").toLowerCase();
+ if(/برنت|نفط|بترول|ذهب|جرام|غاز|دولار|جنيه|مخاطر|إنذار|تنبيه|لماذا|brent|oil|gold|gram|lng|gas|usd|egp|risk|alert|warning|why/.test(q)){
+  if(!r.citations.length)return r.text;
+  return r.text+"\n"+T("المصادر: ","Sources: ")
+   +r.citations.map(c=>c.label+" — "+c.source+" ("+c.period+")").join("؛ ")
+   +" | "+T("لقطة","snapshot")+" "+D.snapshot_id;}
+ return _answer88(qRaw);};
+const _render88=render;
+render=function(){_render88();
+ if(view==="home"){const main=$("#main");
+  if(main&&!(main.innerHTML||"").includes("v88-home")){
+   const host=document.createElement("div");host.innerHTML=homeStrip88();
+   const markets=document.querySelector(".markets82");
+   if(markets&&markets.insertAdjacentHTML)markets.insertAdjacentHTML("afterend",host.innerHTML);
+   else if(main.appendChild&&host.firstElementChild)main.appendChild(host.firstElementChild);
+   else main.innerHTML=(main.innerHTML||"")+host.innerHTML;}
+  document.querySelectorAll("[data-m88]").forEach(b=>b.onclick=()=>{sel88=b.dataset.m88;render()});
+  document.querySelectorAll(".v88-home [data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));}
+ if(view==="assistant")document.querySelectorAll("[data-q88]").forEach(b=>{
+  b.onclick=()=>{const inp=$("#asQ");if(inp)inp.value=b.dataset.q88;
+   const out=$("#asOut");if(out)out.innerHTML=
+    `<div class="notice">${esc(answer(b.dataset.q88))}</div>`};});
+ if(view==="time"){const btn=$("#tm88Run");
+  if(btn)btn.onclick=()=>{const r=EC.timeMachine88(D,$("#tm88Market").value,
+    $("#tm88Date").value,Number($("#tm88Horizon").value));
+   $("#tm88Out").innerHTML=r.abstained
+    ?`<p class="notice">${esc(T(r.reason_ar,r.reason_en))}</p>`
+    :`<div class="notice"><p><b>${T("كما كان معروفًا","As known then")} ${esc(r.asOf)}</b>:
+      ${T("آخر معروف","last known")} ${EC.fmt(r.lastKnownValue,2)} (${esc(r.lastKnownPeriod)}،
+      ${T("متاح","available")} ${esc(r.lastKnownAvailable)}، ${r.knownPoints} ${T("نقطة متاحة","points available")})</p>
+      <p>${T("النقطة الصادرة حينها","Point issued then")} (${esc(r.targetPeriod)}، ${r.horizonMonths} ${T("شهر","mo")}):
+      <b>${EC.fmt(r.point,2)}</b> [${r.lo==null?"—":EC.fmt(r.lo,2)+" – "+EC.fmt(r.hi,2)}] ·
+      ${esc(r.pointModel)} · MAE ${r.bestMae==null?"—":EC.fmt(r.bestMae,3)} (n=${r.n}) ·
+      ${esc(T(EC.FORECAST_STATES82[r.state].ar,EC.FORECAST_STATES82[r.state].en))}</p>
+      <p>${T("الفعلي المتحقق لاحقًا","Realized later")}: ${r.realized==null?T("غير موجود بعد في التاريخ المرخص","not yet in licensed history")
+        :`<b>${EC.fmt(r.realized,2)}</b> (${T("متاح","available")} ${esc(r.realizedAvailable)}) ·
+          ${T("الخطأ","error")} ${EC.fmt(r.error,2)} · ${T("داخل النطاق؟","in band?")} ${r.inBand==null?"—":r.inBand?"✓":"✗"}`}</p>
+      <p class="muted">${esc(T(r.leakageGuard_ar,r.leakageGuard_en))}</p></div>`;};}
+ document.querySelectorAll("[data-pack88]").forEach(b=>b.onclick=()=>{
+  const fmt=b.dataset.pack88,pack=EC.reportPack88(D,state.scenario,lang);
+  const name=("economy-compass-pack88-"+D.as_of+"-"+lang).replace(/[^A-Za-z0-9._-]/g,"_");
+  if(fmt==="print_pdf"){window.print();return}
+  if(fmt==="xlsx"||fmt==="pptx"){
+   const bytes=EC.ooxml(fmt,pack.onePage.split("\n"),T("بوصلة الاقتصاد","Economic Compass"),
+    fmt==="xlsx"?{sheets:pack.sheets}:{slides:pack.slides});
+   const a=document.createElement("a");
+   a.href=URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"}));
+   a.download=name+"."+fmt;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);return}
+  download(name+(fmt==="one_page"?".txt":"."+(fmt==="comparison"?"csv":fmt)),
+   fmt==="csv"?pack.csv:fmt==="json"?pack.json:fmt==="comparison"?pack.comparison:pack.onePage,
+   fmt==="json"?"application/json;charset=utf-8":"text/plain;charset=utf-8");});};
+}

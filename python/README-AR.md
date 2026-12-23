@@ -21,3 +21,24 @@ node tests/run-quality-audit.js            # تدقيق V64 المستقل
 **حدود صريحة:** GitHub Pages ثابت فلا يُشغّل Python على الخادم؛
 هذه الحزمة تُنزّل وتُشغّل محليًا. بيانات مرخصة/افتراضية موسومة فقط،
 صفر توقعات معتمدة، لا اعتماد تشغيلي/حكومي.
+
+## منافسة مسار B (V88) — مكتبات حقيقية خارج المتصفح
+
+المحرك الأساسي يبقى stdlib فقط وفيه 11 تقريبًا موسومًا مكافئًا بتًا لمرآة
+JS (تقريب SARIMA/SARIMAX ليسا SARIMA/SARIMAX، وGBDT بثلاثة تكوينات ليست
+XGBoost/LightGBM/CatBoost، وغابة محلية ليست sklearn، وVAR/ARDL OLS
+محلي، وGARCH QMLE محلي ليس مكتبة arch، وكمّيات محلية).
+المكتبات الحقيقية تُشغّل منفصلة واختياريًا:
+
+```bash
+pip install -r python/requirements-trackb.txt
+python3 python/run_trackb_competition.py
+```
+
+يكتب `data/trackb-model-competition.json` و
+`TRACKB-MODEL-COMPETITION-AR.md`: SARIMA/SARIMAX وVAR/ARDL
+(statsmodels)، XGBoost، LightGBM، CatBoost، RandomForest وكمّيات
+(scikit-learn)، GARCH (arch) على نفس حالات walk-forward الواعية
+بالإتاحة آفاق 1/3/6/12 لسبعة أسواق مرخصة، بمقاييس كاملة مقابل M0.
+إن غابت مكتبة سُجلت غير متاحة بلا ادعاء. LSTM/GRU لم تركض.
+صفر توقعات معتمدة والاعتماد مجمد مهما كانت النتيجة.

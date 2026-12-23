@@ -249,8 +249,8 @@ function makeWorld(storage, opts) { opts = opts || {};
     "V19 home: one question, seven choices");
   ok(home8.includes("أسعار الغذاء — عدس تجزئة") &&
      !home8.includes("الاستقرار النقدي</span><div") &&
-     home8.includes("فجوة معلنة لا سعر عدس"),
-    "V19 mapping: lentils labelled food, monetary stability is disclosed gap");
+     home8.includes("تضخم/احتياطي بلا ذهب حتى 2026-10"),
+    "V88 mapping: lentils labelled food, monetary IMF series disclosed with staleness");
   ok(!home8.includes("التضخم العالمي") && home8.includes("التضخم الرسمي في مصر"),
     "V19 mapping: no Turkey-as-global inflation; Egypt inflation gap disclosed");
   ok(home8.includes("تحويلات المصريين بالخارج") &&

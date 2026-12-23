@@ -1,0 +1,9 @@
+# مكتبات منافسة مسار B الحقيقية (اختيارية، خارج المتصفح) — إصدارات
+# التشغيل المسجل في data/trackb-model-competition.json
+statsmodels==0.15.0
+scikit-learn==1.10.0
+xgboost==3.5.0
+lightgbm==4.7.0
+catboost==1.2.10
+arch==9.0.0
+numpy==2.5.5

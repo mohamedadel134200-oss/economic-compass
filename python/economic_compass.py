@@ -504,7 +504,8 @@ def forecast_models():
     """V73 منافسة كاملة واعية بالأفق (مرآة JS): 11 نموذجًا مشغّلًا فعليًا
     (M0/Drift/MA3/Holt/ETS/Theta/SeasonalNaive/Ridge/AR2/تقريب
     ARMA(1,1) OLS موسوم ليس SARIMA/جذوع GBT محلية ليست XGBoost).
-    SARIMA/XGBoost/LSTM-GRU لم تُشغّل (لا مكتبات في stdlib) بلا ادعاء.
+    SARIMA/XGBoost الحقيقيان ركضا خارجيًا بالمكتبات في منافسة V88
+    (مسجلان بملف نتائج) لا في هذا المحرك stdlib؛ LSTM-GRU لم تركض.
     الحالة صريحة trained/baseline/fallback مع السبب دائمًا."""
     fb = "fallback_last_value_insufficient_training"
     def m0(h, horizon, ctx=None):
@@ -636,8 +637,10 @@ def model_cards_73():
         ("ARMA11_approx_OLS", "approximation",
          "run_labelled_approximation_not_sarima"),
         ("GBT_stumps", "ml_trees", "run_labelled_local_gbt_not_xgboost"),
-        ("SARIMA", "classical", "not_run_unavailable"),
-        ("XGBoost", "ml_trees", "not_run_unavailable"),
+        ("SARIMA", "classical",
+         "offline_library_run_recorded_in_results_file_not_browser"),
+        ("XGBoost", "ml_trees",
+         "offline_library_run_recorded_in_results_file_not_browser"),
         ("LSTM_GRU", "deep_learning", "not_run_unavailable"),
         ("Chronos", "foundation", "historical_descriptive_only"),
     ]
@@ -649,7 +652,8 @@ def experiment_registry_73():
         dict(id="EXP-73-02",
              status="documented_not_reproducible_from_snapshot"),
         dict(id="EXP-73-03", status="blocked_metadata_gap_declared"),
-        dict(id="EXP-73-04", status="not_run_unavailable"),
+        dict(id="EXP-73-04", status="historical_superseded_by_exp_88"),
+        dict(id="EXP-88-01", status="run_offline_recorded_adoption_frozen"),
     ]
 
 def _model_status_label(row):
@@ -3238,7 +3242,7 @@ def openapi_static(ctx=None):
     ctx = ctx or {}
     doc = {"openapi": "3.1.0",
            "info": {"title": "Economic Compass — static data & local engines",
-                    "version": "V87.2",
+                    "version": "V88",
                     "description": "Static demo. Only HTTP resources are "
                     "data files; V20-V71 engines run locally. NO live API "
                     "server, no authentication, no write endpoint. "
@@ -3850,18 +3854,18 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         "# Economic Compass static image only: no secrets, no database.",
         "FROM nginx:1.27-alpine",
         "COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf",
-        "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE /usr/share/nginx/html/",
+        "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE TRACKB-MODEL-COMPETITION-AR.md V88-CHANGELOG-AR.md V88-TRACKA-CHANGELOG-AR.md V88-TRACKB-CHANGELOG-AR.md V88-TRACKC-CHANGELOG-AR.md V88-TRACKD-CHANGELOG-AR.md NO-FORGETTING-LEDGER-AR.md P0-DEFINITIONS-UNAPPROVED-AR.md UPDATE-ACTIVATION-OWNER-AR.md /usr/share/nginx/html/",
         "COPY assets/app.js assets/style.css assets/logo.jpg assets/icon-192.png assets/icon-512.png assets/icon-maskable-512.png assets/apple-touch-icon.png /usr/share/nginx/html/assets/",
-        "COPY data/data.json data/licensed-history-embedded.csv data/forecast-core.json data/forecast-core.csv /usr/share/nginx/html/data/",
+        "COPY data/data.json data/licensed-history-embedded.csv data/forecast-core.json data/forecast-core.csv data/trackb-model-competition.json /usr/share/nginx/html/data/",
         "COPY data/public-updates/ /usr/share/nginx/html/data/public-updates/",
-        "COPY python/economic_compass.py python/test_economic_compass.py python/README-AR.md /usr/share/nginx/html/python/",
+        "COPY python/economic_compass.py python/test_economic_compass.py python/README-AR.md python/run_trackb_competition.py python/requirements-trackb.txt /usr/share/nginx/html/python/",
         "EXPOSE 80",
         ""])
     files["deploy/docker-compose.yml"] = "\n".join([
         "# تشغيل داخلي ثابت — المشغّل مسؤول عن TLS والمصادقة أمامه",
         "services:", "  economic-compass:", "    build:",
         "      context: ..", "      dockerfile: deploy/Dockerfile",
-        "    ports:", '      - "${EC_PORT:-' + str(port) + '}:80"',
+        "    ports:", '      - "127.0.0.1:${EC_PORT:-' + str(port) + '}:80"',
         "    read_only: true", "    tmpfs:",
         "      - /tmp", "      - /var/cache/nginx", "      - /var/run",
         "    cap_drop: [ALL]",
@@ -3882,6 +3886,9 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         "    add_header X-Content-Type-Options nosniff always;",
         "    add_header Referrer-Policy no-referrer always;",
         "    add_header X-Frame-Options DENY always;",
+        "    add_header Permissions-Policy \"camera=(), microphone=(), geolocation=(), payment=()\" always;",
+        "    add_header Cross-Origin-Opener-Policy same-origin always;",
+        "    add_header Cross-Origin-Resource-Policy same-origin always;",
         "    add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
         "    location = /healthz { access_log off; return 200 \"ok\\n\"; }",
         "    location / {",
@@ -3889,6 +3896,9 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         "        add_header X-Content-Type-Options nosniff always;",
         "        add_header Referrer-Policy no-referrer always;",
         "        add_header X-Frame-Options DENY always;",
+        "        add_header Permissions-Policy \"camera=(), microphone=(), geolocation=(), payment=()\" always;",
+        "        add_header Cross-Origin-Opener-Policy same-origin always;",
+        "        add_header Cross-Origin-Resource-Policy same-origin always;",
         "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
         "        add_header Cache-Control \"no-cache\" always;",
         "        try_files $uri $uri/ =404;",
@@ -3899,7 +3909,10 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         "        add_header X-Content-Type-Options nosniff always;",
         "        add_header Referrer-Policy no-referrer always;",
         "        add_header X-Frame-Options DENY always;",
-        "        add_header Content-Security-Policy \"default-src 'self'; script-src 'unsafe-inline'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'\" always;",
+        "        add_header Permissions-Policy \"camera=(), microphone=(), geolocation=(), payment=()\" always;",
+        "        add_header Cross-Origin-Opener-Policy same-origin always;",
+        "        add_header Cross-Origin-Resource-Policy same-origin always;",
+        "        add_header Content-Security-Policy \"default-src 'none'; script-src 'sha256-G4vZ5ep7EOC3mINuOhYY2eZRTmrmKaa9scx73duX6lU='; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'none'\" always;",
         "        add_header Cache-Control \"no-cache\" always;",
         "    }",
         "    location = /sw.js {",
@@ -3907,6 +3920,9 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         "        add_header X-Content-Type-Options nosniff always;",
         "        add_header Referrer-Policy no-referrer always;",
         "        add_header X-Frame-Options DENY always;",
+        "        add_header Permissions-Policy \"camera=(), microphone=(), geolocation=(), payment=()\" always;",
+        "        add_header Cross-Origin-Opener-Policy same-origin always;",
+        "        add_header Cross-Origin-Resource-Policy same-origin always;",
         "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
         "        add_header Cache-Control \"no-store\" always;",
         "        try_files $uri =404;",
@@ -3916,6 +3932,9 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         "        add_header X-Content-Type-Options nosniff always;",
         "        add_header Referrer-Policy no-referrer always;",
         "        add_header X-Frame-Options DENY always;",
+        "        add_header Permissions-Policy \"camera=(), microphone=(), geolocation=(), payment=()\" always;",
+        "        add_header Cross-Origin-Opener-Policy same-origin always;",
+        "        add_header Cross-Origin-Resource-Policy same-origin always;",
         "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
         "        add_header Cache-Control \"no-cache\" always;",
         "        try_files $uri =404;",
@@ -3925,6 +3944,9 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         "        add_header X-Content-Type-Options nosniff always;",
         "        add_header Referrer-Policy no-referrer always;",
         "        add_header X-Frame-Options DENY always;",
+        "        add_header Permissions-Policy \"camera=(), microphone=(), geolocation=(), payment=()\" always;",
+        "        add_header Cross-Origin-Opener-Policy same-origin always;",
+        "        add_header Cross-Origin-Resource-Policy same-origin always;",
         "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
         "        add_header Cache-Control \"no-cache\" always;",
         "        try_files $uri =404;",
@@ -3934,6 +3956,9 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         "        add_header X-Content-Type-Options nosniff always;",
         "        add_header Referrer-Policy no-referrer always;",
         "        add_header X-Frame-Options DENY always;",
+        "        add_header Permissions-Policy \"camera=(), microphone=(), geolocation=(), payment=()\" always;",
+        "        add_header Cross-Origin-Opener-Policy same-origin always;",
+        "        add_header Cross-Origin-Resource-Policy same-origin always;",
         "        add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'\" always;",
         "        add_header Cache-Control \"public, max-age=31536000, immutable\" always;",
         "        try_files $uri =404;",
@@ -3949,11 +3974,16 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         "set -eu",
         "HOST=\"${1:-localhost}\"",
         "PORT=\"${2:-8080}\"",
-        "curl -fsS \"http://$HOST:$PORT/healthz\"",
-        "curl -fsSI \"http://$HOST:$PORT/\" | grep -i \"x-content-type-options\"",
-        "curl -fsS \"http://$HOST:$PORT/data/data.json\" | grep -Eq '\"approved_forecasts\"[[:space:]]*:[[:space:]]*0'",
-        "echo \"verify ok: static site up, zero approved forecasts\"",
-        ""])
+        "case \"$HOST\" in",
+        "  *[!A-Za-z0-9.-]*|\"\") echo \"invalid host\" >&2; exit 2 ;;",
+        "esac",
+        "case \"$PORT\" in",
+        "  *[!0-9]*|\"\") echo \"invalid port\" >&2; exit 2 ;;",
+        "esac",
+        "curl -fsS --max-time 10 \"http://$HOST:$PORT/healthz\"",
+        "curl -fsSI --max-time 10 \"http://$HOST:$PORT/\" | grep -i \"x-content-type-options\"",
+        "curl -fsS --max-time 10 \"http://$HOST:$PORT/data/data.json\" | grep -Eq '\"approved_forecasts\"[[:space:]]*:[[:space:]]*0'",
+        "echo \"verify ok: static site up, zero approved forecasts\"", ""])
     files["deploy/README-AR.md"] = "\n".join([
         "# نشر داخلي (On-Premise) — بوصلة الاقتصاد", "",
         "حزمة ملفات ثابتة فقط: لا خادم تطبيق، لا قاعدة بيانات، لا أسرار،",
@@ -3964,7 +3994,7 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         "docker compose -f deploy/docker-compose.yml up -d --build",
         "sh deploy/verify.sh " + host + " " + str(port), "```", "",
         "## مسؤولية المشغّل",
-        "- TLS والمصادقة والتفويض: وكيل عكسي أمام الحاوية.",
+        "- TLS والمصادقة والتفويض: وكيل عكسي أمام الحاوية. المنفذ مربوط بـ127.0.0.1 فقط فلا يتجاوز الوكيل من الشبكة.",
         "- تثبيت إصدار صورة nginx وفحصها قبل الإنتاج.",
         "- النسخ الاحتياطي لملفات الموقع وحزم V61، وتدريب الاستعادة.",
         "- اختبار الحزمة على بنيته قبل أي استخدام فعلي؛ لم تُنشر هنا.", "",
@@ -4724,13 +4754,14 @@ def data_ledger_76(data):
             "gdelt_attention_rows": c.get("gdelt_attention_rows"),
             "gdelt_zero_rows": c.get("zero_inflated_attention_rows"),
             "blocked_candidates": [
-                {"id": x, "status": "blocked_licence_unrecorded", "values_shown": False}
-                for x in ("cbe_policy_rate", "egypt_official_inflation",
-                          "egypt_monthly_reserves", "egypt_t_bills")] + [
-                {"id": "gold_global_monthly", "status": "candidate_licensed_source_not_ingested", "values_shown": False},
-                {"id": "usd_egp_annual_official", "status": "candidate_licensed_source_not_ingested", "values_shown": False},
+                {"id": "cbe_policy_rate", "status": "ingested_licensed_imf_stale", "values_shown": True},
+                {"id": "egypt_official_inflation", "status": "ingested_licensed_imf", "values_shown": True},
+                {"id": "egypt_monthly_reserves", "status": "ingested_licensed_imf", "values_shown": True},
+                {"id": "egypt_t_bills", "status": "ingested_licensed_imf_stale", "values_shown": True},
+                {"id": "gold_global_monthly", "status": "ingested_licensed_theoretical", "values_shown": True},
+                {"id": "usd_egp_annual_official", "status": "ingested_licensed_monthly_annual_daily_blocked", "values_shown": True},
                 {"id": "daily_usd_local_gold", "status": "blocked_p0_definition_and_licence", "values_shown": False},
-                {"id": "brent_level", "status": "blocked_source_not_in_snapshot", "values_shown": False}]}
+                {"id": "brent_level", "status": "ingested_licensed", "values_shown": True}]}
 def additions_ledger_77(data):
     adds = data.get("additions") if isinstance(data, dict) else []
     computed, gated = {1,4,5,8,20,24,31,36,49,50,51,58}, {10,16,26,33,42,43,44}
@@ -5183,7 +5214,9 @@ def market_board_82(core, data):
     cards = []
     for mid, ar, en in [("brent", "البترول (برنت)", "Oil (Brent)"),
                         ("gold", "الذهب العالمي", "Gold (global)"),
-                        ("lng_japan", "الغاز المسال (اليابان)", "LNG (Japan)")]:
+                        ("lng_japan", "الغاز المسال (اليابان)", "LNG (Japan)"),
+                        ("usd_egp_monthly", "الدولار مقابل الجنيه — شهري IMF",
+                         "USD/EGP — monthly IMF")]:
         e = market_engine_84(core, data, mid)
         if e.get("ok"):
             cards.append({"id": mid, "label_ar": ar, "label_en": en,
@@ -5197,11 +5230,6 @@ def market_board_82(core, data):
             cards.append({"id": mid, "label_ar": ar, "label_en": en,
                           "last_value": None, "next": None,
                           "state": "insufficient"})
-    cards.append({"id": "usd_egp", "label_ar": "الدولار مقابل الجنيه",
-                  "label_en": "USD/EGP", "last_value": None, "next": None,
-                  "state": "insufficient",
-                  "reason_ar": "محجوب الترخيص — لا قيمة مخترعة.",
-                  "reason_en": "Licence-blocked — no invented value."})
     return {"cards": cards, "approved_forecasts": 0,
             "slogan_ar": "نتوقّع التغيّر، نقيس الأثر، وندعم القرار"}
 
@@ -5213,8 +5241,8 @@ def acceptance_87(core, data):
         passed.append("four_market_cards")
     if all(c["last_value"] is not None for c in board["cards"][:3]):
         passed.append("oil_gold_gas_direct_licensed")
-    if board["cards"][3]["last_value"] is None:
-        passed.append("usd_egp_abstains_no_invented_value")
+    if board["cards"][3]["last_value"] is not None:
+        passed.append("usd_egp_monthly_licensed_daily_blocked")
     return {"verdict": "VERIFIED WITH LIMITATIONS", "passed": passed,
             "open": ["scheduled_update_active", "real_users_tested",
                      "real_device_tested", "independent_security_review",
@@ -5229,6 +5257,22 @@ _CORE83_META = {
     "gold": ("الذهب العالمي", "Gold (global)", "$/troy oz"),
     "henryhub": ("الغاز — Henry Hub (أمريكا)", "Gas — Henry Hub (US)", "$/mmbtu"),
     "europe_gas": ("الغاز — أوروبا", "Gas — Europe", "$/mmbtu"),
+    "usd_egp_monthly": ("الدولار مقابل الجنيه — متوسط شهري رسمي (IMF)",
+                        "USD/EGP — official monthly average (IMF)", "EGP/USD"),
+    "gold_gram24_theoretical": ("جرام الذهب 24 — نظري محسوب (ليس سعر صاغة)",
+                                "Gold gram 24k — theoretical", "EGP/gram"),
+    "gold_gram21_theoretical": ("جرام الذهب 21 — نظري محسوب (ليس سعر صاغة)",
+                                "Gold gram 21k — theoretical", "EGP/gram"),
+    "gold_gram18_theoretical": ("جرام الذهب 18 — نظري محسوب (ليس سعر صاغة)",
+                                "Gold gram 18k — theoretical", "EGP/gram"),
+    "egypt_cpi_yoy_monthly": ("التضخم المصري شهريًا سنويًا (IMF)",
+                              "Egypt CPI inflation y/y monthly (IMF)", "%/y"),
+    "egypt_reserves_ex_gold_monthly": ("احتياطي مصر بلا ذهب شهري (IMF، ليس NIR)",
+                                       "Egypt reserves ex-gold monthly (IMF, not NIR)", "USD"),
+    "egypt_policy_rate_related_monthly": ("سعر السياسة المرتبط شهري (IMF، قديم حتى 2025-08)",
+                                          "Policy-related rate monthly (IMF, stale to 2025-08)", "%/yr"),
+    "egypt_tbill_yield_monthly": ("عائد أذون الخزانة شهري (IMF، قديم حتى 2025-08)",
+                                  "T-bill yield monthly (IMF, stale to 2025-08)", "%/yr"),
 }
 
 def _core_series_83(core, data, sid):
@@ -5237,8 +5281,10 @@ def _core_series_83(core, data, sid):
         if s and s.get("history"):
             ar, en, unit = _CORE83_META[sid]
             return dict(series_id=sid, label_ar=ar, label_en=en, unit=unit,
-                        history=s["history"], source=(core or {}).get("source"),
-                        licence=(core or {}).get("licence"), frequency="monthly")
+                        history=s["history"],
+                        source=s.get("source") or (core or {}).get("source"),
+                        licence=s.get("licence") or (core or {}).get("licence"),
+                        frequency=s.get("frequency", "monthly"))
         return None
     if sid in ("dubai", "lng_japan"):
         frag = ("series_dubai_usd_bbl" if sid == "dubai"
@@ -5255,17 +5301,27 @@ def _core_series_83(core, data, sid):
     return None
 
 def data_base_83(core, data):
-    """V83 قاعدة الأسعار الأربعة (مرآة JS): دولار/جنيه محجوب بلا قيم،
-    جرام الذهب المحلي محجوب، تكلفة غاز مصر فجوة معلنة."""
+    """V88 مسار A (مرآة JS): دولار شهري IMF + سنوي WDI، جرام نظري
+    24/21/18 بعلاوة محجوبة، نقدي IMF جزئي القدم، غاز مصر محجوب."""
     return dict(as_of=(data or {}).get("as_of"), markets=[
         dict(id="oil", series=["brent", "wti", "dubai"], status="licensed_direct"),
-        dict(id="gold", series=["gold"], status="licensed_direct_global",
-             local_ar="جرام 24/21/18 بالجنيه: قيمة نظرية = (الأونصة×الدولار/جنيه÷31.1035)×العيار/24 — محجوبة حتى سلسلة دولار/جنيه مرخصة وعلاوة محلية موثقة؛ لا قيم مخترعة."),
+        dict(id="gold", series=["gold", "gold_gram24_theoretical",
+                                "gold_gram21_theoretical",
+                                "gold_gram18_theoretical"],
+             status="licensed_direct_global",
+             local_ar="جرام نظري محسوب حتى 2026-08 (24=7133.63، 21=6241.93، 18=5350.23) — ليس سعر صاغة؛ العلاوة مجهولة/محجوبة."),
         dict(id="gas", series=["lng_japan", "henryhub", "europe_gas"],
              status="licensed_direct_by_market",
-             egypt_ar="تكلفة الغاز المستورد لمصر: لا سلسلة مرخصة — فجوة معلنة، وHenry Hub ليس تكلفة مصر."),
-        dict(id="usd_egp", series=[], status="licence_blocked",
-             reason_ar="سلسلة IMF الشهرية ترخيصها فارغ في الكتالوج؛ لا قيم معروضة قبل تسجيل الترخيص.")],
+             egypt_ar="تكلفة الغاز المستورد لمصر محجوبة: لا سلسلة مرخصة (نقاط Kpler/Platts بلا ترخيص)؛ LNG اليابان وكيل موسوم لا تكلفة مصر."),
+        dict(id="usd_egp", series=["usd_egp_monthly", "usd_egp_annual"],
+             status="licensed_monthly_imf_annual_wdi_daily_blocked",
+             reason_ar="شهري IMF بشروطه الإحصائية حتى 2026-08=50.3017 + سنوي WDI CC BY 4.0؛ اليومي CBE محجوب بلا ترخيص مفتوح."),
+        dict(id="egypt_monetary",
+             series=["egypt_cpi_yoy_monthly", "egypt_reserves_ex_gold_monthly",
+                     "egypt_policy_rate_related_monthly",
+                     "egypt_tbill_yield_monthly"],
+             status="licensed_monthly_imf_partly_stale",
+             reason_ar="تضخم/احتياطي بلا ذهب حتى 2026-10؛ سعر سياسة/أذون قديمان حتى 2025-08.")],
         approved_forecasts=0)
 
 def _metrics_84(oos, model):
@@ -5352,10 +5408,24 @@ def market_engine_84(core, data, sid):
         _ENGINE_CACHE_84[_ck] = json.loads(json.dumps(out))
     return out
 
+_HYBRID_CACHE_85 = {}
+
 def hybrid_markets_85(core, data):
-    """V85 هجين الأسواق (مرآة JS): أوزان ماضٍ مؤهل فقط، اعتماد مجمد."""
+    """V85 هجين الأسواق (مرآة JS): أوزان ماضٍ مؤهل فقط، اعتماد مجمد.
+    V88: كاش ببصمة محتوى السلاسل كمرآة JS."""
+    _ids = ("brent", "gold", "lng_japan", "henryhub", "usd_egp_monthly")
+    _ck = ((data or {}).get("as_of"),
+           tuple(hash(json.dumps((_core_series_83(core, data, i) or {})
+                                 .get("history"))) for i in _ids))
+    if _ck in _HYBRID_CACHE_85:
+        return json.loads(json.dumps(_HYBRID_CACHE_85[_ck]))
+    out = _hybrid_markets_85_raw(core, data)
+    _HYBRID_CACHE_85[_ck] = json.loads(json.dumps(out))
+    return out
+
+def _hybrid_markets_85_raw(core, data):
     markets = []
-    for sid in ("brent", "gold", "lng_japan", "henryhub"):
+    for sid in ("brent", "gold", "lng_japan", "henryhub", "usd_egp_monthly"):
         s = _core_series_83(core, data, sid)
         if not s:
             markets.append(dict(id=sid, ok=False, state="insufficient"))
@@ -5408,3 +5478,1226 @@ def forecast_registry_86(core, data, issued=()):
     return dict(entries=out, immutable=True, persisted=False,
                 approved_forecasts=0)
 
+
+
+# ===== V88 (مسار B) منافسة النماذج المتبقية — تقريبات موسومة + مقاييس =====
+# صدق التسمية: ما هنا تنفيذ stdlib حتمي (مرآة JS) — غابة عشوائية وGBDT
+# وVAR/ARDL OLS وGARCH QMLE خوارزميات حقيقية بتنفيذ محلي، لكنها ليست
+# مكتبات sklearn/XGBoost/LightGBM/CatBoost/arch؛ وتقريب SARIMA/SARIMAX
+# بطريقة Hannan-Rissanen ليس SARIMA. المكتبات الحقيقية تُشغّل منفصلة في
+# python/run_trackb_competition.py عند توفرها وتُسجّل نتائجها بملف نتائج
+# مستقل؛ لا يُدّعى هنا أنها ركضت. إعادة ملاءمة النماذج الجديدة كل 6 أصول
+# (معلنة)، والحالة تُحدّث عند كل أصل. صفر توقعات معتمدة، الاعتماد مجمد.
+_TB_SEED = 20261223
+
+def _tb_sum(vals):
+    # جمع ساذج بترتيب الإدخال لمطابقة JS reduce بتًا ببت (sum المدمجة
+    # في Python 3.12 معوّضة Neumaier وتختلف بآخر بت عن المتصفح)
+    total = 0
+    for v in vals:
+        total += v
+    return total
+
+def _tb_rng(seed=_TB_SEED):
+    s = [seed & 0xFFFFFFFF]
+    def nxt():
+        s[0] = (1664525 * s[0] + 1013904223) & 0xFFFFFFFF
+        return s[0] / 4294967296
+    return nxt
+
+def _tb_features(w):
+    n = len(w)
+    d = lambda k: w[n-k] - w[n-k-1]
+    d12 = [d(k) for k in range(1, 13)]
+    mean12 = _tb_sum(w[n-1-i] for i in range(12)) / 12
+    md12 = _tb_sum(d12) / 12
+    sd = math.sqrt(_tb_sum((v-md12)*(v-md12) for v in d12) / 12)
+    return [d(1), d(2), d(3), d(6), d(12), _tb_sum(d12[:3])/3, md12,
+            w[n-1]-mean12, sd]
+
+def _tb_train_rows(hist, max_rows=80):
+    start = max(14, len(hist)-max_rows)
+    X = [_tb_features(hist[:i]) for i in range(start, len(hist))]
+    y = [hist[i]-hist[i-1] for i in range(start, len(hist))]
+    return X, y
+
+def _tb_bin(X):
+    """بنات histogram حتمية: عتبات كمّيات 1/8..7/8 من عينة التدريب كاملة
+    (معلن؛ ليست انقسامات دقيقة كالمكتبات). مرآة JS مطابقة."""
+    thr = []
+    for f in range(len(X[0])):
+        col = sorted(x[f] for x in X)
+        vals = []
+        for q in range(1, 8):
+            v = col[min(len(col)-1, int(q*len(col)/8))]
+            if v not in vals:
+                vals.append(v)
+        thr.append(vals)
+    Xb = []
+    for x in X:
+        row = []
+        for f in range(len(X[0])):
+            k = 0
+            while k < len(thr[f]) and x[f] > thr[f][k]:
+                k += 1
+            row.append(k)
+        Xb.append(row)
+    return Xb, thr
+
+def _tb_best_split(Xb, thr, y, idx, feats, min_leaf, lam):
+    """أفضل انقسام بمكسب SSE وقيمة ورقة منكمشة sum/(n+lam) عبر histogram.
+    يعيد (gain, f, k) حيث اليسار bin<=k، أو None. تعادل بأول مرشح."""
+    n = len(idx)
+    tot = 0.0
+    for i in idx:
+        tot += y[i]
+    base = tot*tot/(n+lam)
+    best = None
+    best_gain = None
+    for f in feats:
+        nb = len(thr[f])+1
+        sums = [0.0]*nb; counts = [0]*nb
+        for i in idx:
+            bb = Xb[i][f]
+            sums[bb] += y[i]; counts[bb] += 1
+        sl = 0.0; nl = 0
+        for k in range(nb-1):
+            sl += sums[k]; nl += counts[k]
+            nr = n-nl
+            if nl < min_leaf or nr < min_leaf:
+                continue
+            sr = tot-sl
+            gain = sl*sl/(nl+lam)+sr*sr/(nr+lam)-base
+            if best_gain is None or gain > best_gain+1e-15:
+                best_gain = gain; best = (gain, f, k)
+    return best
+
+def _tb_tree(Xb, thr, y, idx, depth, max_depth, min_leaf, mtry, rng, lam):
+    val = _tb_sum(y[i] for i in idx)/(len(idx)+lam)
+    node = dict(v=val)
+    if depth >= max_depth or len(idx) < 2*min_leaf:
+        return node
+    feats = list(range(len(Xb[0])))
+    if mtry and mtry < len(feats):
+        for i in range(len(feats)-1, 0, -1):
+            j = int(rng()*(i+1))
+            feats[i], feats[j] = feats[j], feats[i]
+        feats = sorted(feats[:mtry])
+    sp = _tb_best_split(Xb, thr, y, idx, feats, min_leaf, lam)
+    if not sp or sp[0] <= 1e-15:
+        return node
+    _, f, k = sp
+    left = [i for i in idx if Xb[i][f] <= k]
+    right = [i for i in idx if Xb[i][f] > k]
+    node.update(f=f, t=thr[f][k],
+                l=_tb_tree(Xb, thr, y, left, depth+1, max_depth, min_leaf,
+                           mtry, rng, lam),
+                r=_tb_tree(Xb, thr, y, right, depth+1, max_depth, min_leaf,
+                           mtry, rng, lam))
+    return node
+
+def _tb_tree_pred(node, x):
+    while "f" in node:
+        node = node["l"] if x[node["f"]] <= node["t"] else node["r"]
+    return node["v"]
+
+def _tb_ridge(X, y, lam=1.0):
+    m = len(X[0])
+    A = [[0.0]*m for _ in range(m)]; b = [0.0]*m
+    for x, yi in zip(X, y):
+        for a in range(m):
+            b[a] += x[a]*yi
+            for c in range(m):
+                A[a][c] += x[a]*x[c]
+    for a in range(1, m):
+        A[a][a] += lam
+    return _solve(A, b)
+
+def _tb_exog_std(exog):
+    out = []
+    for s in exog or []:
+        d = [s[i]-s[i-1] for i in range(1, len(s))]
+        mu = _tb_sum(d)/len(d) if d else 0.0
+        sd = math.sqrt(_tb_sum((v-mu)*(v-mu) for v in d)/len(d)) if d else 0.0
+        out.append(sd if sd > 1e-12 else 1.0)
+    return out
+
+def _tb_diff_rows(hist, exog, stds, seasonal=True, ar_lags=(1,), exog_lags=(1,)):
+    """صفوف فروق: [1, d lags, d12?, dx lags موحدة] -> d_t عند t."""
+    d = [None]+[hist[i]-hist[i-1] for i in range(1, len(hist))]
+    dx = []
+    for j, s in enumerate(exog or []):
+        dx.append([None]+[(s[i]-s[i-1])/stds[j] for i in range(1, len(s))])
+    need = max(list(ar_lags)+([12] if seasonal else [])+
+               (list(exog_lags) if dx else [0]))+1
+    X, y, ts = [], [], []
+    for t in range(need, len(hist)):
+        row = [1.0]+[d[t-k] for k in ar_lags]
+        if seasonal:
+            row.append(d[t-12])
+        for j in range(len(dx)):
+            row += [dx[j][t-k] for k in exog_lags]
+        if any(v is None or not math.isfinite(v) for v in row+[d[t]]):
+            continue
+        X.append(row); y.append(d[t]); ts.append(t)
+    return X, y, ts, d, dx
+
+def _tb_fit_linear_diff(hist, exog, kind):
+    """SARIMA/SARIMAX تقريب HR أو ARDL فروق OLS. يعيد متنبئًا أو (None,سبب)."""
+    if len(hist) < 40:
+        return None, f"{kind}_needs_at_least_40_points_got_{len(hist)}"
+    if kind in ("sarimax_approx", "ardl") and not exog:
+        return None, f"{kind}_needs_exogenous_series_none_available"
+    use_exog = exog if kind in ("sarimax_approx", "ardl") else []
+    stds = _tb_exog_std(use_exog) if use_exog else []
+    if kind == "ardl":
+        X, y, ts, d, dx = _tb_diff_rows(hist, use_exog, stds,
+                                        ar_lags=(1, 2), exog_lags=(1,))
+        c = _tb_ridge(X, y, lam=1.0) if len(X) >= 30 else None
+        if not c:
+            return None, "ardl_singular_or_insufficient_rows"
+        def predict(h, horizon, ctx=None):
+            ex = (ctx or {}).get("exog") or []
+            dd = [h[i]-h[i-1] for i in range(1, len(h))]
+            last_dx = [((s[-1]-s[-2])/stds[j] if len(s) >= 2 else 0.0)
+                       for j, s in enumerate(ex[:len(stds)])]
+            last_dx += [0.0]*(len(stds)-len(last_dx))
+            level = h[-1]
+            for step in range(horizon):
+                row = [1.0, dd[-1], dd[-2], dd[-12]] + \
+                      (last_dx if step == 0 else [0.0]*len(stds))
+                dn = _tb_sum(a*b for a, b in zip(row, c))
+                if not math.isfinite(dn) or abs(dn) > 1e15:
+                    return None
+                level += dn; dd.append(dn)
+            return level
+        return predict, None
+    # Hannan-Rissanen: مرحلة1 AR(4)+موسمي، مرحلة2 phi+Phi+theta(+exog)
+    X1, y1, ts1, d, dx = _tb_diff_rows(hist, [], [], ar_lags=(1, 2, 3, 4))
+    c1 = _tb_ridge(X1, y1, lam=1.0) if len(X1) >= 30 else None
+    if not c1:
+        return None, "sarima_approx_stage1_singular"
+    e = {}
+    for row, yi, t in zip(X1, y1, ts1):
+        e[t] = yi-_tb_sum(a*b for a, b in zip(row, c1))
+    X, y, ts, d, dx = _tb_diff_rows(hist, use_exog, stds, ar_lags=(1,),
+                                    exog_lags=(1,))
+    X2, y2 = [], []
+    for row, yi, t in zip(X, y, ts):
+        if t-1 in e:
+            X2.append(row[:3]+[e[t-1]]+row[3:]); y2.append(yi)
+    c = _tb_ridge(X2, y2, lam=1.0) if len(X2) >= 30 else None
+    if not c:
+        return None, "sarima_approx_stage2_singular"
+    def predict(h, horizon, ctx=None):
+        ex = (ctx or {}).get("exog") or []
+        dd = [h[i]-h[i-1] for i in range(1, len(h))]
+        # بقية آخر خطوة بمعاملات المرحلة2 على آخر فروق معروفة (e السابق=0
+        # تقريب معلن عند تحديث الحالة بين إعادة الملاءمة)
+        last_dx = [((s[-1]-s[-2])/stds[j] if len(s) >= 2 else 0.0)
+                   for j, s in enumerate(ex[:len(stds)])]
+        last_dx += [0.0]*(len(stds)-len(last_dx))
+        e_last = dd[-1]-(c[0]+c[1]*dd[-2]+c[2]*dd[-13])
+        level = h[-1]
+        for step in range(horizon):
+            row = [1.0, dd[-1], dd[-12], e_last] + \
+                  (last_dx if step == 0 else [0.0]*len(stds))
+            dn = _tb_sum(a*b for a, b in zip(row, c))
+            if not math.isfinite(dn) or abs(dn) > 1e15:
+                return None
+            level += dn; dd.append(dn); e_last = 0.0
+        return level
+    return predict, None
+
+def _tb_fit_var(hist, exog):
+    if not exog:
+        return None, "var_needs_exogenous_system_none_available"
+    if len(hist) < 48:
+        return None, f"var_needs_at_least_48_points_got_{len(hist)}"
+    series = [hist]+list(exog)
+    k = len(series)
+    diffs = [[s[i]-s[i-1] for i in range(1, len(s))] for s in series]
+    # توحيد مقياس كل سلسلة بانحراف فروقها حتى لا تهيمن الذهب على الغاز
+    stds = []
+    for d in diffs:
+        mu = _tb_sum(d)/len(d)
+        sd = math.sqrt(_tb_sum((v-mu)*(v-mu) for v in d)/len(d))
+        stds.append(sd if sd > 1e-12 else 1.0)
+    z = [[v/stds[j] for v in diffs[j]] for j in range(k)]
+    X, Y = [], [[] for _ in range(k)]
+    for t in range(2, len(z[0])):
+        X.append([1.0]+[z[j][t-1] for j in range(k)]+
+                 [z[j][t-2] for j in range(k)])
+        for j in range(k):
+            Y[j].append(z[j][t])
+    if len(X) < 36:
+        return None, "var_insufficient_rows"
+    coefs = [_tb_ridge(X, Y[j], lam=1.0) for j in range(k)]
+    if any(not c for c in coefs):
+        return None, "var_singular"
+    def predict(h, horizon, ctx=None):
+        ex = (ctx or {}).get("exog") or []
+        cur = [h]+list(ex[:k-1])
+        if len(cur) < k:
+            return None
+        zz = [[(s[i]-s[i-1])/stds[j] for i in range(1, len(s))]
+              for j, s in enumerate(cur)]
+        level = h[-1]
+        for _ in range(horizon):
+            row = [1.0]+[zz[j][-1] for j in range(k)]+\
+                  [zz[j][-2] for j in range(k)]
+            nxt = [_tb_sum(a*b for a, b in zip(row, coefs[j]))
+                   for j in range(k)]
+            if any(not math.isfinite(v) or abs(v) > 1e9 for v in nxt):
+                return None
+            level += nxt[0]*stds[0]
+            for j in range(k):
+                zz[j].append(nxt[j])
+        return level
+    return predict, None
+
+def _tb_fit_trees(hist, kind):
+    if len(hist) < 48:
+        return None, f"{kind}_needs_at_least_48_points_got_{len(hist)}"
+    X, y = _tb_train_rows(hist)
+    if len(X) < 32:
+        return None, f"{kind}_insufficient_training_rows"
+    Xb, thr = _tb_bin(X)
+    rng = _tb_rng()
+    if kind == "rf":
+        trees = []
+        for _ in range(40):
+            idx = [int(rng()*len(X)) for _ in range(len(X))]
+            trees.append(_tb_tree(Xb, thr, y, idx, 0, 5, 5, 3, rng, 0.0))
+        def step(w):
+            x = _tb_features(w)
+            return _tb_sum(_tb_tree_pred(t, x) for t in trees)/len(trees)
+    elif kind in ("gbdt_d2", "gbdt_leafwise", "gbdt_oblivious"):
+        init = _tb_sum(y)/len(y)
+        pred = [init]*len(y)
+        rounds = []
+        lr = 0.05
+        all_idx = list(range(len(X)))
+        feats_all = list(range(len(X[0])))
+        for _ in range(60):
+            resid = [y[i]-pred[i] for i in range(len(y))]
+            if kind == "gbdt_d2":
+                tree = _tb_tree(Xb, thr, resid, all_idx, 0, 2, 5,
+                                None, rng, 1.0)
+                rounds.append(("tree", tree))
+                upd = [_tb_tree_pred(tree, x) for x in X]
+            elif kind == "gbdt_oblivious":
+                # أشجار متماثلة (oblivious) عمق4: انقسام واحد لكل مستوى
+                groups = [all_idx]
+                splits = []
+                for _lvl in range(4):
+                    # histogram لكل مجموعة/خاصية مرة واحدة بالمستوى
+                    hists = []
+                    for g in groups:
+                        hg = []
+                        for f in feats_all:
+                            nb = len(thr[f])+1
+                            sums = [0.0]*nb; counts = [0]*nb
+                            for i in g:
+                                bb = Xb[i][f]
+                                sums[bb] += resid[i]; counts[bb] += 1
+                            hg.append((sums, counts))
+                        hists.append(hg)
+                    group_sums = [_tb_sum(resid[i] for i in g)
+                                  for g in groups]
+                    cum = []
+                    for gi in range(len(groups)):
+                        cg = []
+                        for f in feats_all:
+                            sums, counts = hists[gi][f]
+                            cs = []; cc = []; a1 = 0.0; a2 = 0
+                            for bb in range(len(sums)):
+                                a1 += sums[bb]; a2 += counts[bb]
+                                cs.append(a1); cc.append(a2)
+                            cg.append((cs, cc))
+                        cum.append(cg)
+                    best = None
+                    for f in feats_all:
+                        for k in range(len(thr[f])):
+                            gain = 0.0; ok = True
+                            for gi, g in enumerate(groups):
+                                cs, cc = cum[gi][f]
+                                sl = cs[k]; nl = cc[k]
+                                nr = len(g)-nl
+                                if nl < 4 or nr < 4:
+                                    ok = False; break
+                                sg = group_sums[gi]
+                                sr = sg-sl
+                                gain += sl*sl/(nl+1)+sr*sr/(nr+1)-\
+                                    sg*sg/(len(g)+1)
+                            if ok and (best is None or
+                                       gain > best[0]+1e-15):
+                                best = (gain, f, k)
+                    if not best or best[0] <= 1e-15:
+                        break
+                    _, f, k = best
+                    splits.append((f, thr[f][k]))
+                    groups = [[i for i in g if Xb[i][f] <= k]
+                              for g in groups] + \
+                             [[i for i in g if Xb[i][f] > k]
+                              for g in groups]
+                leaves = [_tb_sum(resid[i] for i in g)/(len(g)+1) if g else 0.0
+                          for g in groups]
+                def ob_pred(x, splits=splits, leaves=leaves):
+                    # ترتيب المجموعات [يسار الكل، يمين الكل] كل مستوى:
+                    # فهرس الورقة = مجموع بت المستوى × 2^مستوى
+                    pos = 0
+                    for lvl, (f, t) in enumerate(splits):
+                        if x[f] > t:
+                            pos += 2**lvl
+                    return leaves[pos] if pos < len(leaves) else 0.0
+                rounds.append(("oblivious", ob_pred))
+                upd = [ob_pred(x) for x in X]
+            else:  # leafwise: نمو الورقة الأعلى مكسبًا حتى 7 أوراق
+                tree_nodes = [dict(idx=all_idx)]
+                leaf_ids = [0]
+                while len(leaf_ids) < 7:
+                    best = None
+                    for lid in leaf_ids:
+                        idx = tree_nodes[lid]["idx"]
+                        if len(idx) < 10:
+                            continue
+                        sp = _tb_best_split(Xb, thr, resid, idx,
+                                            feats_all, 5, 1.0)
+                        if sp and (best is None or sp[0] > best[0]+1e-15):
+                            best = (sp[0], lid, sp[1], sp[2])
+                    if not best or best[0] <= 1e-15:
+                        break
+                    _, lid, f, k = best
+                    idx = tree_nodes[lid]["idx"]
+                    left = [i for i in idx if Xb[i][f] <= k]
+                    right = [i for i in idx if Xb[i][f] > k]
+                    tree_nodes[lid].update(f=f, t=thr[f][k],
+                                           l=len(tree_nodes),
+                                           r=len(tree_nodes)+1)
+                    tree_nodes.append(dict(idx=left))
+                    tree_nodes.append(dict(idx=right))
+                    leaf_ids.remove(lid)
+                    leaf_ids += [len(tree_nodes)-2, len(tree_nodes)-1]
+                for node in tree_nodes:
+                    node["v"] = _tb_sum(resid[i] for i in node["idx"])/\
+                        (len(node["idx"])+1)
+                    node.pop("idx", None)
+                def lw_pred(x, nodes=tree_nodes):
+                    i = 0
+                    while "f" in nodes[i]:
+                        i = nodes[i]["l"] if x[nodes[i]["f"]] <= \
+                            nodes[i]["t"] else nodes[i]["r"]
+                    return nodes[i]["v"]
+                rounds.append(("leafwise", lw_pred))
+                upd = [lw_pred(x) for x in X]
+            if max(abs(u) for u in upd) < 1e-15:
+                break
+            pred = [pred[i]+lr*upd[i] for i in range(len(y))]
+        def step(w):
+            x = _tb_features(w)
+            total = init
+            for r in rounds:
+                if r[0] == "tree":
+                    total += lr*_tb_tree_pred(r[1], x)
+                else:
+                    total += lr*r[1](x)
+            return total
+    else:
+        return None, f"unknown_tree_kind_{kind}"
+    def predict(h, horizon, ctx=None):
+        w = list(h)
+        for _ in range(horizon):
+            dn = step(w)
+            if not math.isfinite(dn) or abs(dn) > 1e15:
+                return None
+            w.append(w[-1]+dn)
+        return w[-1]
+    return predict, None
+
+def _tb_quantile_sorted(s, q):
+    if not s:
+        return 0.0
+    pos = q*(len(s)-1)
+    lo = int(math.floor(pos)); hi = min(len(s)-1, lo+1)
+    return s[lo]+(s[hi]-s[lo])*(pos-lo)
+
+def _tb_fit_quantile_gbdt(hist):
+    if len(hist) < 48:
+        return None, f"quantile_gbdt_needs_at_least_48_points_got_{len(hist)}"
+    X, y = _tb_train_rows(hist)
+    if len(X) < 32:
+        return None, "quantile_gbdt_insufficient_training_rows"
+    rng = _tb_rng()
+    Xb, thr = _tb_bin(X)
+    models = {}
+    for tau in (0.1, 0.5, 0.9):
+        init = _tb_quantile_sorted(sorted(y), tau)
+        pred = [init]*len(y)
+        rounds = []
+        lr = 0.1
+        for _ in range(40):
+            pseudo = [tau-(1.0 if y[i] < pred[i] else 0.0)
+                      for i in range(len(y))]
+            tree = _tb_tree(Xb, thr, pseudo, list(range(len(X))), 0, 2, 5,
+                            None, rng, 1.0)
+            # قيمة الورقة = كمّية البقايا داخل الورقة (بحث خطي تقريبي)
+            def leaf_of(node, x):
+                while "f" in node:
+                    node = node["l"] if x[node["f"]] <= node["t"] \
+                        else node["r"]
+                return node
+            buckets = {}
+            for i in range(len(y)):
+                buckets.setdefault(id(leaf_of(tree, X[i])), []).append(i)
+            for node_id, idx in buckets.items():
+                res = sorted(y[i]-pred[i] for i in idx)
+                leaf_of(tree, X[idx[0]])["v"] = _tb_quantile_sorted(res, tau)
+            upd = [_tb_tree_pred(tree, x) for x in X]
+            if max(abs(u) for u in upd) < 1e-15:
+                break
+            rounds.append(tree)
+            pred = [pred[i]+lr*upd[i] for i in range(len(y))]
+        models[tau] = (init, rounds, lr)
+    def path(h, horizon, tau):
+        init, rounds, lr = models[tau]
+        w = list(h)
+        for _ in range(horizon):
+            x = _tb_features(w)
+            dn = init+lr*_tb_sum(_tb_tree_pred(t, x) for t in rounds)
+            if not math.isfinite(dn):
+                return None
+            w.append(w[-1]+dn)
+        return w[-1]
+    def predict(h, horizon, ctx=None):
+        lo, med, hi = path(h, horizon, 0.1), path(h, horizon, 0.5), \
+            path(h, horizon, 0.9)
+        if med is None:
+            return None
+        return med
+    predict.interval = lambda h, horizon, ctx=None: (
+        path(h, horizon, 0.1), path(h, horizon, 0.9))
+    return predict, None
+
+def _tb_fit_quantile_linear(hist):
+    if len(hist) < 48:
+        return None, f"quantile_linear_needs_at_least_48_points_got_{len(hist)}"
+    X, y = _tb_train_rows(hist)
+    if len(X) < 32:
+        return None, "quantile_linear_insufficient_training_rows"
+    m = len(X[0])
+    mus = [_tb_sum(x[j] for x in X)/len(X) for j in range(m)]
+    sds = []
+    for j in range(m):
+        sd = math.sqrt(_tb_sum((x[j]-mus[j])**2 for x in X)/len(X))
+        sds.append(sd if sd > 1e-12 else 1.0)
+    Z = [[1.0]+[(x[j]-mus[j])/sds[j] for j in range(m)] for x in X]
+    ysd = math.sqrt(_tb_sum((v-_tb_sum(y)/len(y))**2 for v in y)/len(y)) or 1.0
+    models = {}
+    for tau in (0.1, 0.5, 0.9):
+        c = _tb_ridge(Z, y, lam=1.0)
+        if not c:
+            return None, "quantile_linear_singular"
+        for _ in range(15):  # IRLS لخسارة pinball ملساء
+            A = [[0.0]*(m+1) for _ in range(m+1)]; b = [0.0]*(m+1)
+            for z, yi in zip(Z, y):
+                r = yi-_tb_sum(a*bb for a, bb in zip(z, c))
+                wgt = abs(tau-(1.0 if r < 0 else 0.0))/max(abs(r), 0.01*ysd)
+                for a in range(m+1):
+                    b[a] += wgt*z[a]*yi
+                    wa = wgt*z[a]
+                    for cc in range(a, m+1):
+                        A[a][cc] += wa*z[cc]
+            for a in range(m+1):
+                for cc in range(a):
+                    A[a][cc] = A[cc][a]
+            for a in range(1, m+1):
+                A[a][a] += 1e-3
+            nc = _solve(A, b)
+            if not nc:
+                break
+            if max(abs(nc[i]-c[i]) for i in range(m+1)) < 1e-10:
+                c = nc; break
+            c = nc
+        models[tau] = c
+    def path(h, horizon, tau):
+        c = models[tau]
+        w = list(h)
+        for _ in range(horizon):
+            x = _tb_features(w)
+            z = [1.0]+[(x[j]-mus[j])/sds[j] for j in range(m)]
+            dn = _tb_sum(a*b for a, b in zip(z, c))
+            if not math.isfinite(dn):
+                return None
+            w.append(w[-1]+dn)
+        return w[-1]
+    def predict(h, horizon, ctx=None):
+        return path(h, horizon, 0.5)
+    predict.interval = lambda h, horizon, ctx=None: (
+        path(h, horizon, 0.1), path(h, horizon, 0.9))
+    return predict, None
+
+def _tb_nelder_mead(f, x0, step=0.3, iters=200):
+    n = len(x0)
+    pts = [list(x0)]
+    for i in range(n):
+        p = list(x0); p[i] += step; pts.append(p)
+    vals = [f(p) for p in pts]
+    for _ in range(iters):
+        order = sorted(range(n+1), key=lambda i: vals[i])
+        pts = [pts[i] for i in order]; vals = [vals[i] for i in order]
+        if max(abs(vals[i]-vals[0]) for i in range(1, n+1)) < 1e-10:
+            break
+        centroid = [_tb_sum(pts[i][j] for i in range(n))/n for j in range(n)]
+        xr = [centroid[j]+(centroid[j]-pts[n][j]) for j in range(n)]
+        fr = f(xr)
+        if fr < vals[0]:
+            xe = [centroid[j]+2*(centroid[j]-pts[n][j]) for j in range(n)]
+            fe = f(xe)
+            pts[n], vals[n] = (xe, fe) if fe < fr else (xr, fr)
+        elif fr < vals[n-1]:
+            pts[n], vals[n] = xr, fr
+        else:
+            xc = [centroid[j]+0.5*(pts[n][j]-centroid[j])
+                  for j in range(n)]
+            fc = f(xc)
+            if fc < vals[n]:
+                pts[n], vals[n] = xc, fc
+            else:
+                for i in range(1, n+1):
+                    pts[i] = [pts[0][j]+0.5*(pts[i][j]-pts[0][j])
+                              for j in range(n)]
+                    vals[i] = f(pts[i])
+    best = min(range(n+1), key=lambda i: vals[i])
+    return pts[best], vals[best]
+
+def _tb_fit_garch(hist):
+    if len(hist) < 60:
+        return None, f"garch_needs_at_least_60_points_got_{len(hist)}"
+    d = [hist[i]-hist[i-1] for i in range(1, len(hist))]
+    mu = _tb_sum(d)/len(d)
+    var0 = _tb_sum((v-mu)*(v-mu) for v in d)/len(d)
+    if var0 <= 1e-18:
+        return None, "garch_zero_variance_series"
+    sd = math.sqrt(var0)
+    z = [(v-mu)/sd for v in d]  # فروق موحدة؛ QMLE غاوسي
+    def unpack(p):
+        omega = math.exp(max(-12.0, min(2.0, p[0])))
+        a = 1/(1+math.exp(-max(-8.0, min(8.0, p[1]))))
+        b = 1/(1+math.exp(-max(-8.0, min(8.0, p[2]))))
+        if a+b > 0.999:
+            scale = 0.999/(a+b); a *= scale; b *= scale
+        return omega, a, b
+    def nll(p):
+        omega, a, b = unpack(p)
+        s2 = 1.0; total = 0.0
+        for v in z:
+            if s2 <= 1e-12 or not math.isfinite(s2):
+                return 1e18
+            total += math.log(s2)+v*v/s2
+            s2 = omega+a*v*v+b*s2
+        return total
+    p, val = _tb_nelder_mead(nll, [math.log(0.05), -2.0, 1.5])
+    omega, alpha, beta = unpack(p)
+    def state(h):
+        dd = [(h[i]-h[i-1]-mu)/sd for i in range(1, len(h))]
+        s2 = 1.0
+        for v in dd:
+            s2 = omega+alpha*v*v+beta*s2
+        return s2
+    def predict(h, horizon, ctx=None):
+        return h[-1]+mu*horizon
+    def interval(h, horizon, ctx=None):
+        # تباين تغير الأفق = مجموع تباينات خطوات متوقعة (تقريب معلن:
+        # تجاهل ارتباط متوسط متحرك، لا يوجد) × sd^2
+        s2 = state(h)
+        total = 0.0; cur = s2
+        for _ in range(horizon):
+            total += cur
+            cur = omega+(alpha+beta)*cur
+        sig = sd*math.sqrt(total)
+        point = h[-1]+mu*horizon
+        return point-1.2815515655446004*sig, point+1.2815515655446004*sig
+    predict.interval = interval
+    predict.garch_params = dict(omega=omega, alpha=alpha, beta=beta,
+                                mu=mu, sd=sd, nll=val)
+    return predict, None
+
+_TB_MODEL_DEFS = [
+    ("SARIMA_approx_HR_seasonal", "approximation_not_sarima",
+     lambda h, ctx: _tb_fit_linear_diff(h, (ctx or {}).get("exog"),
+                                        "sarima_approx")),
+    ("SARIMAX_approx_OLS_exog", "approximation_not_sarimax",
+     lambda h, ctx: _tb_fit_linear_diff(h, (ctx or {}).get("exog"),
+                                        "sarimax_approx")),
+    ("ARDL_diff_OLS", "ols_estimation_local",
+     lambda h, ctx: _tb_fit_linear_diff(h, (ctx or {}).get("exog"),
+                                        "ardl")),
+    ("VAR2_diff_OLS", "ols_estimation_local",
+     lambda h, ctx: _tb_fit_var(h, (ctx or {}).get("exog"))),
+    ("RandomForest_pure_python", "algorithm_local_not_sklearn",
+     lambda h, ctx: _tb_fit_trees(h, "rf")),
+    ("GBDT_d2_approx_not_xgboost", "approximation_not_xgboost",
+     lambda h, ctx: _tb_fit_trees(h, "gbdt_d2")),
+    ("GBDT_leafwise_approx_not_lightgbm", "approximation_not_lightgbm",
+     lambda h, ctx: _tb_fit_trees(h, "gbdt_leafwise")),
+    ("GBDT_oblivious_approx_not_catboost", "approximation_not_catboost",
+     lambda h, ctx: _tb_fit_trees(h, "gbdt_oblivious")),
+    ("QuantileGBDT_approx", "approximation_local",
+     lambda h, ctx: _tb_fit_quantile_gbdt(h)),
+    ("QuantileLinear_pinball_IRLS", "approximation_local",
+     lambda h, ctx: _tb_fit_quantile_linear(h)),
+    ("GARCH11_QMLE_pure_python", "qmle_local_not_arch_library",
+     lambda h, ctx: _tb_fit_garch(h)),
+]
+
+def trackb_models_v88():
+    """نماذج V88 الموسومة بواجهة forecast_models نفسها (ملاءمة كل نداء)."""
+    out = {}
+    for name, label, fit in _TB_MODEL_DEFS:
+        def make(name=name, label=label, fit=fit):
+            def fn(h, horizon, ctx=None):
+                pred_fn, reason = fit(h, ctx)
+                if not pred_fn:
+                    return h[-1], \
+                        "fallback_last_value_insufficient_training", reason
+                v = pred_fn(h, horizon, ctx)
+                if v is None or not math.isfinite(v):
+                    return h[-1], "fallback_last_value_unstable", \
+                        f"{name}_nonfinite_guard"
+                return v, "trained", label
+            return fn
+        out[name] = make()
+    return out
+
+def model_cards_v88():
+    rows = [dict(id=name, status="run_labelled_"+label, impl=label)
+            for name, label, _ in _TB_MODEL_DEFS]
+    rows += [
+        dict(id="SARIMA_statsmodels", status="offline_library_run_recorded_in_results_file_not_browser",
+             impl="statsmodels_SARIMAX_order_1_1_1_seasonal_1_0_0_12_refit_cadence_declared_in_results_file"),
+        dict(id="SARIMAX_statsmodels", status="offline_library_run_recorded_in_results_file_not_browser",
+             impl="statsmodels_SARIMAX_lagged_standardised_exog_future_exog_diff_zero_declared"),
+        dict(id="XGBoost_lib", status="offline_library_run_recorded_in_results_file_not_browser",
+             impl="xgboost_XGBRegressor_recursive_diff_refit_cadence_declared_in_results_file"),
+        dict(id="LightGBM_lib", status="offline_library_run_recorded_in_results_file_not_browser",
+             impl="lightgbm_LGBMRegressor_recursive_diff_refit_cadence_declared_in_results_file"),
+        dict(id="CatBoost_lib", status="offline_library_run_recorded_in_results_file_not_browser",
+             impl="catboost_CatBoostRegressor_recursive_diff_refit_cadence_declared_in_results_file"),
+        dict(id="RandomForest_sklearn", status="offline_library_run_recorded_in_results_file_not_browser",
+             impl="sklearn_RandomForestRegressor_recursive_diff_refit_cadence_declared_in_results_file"),
+        dict(id="VAR_statsmodels", status="offline_library_run_recorded_in_results_file_not_browser",
+             impl="statsmodels_VAR_diff_lag2_refit_cadence_declared_in_results_file"),
+        dict(id="ARDL_statsmodels", status="offline_library_run_recorded_in_results_file_not_browser",
+             impl="statsmodels_ARDL_diff_lags2_exog_order1_refit_cadence_declared_in_results_file"),
+        dict(id="GARCH_arch", status="offline_library_run_recorded_in_results_file_not_browser",
+             impl="arch_arch_model_GARCH11_constant_mean_refit_cadence_declared_in_results_file"),
+        dict(id="QuantileGB_sklearn", status="offline_library_run_recorded_in_results_file_not_browser",
+             impl="sklearn_GradientBoostingRegressor_quantile_tau_0.1_0.5_0.9"),
+        dict(id="LSTM_GRU", status="not_run_unavailable",
+             impl="no_dl_runtime_and_no_justification_at_this_sample_size_no_mae_claimed"),
+    ]
+    return rows
+
+def _tb_cases(points, exog_points, min_train, horizon, as_of=None):
+    """حالات مطابقة لمنطق ml_backtest_horizons (نفس الأصول/الأهداف/النسخ)
+    مع سلسلة خارجية محاذاة متاحة حتى لحظة الأصل فقط — بلا تسرب."""
+    clean = [[p[0], p[1], p[2]] for p in points or []
+             if isinstance(p, (list, tuple)) and len(p) >= 3
+             and _valid_date(p[0]) and _valid_date(p[2]) and _finite_any(p[1])]
+    periods = sorted({p[0] for p in clean})
+    step_months = _step_months(periods)
+    by_all = {}
+    for x in clean:
+        by_all.setdefault(x[0], []).append(x)
+    for v in by_all.values():
+        v.sort(key=lambda p: p[2])
+    exog_clean = []
+    for pts in exog_points or []:
+        exog_clean.append([[p[0], p[1], p[2]] for p in pts or []
+                           if isinstance(p, (list, tuple)) and len(p) >= 3
+                           and _valid_date(p[0]) and _valid_date(p[2])
+                           and _finite_any(p[1])])
+    cases = []
+    for origin in periods:
+        origin_moment = by_all[origin][0][2]
+        target = _add_periods(origin, horizon, step_months)
+        tv = by_all.get(target)
+        if not tv or not tv[0][2] > origin_moment:
+            continue
+        by_period = {}
+        for x in clean:
+            if x[0] > origin or x[2] > origin_moment:
+                continue
+            if x[0] not in by_period or x[2] > by_period[x[0]][2]:
+                by_period[x[0]] = x
+        known = [by_period[d] for d in sorted(by_period)]
+        run = [known[-1]] if known and known[-1][0] == origin else []
+        for i in range(len(known)-2, -1, -1):
+            if not run:
+                break
+            if _consecutive(known[i][0], run[0][0], step_months):
+                run.insert(0, known[i])
+            else:
+                break
+        if len(run) < min_train:
+            continue
+        scoring = [v for v in tv if v[2] <= as_of] if as_of else tv
+        if not scoring:
+            continue
+        hist = [x[1] for x in run]
+        run_periods = [x[0] for x in run]
+        exog = []
+        exog_ok = bool(exog_clean)
+        for pts in exog_clean:
+            bp = {}
+            for x in pts:
+                if x[0] > origin or x[2] > origin_moment:
+                    continue
+                if x[0] not in bp or x[2] > bp[x[0]][2]:
+                    bp[x[0]] = x[1]
+            if any(p not in bp for p in run_periods):
+                exog_ok = False; break
+            exog.append([bp[p] for p in run_periods])
+        if len(hist) > 12:
+            denom = _tb_sum(abs(hist[i]-hist[i-12])
+                        for i in range(12, len(hist)))/(len(hist)-12)
+        elif len(hist) > 1:
+            denom = _tb_sum(abs(hist[i]-hist[i-1])
+                        for i in range(1, len(hist)))/(len(hist)-1)
+        else:
+            denom = None
+        cases.append(dict(
+            hist=hist, exog=exog if exog_ok else None,
+            actual=scoring[-1][1], horizon=horizon, target=target,
+            origin=origin, origin_moment=origin_moment,
+            actual_available=scoring[-1][2],
+            actual_first_available=tv[0][2],
+            actual_vintages=[[v[2], v[1]] for v in tv],
+            seasonal_period=_seasonal_period(step_months),
+            mase_denom=denom))
+    return cases[-500:]
+
+def _tb_metrics(oos, model, placebo=True):
+    """مقاييس كاملة على نفس الحالات: MAE/RMSE/sMAPE/MASE/اتجاه/تغطية
+    وعرض conformal متوسع 80/90/أزمة/ثبات/DM/placebo مقابل M0."""
+    rows = [r for r in oos if r.get("preds", {}).get(model) is not None]
+    if len(rows) < 3:
+        return dict(model=model, n=len(rows), mae=None)
+    errs = [abs(r["preds"][model]-r["actual"]) for r in rows]
+    mae = _tb_sum(errs)/len(errs)
+    rmse = math.sqrt(_tb_sum((r["preds"][model]-r["actual"])**2
+                         for r in rows)/len(rows))
+    smape = _tb_sum(2*abs(r["preds"][model]-r["actual"])/
+                (abs(r["actual"])+abs(r["preds"][model]) or 1)
+                for r in rows)/len(rows)*100
+    denoms = [r["mase_denom"] for r in rows if r.get("mase_denom")]
+    mase = mae/(_tb_sum(denoms)/len(denoms)) if denoms else None
+    dir_hit = dir_n = 0
+    for r in rows:
+        da = r["actual"]-r["last_known"]
+        dp = r["preds"][model]-r["last_known"]
+        if da != 0 and dp != 0:
+            dir_n += 1
+            dir_hit += 1 if (dp > 0) == (da > 0) else 0
+    m0_errs = [abs(r["preds"]["M0_last_value"]-r["actual"]) for r in rows
+               if r["preds"].get("M0_last_value") is not None]
+    m0_mae = _tb_sum(m0_errs)/len(m0_errs) if m0_errs else None
+    # conformal متوسع: بقايا حالات مؤهلة سابقة فقط (إتاحة فعلية <= أصل)
+    conf = {}
+    idx_of = {id(r): i for i, r in enumerate(oos)}
+    for level in (0.8, 0.9):
+        hit = n = 0; width = 0.0
+        for r in rows:
+            i = idx_of[id(r)]
+            past = [oos[j] for j in _eligible_past(oos, i)
+                    if oos[j]["preds"].get(model) is not None]
+            if len(past) < 36:
+                continue
+            resids = []
+            for c in past:
+                a = _actual_as_of(c, r.get("origin_moment"))
+                if a is not None:
+                    resids.append(abs(a-c["preds"][model]))
+            q = _conformal_q(resids, level)
+            if q is None:
+                continue
+            n += 1; width += 2*q
+            hit += 1 if abs(r["actual"]-r["preds"][model]) <= q else 0
+        conf[f"level{int(level*100)}"] = dict(
+            nominal=level*100, coverage_pct=100*hit/n if n else None,
+            n=n, mean_width=width/n if n else None)
+    # نطاق أصلي (quantile/GARCH) إن وجد + CQR بمعايرة conformal
+    native = None
+    iv_rows = [r for r in rows if r.get("intervals", {}).get(model)]
+    if len(iv_rows) >= 3:
+        hit = _tb_sum(1 for r in iv_rows
+                  if r["intervals"][model][0] <= r["actual"]
+                  <= r["intervals"][model][1])
+        native = dict(
+            nominal=80, coverage_pct=100*hit/len(iv_rows), n=len(iv_rows),
+            mean_width=_tb_sum(r["intervals"][model][1]-
+                           r["intervals"][model][0]
+                           for r in iv_rows)/len(iv_rows))
+        # CQR: توسيع بكمّية conformal لدرجات max(lo-a, a-hi) الماضية
+        hit = n = 0; width = 0.0
+        for r in iv_rows:
+            i = idx_of[id(r)]
+            past = [oos[j] for j in _eligible_past(oos, i)
+                    if oos[j].get("intervals", {}).get(model)]
+            if len(past) < 36:
+                continue
+            scores = []
+            for c in past:
+                a = _actual_as_of(c, r.get("origin_moment"))
+                if a is not None:
+                    lo, hi = c["intervals"][model]
+                    scores.append(max(lo-a, a-hi))
+            q = _conformal_q(scores, 0.8)
+            if q is None:
+                continue
+            lo, hi = r["intervals"][model]
+            n += 1; width += (hi+q)-(lo-q)
+            hit += 1 if lo-q <= r["actual"] <= hi+q else 0
+        native["cqr80"] = dict(coverage_pct=100*hit/n if n else None, n=n,
+                               mean_width=width/n if n else None)
+        if "GARCH" in model:
+            # QLIKE مقابل وكيل محقق معلن (actual-last)^2 وتباين ضمني من
+            # عرض نطاق 80% — وكيل صاخب، لا تقلب محقق حقيقي
+            ql = []
+            for r in iv_rows:
+                lo, hi = r["intervals"][model]
+                sig = (hi-lo)/(2*1.2815515655446004)
+                if sig > 0:
+                    proxy = (r["actual"]-r["last_known"])**2
+                    ql.append(math.log(sig*sig)+proxy/(sig*sig))
+            native["qlike_vs_squared_change_proxy"] = \
+                _tb_sum(ql)/len(ql) if ql else None
+    crisis_years = {2008, 2009, 2011, 2014, 2015, 2016, 2020, 2022}
+    def seg(sel):
+        ii = [r for r in rows if sel(r)]
+        return dict(n=len(ii),
+                    mae=_tb_sum(abs(r["preds"][model]-r["actual"])
+                            for r in ii)/len(ii) if ii else None,
+                    m0_mae=_tb_sum(abs(r["preds"]["M0_last_value"]-r["actual"])
+                               for r in ii)/len(ii) if ii else None)
+    moves = sorted(abs(r["actual"]-r["last_known"]) for r in rows)
+    cut = moves[int(0.8*(len(moves)-1))] if moves else None
+    regimes = dict(
+        named_crisis=seg(lambda r: r.get("target") and
+                         int(r["target"][:4]) in crisis_years),
+        high_vol_top_quintile=seg(
+            lambda r: abs(r["actual"]-r["last_known"]) > cut),
+        calm=seg(lambda r: abs(r["actual"]-r["last_known"]) <= cut),
+        note="ex_post_descriptive_split_not_a_tradable_regime_signal")
+    half = len(errs)//2
+    mae1 = _tb_sum(errs[:half])/half if half else None
+    mae2 = _tb_sum(errs[half:])/(len(errs)-half) if len(errs) > half else None
+    roll = []
+    for i in range(0, len(errs)-35):
+        roll.append(_tb_sum(errs[i:i+36])/36)
+    roll_mean = _tb_sum(roll)/len(roll) if roll else None
+    roll_cv = (math.sqrt(_tb_sum((v-roll_mean)**2 for v in roll)/len(roll))/
+               roll_mean) if roll and roll_mean else None
+    diffs = [abs(r["preds"]["M0_last_value"]-r["actual"])-
+             abs(r["preds"][model]-r["actual"]) for r in rows
+             if r["preds"].get("M0_last_value") is not None]
+    horizon = rows[0].get("horizon") or 1
+    dm = _dm_test(diffs, max(0, horizon-1)) if model != "M0_last_value" \
+        else dict(stat=None, p=None, n=len(diffs))
+    trained = _tb_sum(1 for r in rows
+                  if r.get("statuses", {}).get(model) == "trained")
+    fallback = _tb_sum(1 for r in rows if str(
+        r.get("statuses", {}).get(model, "")).startswith("fallback"))
+    return dict(
+        model=model, n=len(rows), mae=mae, rmse=rmse, smape_pct=smape,
+        mase=mase, mase_note="MAE_over_mean_insample_seasonal_naive_MAE",
+        bias=_tb_sum(r["preds"][model]-r["actual"] for r in rows)/len(rows),
+        dir_acc=dir_hit/dir_n if dir_n else None, dir_n=dir_n,
+        m0_mae_same_cases=m0_mae,
+        rel_mae=mae/m0_mae if m0_mae else None,
+        beats_m0=bool(m0_mae is not None and mae < m0_mae),
+        conformal=conf, native_interval=native, regimes=regimes,
+        stability=dict(mae_first_half=mae1, mae_second_half=mae2,
+                       half_ratio=mae2/mae1 if mae1 and mae2 else None,
+                       rolling36_mae_cv=roll_cv),
+        dm_stat=dm.get("stat"), dm_p=dm.get("p"),
+        placebo_p=(_placebo_p(diffs) if placebo and
+                   model != "M0_last_value" else None),
+        trained=trained, fallback=fallback)
+
+def _tb_run_market(points, exog_points, as_of=None, min_train=60,
+                   horizons=(1, 3, 6, 12), refit_every=6,
+                   extra_predictors=None):
+    """تشغيل منافسة سوق واحد: 11 قائمة + 11 V88 موسومة (+متنبئات خارجية
+    اختيارية من مشغّل المكتبات الحقيقية بنفس واجهة fit/predict).
+    extra_predictors: {name: fit(hist,ctx)->(predict|None,reason)}"""
+    existing = forecast_models()
+    horizon_results = []
+    for H in horizons:
+        cases = _tb_cases(points, exog_points, min_train, H, as_of=as_of)
+        fitted = {}
+        oos = []
+        for ci, c in enumerate(cases):
+            ctx = dict(seasonal_period=c["seasonal_period"],
+                       exog=c["exog"])
+            row = dict(actual=c["actual"], last_known=c["hist"][-1],
+                       horizon=H, target=c["target"], origin=c["origin"],
+                       origin_moment=c["origin_moment"],
+                       actual_available=c["actual_available"],
+                       actual_first_available=c["actual_first_available"],
+                       actual_vintages=c["actual_vintages"],
+                       mase_denom=c["mase_denom"],
+                       preds={}, statuses={}, intervals={})
+            for name, fn in existing.items():
+                pred, status, _reason = fn(c["hist"], H, ctx)
+                if math.isfinite(pred):
+                    row["preds"][name] = pred
+                    row["statuses"][name] = status
+            def run_fitted(name, fit):
+                if ci % refit_every == 0 or name not in fitted:
+                    fitted[name] = fit(c["hist"], ctx)
+                pred_fn, reason = fitted[name]
+                if not pred_fn:
+                    row["preds"][name] = c["hist"][-1]
+                    row["statuses"][name] = \
+                        "fallback_last_value_insufficient_training"
+                    row.setdefault("fallback_reasons", {})[name] = reason
+                    return
+                try:
+                    v = pred_fn(c["hist"], H, ctx)
+                except Exception as exc:  # فشل معلن لا صامت
+                    v = None
+                    reason = f"{type(exc).__name__}:{exc}"[:160]
+                if v is None or not math.isfinite(v):
+                    row["preds"][name] = c["hist"][-1]
+                    row["statuses"][name] = "fallback_last_value_unstable"
+                    row.setdefault("fallback_reasons", {})[name] = \
+                        reason or "nonfinite_guard"
+                    return
+                row["preds"][name] = v
+                row["statuses"][name] = "trained"
+                iv = getattr(pred_fn, "interval", None)
+                if iv:
+                    try:
+                        lo, hi = iv(c["hist"], H, ctx)
+                        if lo is not None and hi is not None and \
+                                math.isfinite(lo) and math.isfinite(hi):
+                            row["intervals"][name] = [min(lo, hi),
+                                                      max(lo, hi)]
+                    except Exception:
+                        pass
+            for name, _label, fit in _TB_MODEL_DEFS:
+                run_fitted(name, fit)
+            for name, fit in (extra_predictors or {}).items():
+                run_fitted(name, fit)
+            oos.append(row)
+        model_names = list(existing) + [n for n, _, _ in _TB_MODEL_DEFS] + \
+            list((extra_predictors or {}).keys())
+        # placebo (999 تبديلة) للنماذج الجديدة/الحقيقية فقط؛ الـ11 القائمة
+        # موثقة سابقًا ولا يعاد حساب placebo لها هنا (معلن)
+        metrics = [_tb_metrics(oos, m, placebo=m not in existing)
+                   for m in model_names]
+        metrics.sort(key=lambda r: r["mae"] if r["mae"] is not None else 1e18)
+        horizon_results.append(dict(
+            horizon=H, n=len(cases),
+            targets=dict(first=cases[0]["target"], last=cases[-1]["target"])
+            if cases else None,
+            models=metrics,
+            best_descriptive=metrics[0]["model"] if metrics and
+            metrics[0]["mae"] is not None else None,
+            oos=oos))
+    return horizon_results
+
+def _tb_hybrid_summary(horizon_results, model_subset=None):
+    bt = dict(horizons=[])
+    for hz in horizon_results:
+        oos = []
+        for r in hz["oos"]:
+            if model_subset is None:
+                oos.append(r)
+            else:
+                keep = set(model_subset) | {"M0_last_value"}
+                oos.append(dict(
+                    r, preds={k: v for k, v in r["preds"].items()
+                              if k in keep},
+                    statuses={k: v for k, v in r["statuses"].items()
+                              if k in keep}))
+        bt["horizons"].append(dict(horizon=hz["horizon"], oos=oos))
+    hy = hybrid_lab_74(bt)
+    for hz in hy["horizons"]:
+        hz.pop("predictions", None)
+        hz.pop("weight_history", None)
+    return hy
+
+def competition_v88(core, data, extra_predictors=None, markets=None,
+                    refit_every=6, progress=None):
+    """منافسة V88 على أسواق مرخصة 7 (برنت/WTI/دبي/ذهب/HenryHub/أوروبا/
+    غاز مسال) آفاق 1/3/6/12، نفس الحالات، اعتماد مجمد، صفر معتمد."""
+    core_ids = ["brent", "wti", "gold", "henryhub", "europe_gas"]
+    all_ids = markets or ["brent", "wti", "dubai", "gold", "henryhub",
+                          "europe_gas", "lng_japan"]
+    as_of = (data or {}).get("as_of")
+    out_markets = {}
+    for sid in all_ids:
+        if progress:
+            progress(sid)
+        s = _core_series_83(core, data, sid)
+        if not s or not s.get("history"):
+            out_markets[sid] = dict(id=sid, ok=False,
+                                    state="insufficient_or_licence_blocked")
+            continue
+        exog_points = []
+        exog_names = []
+        for eid in core_ids:
+            if eid == sid:
+                continue
+            es = _core_series_83(core, data, eid)
+            if es and es.get("history"):
+                exog_points.append(es["history"])
+                exog_names.append(eid)
+        hz = _tb_run_market(s["history"], exog_points, as_of=as_of,
+                            refit_every=refit_every,
+                            extra_predictors=extra_predictors)
+        new_names = [n for n, _, _ in _TB_MODEL_DEFS] + \
+            list((extra_predictors or {}).keys())
+        out_markets[sid] = dict(
+            id=sid, ok=True, label_ar=s["label_ar"], label_en=s["label_en"],
+            unit=s["unit"], exog=exog_names,
+            horizons=[dict(horizon=h["horizon"], n=h["n"],
+                           targets=h["targets"], models=h["models"],
+                           best_descriptive=h["best_descriptive"])
+                      for h in hz],
+            hybrid_all_models=_tb_hybrid_summary(hz),
+            hybrid_new_models=_tb_hybrid_summary(hz, new_names),
+            _oos_by_horizon={h["horizon"]: h["oos"] for h in hz})
+    # حكم لكل نموذج: أسواق يهزم فيها M0 عند كل الآفاق (وصفي فقط)
+    verdicts = {}
+    model_names = []
+    for m in out_markets.values():
+        if m.get("ok"):
+            for h in m["horizons"]:
+                for r in h["models"]:
+                    if r["model"] not in model_names:
+                        model_names.append(r["model"])
+    for name in model_names:
+        beats_markets = 0; evaluated = 0
+        dm_sig = placebo_sig = cells = 0
+        for m in out_markets.values():
+            if not m.get("ok"):
+                continue
+            rows = []
+            for h in m["horizons"]:
+                r = next((x for x in h["models"] if x["model"] == name),
+                         None)
+                if r and r["mae"] is not None:
+                    rows.append(r)
+            if len(rows) == 4:
+                evaluated += 1
+                if all(r["beats_m0"] for r in rows):
+                    beats_markets += 1
+                cells += 4
+                dm_sig += _tb_sum(1 for r in rows
+                              if r["dm_p"] is not None and r["dm_p"] < 0.05)
+                placebo_sig += _tb_sum(
+                    1 for r in rows if r["placebo_p"] is not None
+                    and r["placebo_p"] < 0.05)
+        verdicts[name] = dict(
+            markets_evaluated=evaluated,
+            markets_beats_m0_all_horizons=beats_markets,
+            dm_significant_cells=dm_sig, placebo_significant_cells=placebo_sig,
+            cells=cells)
+    return dict(
+        schema="trackb-model-competition-v88",
+        as_of=as_of, markets=out_markets, verdicts=verdicts,
+        criteria=adoption_criteria_74(),
+        criteria_note=("replication criterion requires 8 of 12 licensed "
+                       "series; only 7 market series evaluated here, so "
+                       "adoption criteria cannot be fully met on this "
+                       "evidence — frozen regardless, zero approved"),
+        adoption="frozen_zero_approved_forecasts",
+        approved_forecasts=0,
+        method=("walk_forward_availability_aware_same_cases_horizons_"
+                "1_3_6_12_min_train_60_refit_every_6_for_v88_models_"
+                "existing_11_refit_each_case_exog_lagged_only_future_"
+                "exog_diff_zero_declared"))
+def validate_public_update_88(doc, current_year=None):
+    """مسار D: تحقق صارم من ملف التحديث العام يطابق المنتج والواجهة.
+
+    هوية كاملة، 20 مشاهدة على الأقل، سنوات متصلة، أحدث سنة ضمن
+    تأخر 3 سنوات معلن، قيم منتهية ضمن ±30. وجود الملف وحده لا
+    يثبت أن الجدولة مفعلة. صفر توقعات معتمدة."""
+    import datetime as _dt
+    import math as _math
+    cy = current_year if isinstance(current_year, int) \
+        else _dt.datetime.now(_dt.timezone.utc).year
+
+    def fail(reason):
+        return dict(ok=False, reason=reason, approved_forecasts=0)
+    if not isinstance(doc, dict):
+        return fail("not_object")
+    if (doc.get("indicator") != "NY.GDP.MKTP.KD.ZG"
+            or doc.get("indicator_name") != "GDP growth (annual %)"
+            or doc.get("country") != "EGY"
+            or doc.get("country_name") != "Egypt"
+            or doc.get("unit") != "percent per year"
+            or doc.get("source") != "World Bank WDI API"
+            or not str(doc.get("licence") or "").startswith("CC BY 4.0")
+            or doc.get("status")
+            != "public reference series; not an approved forecast"):
+        return fail("identity_mismatch")
+    obs = doc.get("observations")
+    if not isinstance(obs, list) or len(obs) < 20:
+        return fail("too_few_observations")
+    for i, o in enumerate(obs):
+        if (not isinstance(o, dict)
+                or isinstance(o.get("year"), bool)
+                or not isinstance(o.get("year"), int)
+                or o["year"] < 1960 or o["year"] > cy
+                or isinstance(o.get("value_percent"), bool)
+                or not isinstance(o.get("value_percent"), (int, float))
+                or not _math.isfinite(o["value_percent"])
+                or o["value_percent"] < -30 or o["value_percent"] > 30):
+            return fail("bad_observation")
+        if i > 0 and o["year"] != obs[i - 1]["year"] + 1:
+            return fail("years_not_consecutive")
+    last = obs[-1]
+    if last["year"] < cy - 3:
+        return fail("stale_latest_year")
+    return dict(ok=True, reason=None, observations=len(obs),
+                first_year=obs[0]["year"], latest_year=last["year"],
+                latest_value_percent=last["value_percent"],
+                scheduling_proven=False, approved_forecasts=0)
+
+
+def public_update_report_88(doc, lang="ar", current_year=None):
+    """ملخص تقرير من ملف تحديث عام موثق الهوية فقط."""
+    v = validate_public_update_88(doc, current_year)
+    if not v["ok"]:
+        return dict(ok=False, reason=v["reason"], text="",
+                    approved_forecasts=0)
+    if lang == "en":
+        text = ("Egypt GDP growth (annual %) — World Bank WDI API, "
+                "CC BY 4.0\n"
+                "Indicator NY.GDP.MKTP.KD.ZG (EGY), public reference "
+                "series; not an approved forecast.\n"
+                f"Observations: {v['observations']} "
+                f"({v['first_year']}-{v['latest_year']}), latest "
+                f"{v['latest_year']} = {v['latest_value_percent']}%.\n"
+                "The file alone does not prove scheduling is active; "
+                "the repository owner must verify the run log. "
+                "Zero approved forecasts.\n")
+    else:
+        text = ("نمو الناتج المحلي لمصر (سنوي ٪) — البنك الدولي WDI، "
+                "CC BY 4.0\n"
+                "المؤشر NY.GDP.MKTP.KD.ZG (EGY)، سلسلة مرجعية عامة؛ "
+                "ليست توقعًا معتمدًا.\n"
+                f"المشاهدات: {v['observations']} "
+                f"({v['first_year']}-{v['latest_year']})، الأحدث "
+                f"{v['latest_year']} = {v['latest_value_percent']}٪.\n"
+                "وجود الملف وحده لا يثبت أن الجدولة مفعلة؛ يلزم تحقق "
+                "مالك المستودع من سجل التشغيل. صفر توقعات معتمدة.\n")
+    return dict(ok=True, reason=None, text=text,
+                latest_year=v["latest_year"],
+                latest_value_percent=v["latest_value_percent"],
+                approved_forecasts=0)

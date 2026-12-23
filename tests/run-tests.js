@@ -1233,7 +1233,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  A(appSrc64.includes("V64_NAV")&&appSrc64.includes("مختبرات V60–V64")
   &&EC.V60_V64.length===5
   &&!sw64.includes('addEventListener("push"')
-  &&sw64.includes("economic-compass-v87.2"),
+  &&sw64.includes("economic-compass-v88"),
   "V60-V64 UI wired: nav group, 5 engines, SW without push");
  console.log(`V60-V64 TOTAL ${n} tests passed`);
 }
@@ -1388,9 +1388,9 @@ console.log(`V2 TOTAL ${n} tests passed`);
  const appSrc70=require("fs").readFileSync("assets/app.js","utf8");
  const sw70=require("fs").readFileSync("sw.js","utf8");
  A(appSrc70.includes("V70_NAV")&&appSrc70.includes("مختبرات V65–V70")
-  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v87.2")
+  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v88")
   &&EC.openApiStatic({snapshot:D.snapshot_id,as_of:D.as_of})
-    .openapi.info.version==="V87.2",
+    .openapi.info.version==="V88",
   "V65-V70 UI wired: nav group, 6 engines, SW cache, OpenAPI current");
  A([EC.compositeIndex,EC.costOfInaction,EC.policyConflict,
     EC.decisionEvaluation,EC.economicMemory].every(f=>f(null).abstained)
@@ -1498,8 +1498,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&src.includes("EC.CHART_HEX")&&!src.includes("var(--chart"),
   "V71.4 svg direction=ltr attribute + explicit hex, no chart CSS vars");
  {const idx714=fs.readFileSync("index.html","utf8"),sw714=fs.readFileSync("sw.js","utf8");
-  ok(idx714.includes("assets/app.js?v=87.2")&&idx714.includes("assets/style.css?v=87.2")
-   &&sw714.includes("economic-compass-v87.2"),
+  ok(idx714.includes("assets/app.js?v=88")&&idx714.includes("assets/style.css?v=88")
+   &&sw714.includes("economic-compass-v88"),
    "V71.7 cache-bust ?v=71.7 + SW cache v71.7");}
  // V71.4 geometry regression: every section chart path multi-point,
  // inside frame, non-diagonal; gridlines horizontal solid.
@@ -1552,10 +1552,10 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&sw715.includes('cache: "reload"')&&sw715.includes('"no-cache"')
    &&sw715.includes("public-updates")&&sw715.includes("navigationPreload"),
    "V71.5 SW per-item reload install, revalidated shell, no-store updates");
-  ok(idx715.includes('name="ec-build" content="87.2"')
-   &&idx715.includes("manifest.webmanifest?v=87.2")
-   &&idx715.includes("assets/logo.jpg?v=87.2")
-   &&man715.includes("icon-192.png?v=87.2")
+  ok(idx715.includes('name="ec-build" content="88"')
+   &&idx715.includes("manifest.webmanifest?v=88")
+   &&idx715.includes("assets/logo.jpg?v=88")
+   &&man715.includes("icon-192.png?v=88")
    &&!src.includes('src="assets/logo.jpg"'),
    "V71.5 every shell asset versioned (manifest/icons/logo/build meta)");
   ok(ng715.includes('location = /sw.js')&&ng715.includes('"no-store"')
@@ -1568,8 +1568,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&!svg716.includes('role=img"')&&svg716.includes('width="680" height="348"'),
   "V71.7 chart viewBox/preserveAspectRatio/intrinsic size, quoted role");
  const app716=fs.readFileSync("assets/app.js","utf8");
- ok(app716.includes('EC.BUILD="87.2"')&&app716.includes("ec-purged-87.2")
-  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="87.2"'),
+ ok(app716.includes('EC.BUILD="88"')&&app716.includes("ec-purged-88")
+  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="88"'),
   "V71.7 build stamp match + stale-shell purge once");}
 
 // V71.7: Canvas screen charts — every section paints coloured multi-point
@@ -1817,13 +1817,14 @@ console.log(`V2 TOTAL ${n} tests passed`);
   "V73 M0 direction accuracy abstains (no direction), never 0%");
  const cards73=EC.modelCards73();
  ok(cards73.filter(c=>c.status.startsWith("run")).length===11
-  &&cards73.find(c=>c.id==="SARIMA").status==="not_run_unavailable"
-  &&cards73.find(c=>c.id==="XGBoost").status==="not_run_unavailable"
+  &&cards73.find(c=>c.id==="SARIMA").status==="offline_library_run_recorded_in_results_file_not_browser"
+  &&cards73.find(c=>c.id==="XGBoost").status==="offline_library_run_recorded_in_results_file_not_browser"
   &&cards73.find(c=>c.id==="LSTM_GRU").status==="not_run_unavailable"
   &&cards73.find(c=>c.id==="ARMA11_approx_OLS").status.includes("approximation")
   &&cards73.find(c=>c.id==="GBT_stumps").impl.includes("not_xgboost"),
-  "V73 model cards: 11 run, SARIMA/XGBoost/LSTM not run unavailable, approximations labelled");
- ok(EC.experimentRegistry73().length===4
+  "V73 model cards: 11 run, SARIMA/XGBoost offline library recorded (V88), LSTM not run, approximations labelled");
+ ok(EC.experimentRegistry73().length===5
+  &&EC.experimentRegistry73()[4].id==="EXP-88-01"
   &&EC.experimentRegistry73()[2].status==="blocked_metadata_gap_declared",
   "V73 experiment registry incl. Brent metadata gap declared");
  /* fallback labelling for every new model on short history */
@@ -2036,10 +2037,12 @@ console.log(`V2 TOTAL ${n} tests passed`);
  const dl=EC.dataLedger76(D);
  ok(dl.blockedCandidates.length===8
   &&dl.blockedCandidates.some(x=>x.id==="gold_global_monthly"
-    &&x.status==="candidate_licensed_source_not_ingested"&&!x.valuesShown)
+    &&x.status==="ingested_licensed_theoretical"&&x.valuesShown)
   &&dl.blockedCandidates.some(x=>x.id==="usd_egp_annual_official"
+    &&x.valuesShown)
+  &&dl.blockedCandidates.some(x=>x.id==="daily_usd_local_gold"
     &&!x.valuesShown),
-  "V81.2 gold/USD candidates split, named licence, no values shown");
+  "V88 candidates ingested licensed except daily/jeweller blocked");
  const appSrc=fs.readFileSync("assets/app.js","utf8");
  ok(!appSrc.includes('ارتفع النفط 20% والغاز 40% والصرف 10% ووصل تمويل 2 مليار دولار في الشهر الثاني'),
   "V81.2 hardcoded default question removed from decision room");
@@ -2221,8 +2224,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&!appSrc.includes("Scheduler off by default")
   &&!appSrc.includes("المجدول الخادمي مغلق افتراضيًا"),
   "audit scheduled-update claim: prepared/not active in Arabic and English");
- ok(appSrc.includes('j.indicator==="NY.GDP.MKTP.KD.ZG"')
-  &&appSrc.includes('j.country==="EGY"')
+ ok(appSrc.includes("EC.validatePublicUpdate88")
+  &&appSrc.includes('j.indicator!=="NY.GDP.MKTP.KD.ZG"')
   &&appSrc.includes("Identity-validated public-update file")
   &&appSrc.includes("No public-update file is published yet"),
   "audit public-update fetch validates identity and declares absent state");
@@ -2232,11 +2235,13 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&!pages.includes("cp -r data/public-updates/. _site/data/public-updates/ 2>/dev/null || true"),
   "audit Pages workflow_run checks out main and staging is not silently masked");
  const upd=fs.readFileSync(".github/workflows/update-data.yml","utf8");
- ok(upd.includes("Incomplete World Bank payload")
-  &&upd.includes("isinstance(value, bool)")
-  &&upd.includes("Missing years in annual GDP-growth payload")
-  &&upd.includes("allowed lag 3")
-  &&upd.includes("Previous committed update is unreadable/invalid; kept untouched"),
+ const updTool=fs.readFileSync("tools/update_world_bank.py","utf8");
+ ok(upd.includes("tools/update_world_bank.py")
+  &&updTool.includes("Incomplete World Bank payload")
+  &&updTool.includes("isinstance(value, bool)")
+  &&updTool.includes("Missing years in annual GDP-growth payload")
+  &&updTool.includes("allowed lag 3")
+  &&updTool.includes("Previous committed update is unreadable/invalid;"),
   "audit update workflow fail-closed: pagination/bool/continuity/staleness/previous");
  console.log(`V81.2 label/scheduled audit TOTAL ${n} tests passed`);
 }
@@ -2308,7 +2313,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&css817.includes("container-type:inline-size"),
   "V81.8 cards key off actual container width, not viewport");
  ok(idx817.includes("V81.8 critical explorer table")
-   &&idx817.indexOf("V81.8 critical")>idx817.indexOf("assets/style.css?v=87.2"),
+   &&idx817.indexOf("V81.8 critical")>idx817.indexOf("assets/style.css?v=88"),
   "V81.8 inline critical table CSS after stylesheet survives stale CSS");
  console.log(`V81.8 explorer cascade TOTAL ${n} tests passed`);}
 
@@ -2324,9 +2329,10 @@ console.log(`V2 TOTAL ${n} tests passed`);
  ok(b82.cards.length===4&&b82.approvedForecasts===0,"V82 four market cards, zero approved");
  ok(b82.cards[0].lastValue===95.3&&b82.cards[1].lastValue===3821
   &&b82.cards[2].lastValue===16.66,"V83 brent/gold/lng direct licensed last values");
- ok(b82.cards[3].state==="insufficient"&&b82.cards[3].lastValue===null,
-  "V83 USD/EGP abstains licence-blocked, no invented value");
- ok(b82.cards.slice(0,3).every(c=>c.next&&c.next.point!=null
+ ok(b82.cards[3].lastValue===50.3017&&b82.cards[3].lastPeriod==="2026-08-01"
+  &&b82.cards[3].next&&b82.cards[3].next.point!=null,
+  "V88 USD/EGP monthly IMF licensed 50.3017@2026-08 with engine point");
+ ok(b82.cards.every(c=>c.next&&c.next.point!=null
   &&["research","reference"].includes(c.state)),"V84 future points labelled research/reference");
  const e84=EC.marketEngine84(D,"brent");
  ok(e84.horizons.length===4&&e84.horizons.every(h=>h.n>=100&&h.bestMae!=null),
@@ -2334,16 +2340,20 @@ console.log(`V2 TOTAL ${n} tests passed`);
  ok(e84.horizons[0].unstable===true&&e84.horizons[0].point===95.3
   &&e84.horizons[0].state==="reference","V84 stability gate refuses unstable ridge point");
  const core83=JSON.parse(fs.readFileSync("data/forecast-core.json","utf8"));
- ok(Object.keys(core83.series).length===5
-  &&Object.values(core83.series).every(s=>s.history.length===240),
-  "V83 forecast-core 5 licensed series x240 months");
+ ok(Object.keys(core83.series).length===14
+  &&core83.series.usd_egp_monthly.history.length===240
+  &&core83.series.usd_egp_annual.history.length===66
+  &&core83.series.gold_gram21_theoretical.history.length===237
+  &&core83.series.egypt_cpi_yoy_monthly.history.length===190
+  &&core83.blocked.length===4,
+  "V88 forecast-core 14 series: USD monthly/annual, gram theoretical, monetary, 4 blocked declared");
  const h85=EC.hybridMarkets85(D);
  ok(h85.verdict==="frozen_not_approved"&&h85.approvedForecasts===0,
   "V85 hybrid adoption frozen until criteria");
  const r86=EC.forecastRegistry86(D);
- ok(r86.immutable&&r86.entries.length===3
+ ok(r86.immutable&&r86.entries.length===4
   &&r86.entries.every(e=>e.actual===null&&e.status==="awaiting_actual"),
-  "V86 registry immutable awaiting actuals");
+  "V88 registry immutable awaiting actuals incl USD monthly");
  const a87=EC.acceptance87(D);
  ok(a87.verdict==="VERIFIED WITH LIMITATIONS"&&a87.open.includes("scheduled_update_active"),
   "V87 acceptance honest open items");
@@ -2351,7 +2361,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  ok(app87.includes("EC.SECTIONS82")&&app87.includes("markets82")
   &&app87.includes("نتوقّع التغيّر"),"V82 six sections + slogan in UI layer");
  ok(a87.jury_en.length===4&&a87.jury_ar.length===4,"V87.1 jury answers AR+EN");
- ok(app87.includes('EC.BUILD="87.2"'),"V87.2 build stamp");
+ ok(app87.includes('EC.BUILD="88"'),"V88 build stamp");
  ok(!app87.includes("لا سلسلة ذهب مرخصة معروضة")&&app87.includes("جرام الذهب المحلي"),
   "V87.1 no stale gold-gap text vs licensed global gold");
  ok(app87.includes('"decisionroom80","decision"')&&app87.includes("coreOnlySearch"),
@@ -2375,7 +2385,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
   "V87.1 engine cache keyed by history fingerprint, not as_of alone");
  const prior=EC.forecastRegistry86(D).entries;
  const reg871=EC.forecastRegistry86(D,prior);
- ok(reg871.entries.length===3&&reg871.persisted===false
+ ok(reg871.entries.length===4&&reg871.persisted===false
   &&Object.isFrozen(reg871.entries[0]),
   "V87.1 registry dedupes prior issues, frozen copies, not auto-persisted");
  const synth871=revise=>{const pts=[];let v=100;
@@ -2395,5 +2405,121 @@ console.log(`V2 TOTAL ${n} tests passed`);
   "V87.1 hybrid results + stability disclosure + MAE/M0 label in UI");
  ok(fs.readFileSync(".github/workflows/pages.yml","utf8").includes("data/forecast-core.json")
    &&fs.readFileSync("deploy/Dockerfile","utf8").includes("data/forecast-core.csv"),
-  "V87.2 forecast-core downloads staged in Pages + Docker (no live 404)");
+  "V88 forecast-core downloads staged in Pages + Docker (no live 404)");
  console.log(`V87.2 merged track-A TOTAL ${n} tests passed`);}
+
+// V88 Track-A DATA: licensed USD/gold-gram/monetary ingestion, honest blocks.
+{const usd=EC.marketEngine84(D,"usd_egp_monthly");
+ ok(usd.ok&&usd.lastValue===50.3017&&usd.lastPeriod==="2026-08-01"
+  &&usd.horizons.length===4&&usd.horizons.every(h=>h.point!=null&&h.bestMae!=null)
+  &&usd.licence.includes("IMF")&&usd.approvedForecasts===0,
+  "V88 USD/EGP monthly IMF engine runs 1/3/6/12, zero approved");
+ const g21=EC.marketEngine84(D,"gold_gram21_theoretical");
+ ok(g21.ok&&Math.abs(g21.lastValue-6241.9292)<1e-9&&g21.lastPeriod==="2026-08-01"
+  &&g21.label_ar.includes("نظري")&&g21.label_ar.includes("ليس سعر صاغة"),
+  "V88 gram21 theoretical 6241.9292@2026-08 labelled not jeweller");
+ const g24=EC.coreSeries83(D,"gold_gram24_theoretical");
+ const g18=EC.coreSeries83(D,"gold_gram18_theoretical");
+ ok(Math.abs(g24.history[g24.history.length-1][1]-7133.6333)<1e-9
+  &&Math.abs(g18.history[g18.history.length-1][1]-5350.225)<1e-9,
+  "V88 gram24/18 theoretical 7133.6333/5350.225@2026-08");
+ const cpi=EC.marketEngine84(D,"egypt_cpi_yoy_monthly");
+ const res=EC.marketEngine84(D,"egypt_reserves_ex_gold_monthly");
+ const pol=EC.marketEngine84(D,"egypt_policy_rate_related_monthly");
+ const tb=EC.marketEngine84(D,"egypt_tbill_yield_monthly");
+ ok(cpi.ok&&Math.abs(cpi.lastValue-12.70398435487232)<1e-9&&cpi.lastPeriod==="2026-10-01"
+  &&res.ok&&res.lastPeriod==="2026-10-01"&&res.label_ar.includes("ليس NIR"),
+  "V88 CPI 12.704%@2026-10 + reserves ex-gold (not NIR) engines run");
+ ok(pol.ok&&pol.lastValue===22.5&&pol.lastPeriod==="2025-08-01"
+  &&tb.ok&&tb.lastValue===27.677&&tb.lastPeriod==="2025-08-01"
+  &&pol.label_ar.includes("قديم")&&tb.label_ar.includes("قديم"),
+  "V88 policy/T-bill stale to 2025-08 labelled, never current");
+ const db88=EC.dataBase83(D);
+ ok(db88.markets.length===5&&db88.markets[3].series.includes("usd_egp_annual")
+  &&db88.markets[2].egypt_ar.includes("محجوبة")
+  &&db88.markets[1].local_ar.includes("علاوة السوق المحلية مجهولة"),
+  "V88 database: annual fallback + gas cost blocked + premium unknown");
+ const core88=JSON.parse(fs.readFileSync("data/forecast-core.json","utf8"));
+ ok(core88.series.usd_egp_annual.history[65][1]===49.2277558333333
+  &&core88.series.usd_egp_annual.licence.includes("CC BY 4.0")
+  &&core88.blocked.some(x=>x.id==="usd_egp_daily_cbe")
+  &&core88.blocked.some(x=>x.id==="egypt_imported_gas_cost")
+  &&core88.blocked.some(x=>x.id==="row_detail_264"),
+  "V88 annual WDI 49.2278 CC BY + daily/gas/264 blocked declared");
+ const der=Object.values(D.series).filter(x=>x.series_id.includes("derived"));
+ ok(der.length===3&&der.every(x=>x.latest.period_start==="2026-11-01"),
+  "V88 derived spreads/ratio extended to 2026-11 from licensed components");
+ const hy88=EC.hybridMarkets85(D);
+ ok(hy88.markets.length===5&&hy88.verdict==="frozen_not_approved"
+  &&hy88.approvedForecasts===0,
+  "V88 hybrid includes USD monthly, adoption still frozen");
+ console.log(`V88 Track-A DATA TOTAL ${n} tests passed`);}
+/* V88 track B models: bit-equivalent labelled approximations, honest cards,
+   identical cases, 107->999@2030 leakage guard */
+{
+ const hist88=Array.from({length:180},(_,i)=>80+i*0.02+((i*37)%11-5)*0.3+((i*13)%7-3)*0.17);
+ const exog88=[Array.from({length:180},(_,i)=>50+i*0.01+((i*17)%9-4)*0.2),
+  Array.from({length:180},(_,i)=>20+((i*7)%5-2)*0.4)];
+ const golden88={SARIMA_approx_HR_seasonal:83.1810858530981,
+  SARIMAX_approx_OLS_exog:83.190223105838,ARDL_diff_OLS:82.29074300134315,
+  VAR2_diff_OLS:82.90923367045383,RandomForest_pure_python:83.05556734099234,
+  GBDT_d2_approx_not_xgboost:82.84815619099929,
+  GBDT_leafwise_approx_not_lightgbm:82.5487353413119,
+  GBDT_oblivious_approx_not_catboost:82.55380686088039,
+  QuantileGBDT_approx:82.27877691370672,
+  QuantileLinear_pinball_IRLS:82.22984840287145,
+  GARCH11_QMLE_pure_python:82.4535754189944};
+ const models88=EC.trackBModels();
+ ok(Object.keys(models88).length===11&&Object.entries(golden88).every(
+   ([name,v])=>{const r=models88[name](hist88,3,{seasonalPeriod:12,exog:exog88});
+    return r.status==="trained"&&Math.abs(r.pred-v)<1e-9}),
+  "V88 11 labelled approximations bit-equivalent to Python golden values");
+ const cards88={};EC.modelCardsV88().forEach(c=>cards88[c.id]=c.status);
+ ok(cards88.SARIMA_statsmodels.startsWith("offline_library_run")
+  &&cards88.XGBoost_lib.startsWith("offline_library_run")
+  &&cards88.CatBoost_lib.startsWith("offline_library_run")
+  &&cards88.LSTM_GRU==="not_run_unavailable"
+  &&cards88.GBDT_d2_approx_not_xgboost.includes("not_xgboost")
+  &&cards88.SARIMA_approx_HR_seasonal.includes("not_sarima"),
+  "V88 cards: real libraries offline-recorded, approximations labelled, LSTM not run");
+ ok(["SARIMAX_approx_OLS_exog","ARDL_diff_OLS","VAR2_diff_OLS"].every(name=>{
+   const r=models88[name](hist88,1,{seasonalPeriod:12});
+   return r.status.startsWith("fallback")&&r.reason.includes("exogenous")})
+  &&models88.GARCH11_QMLE_pure_python(hist88.slice(0,30),1,{})
+    .reason.includes("60"),
+  "V88 abstention labelled without exog / short history, no invented number");
+ const core88=JSON.parse(fs.readFileSync("data/forecast-core.json","utf8"));
+ const brent88=core88.series.brent.history;
+ const exogPts88=["wti","gold","henryhub","europe_gas"]
+  .map(k=>core88.series[k].history);
+ const bt88=EC.mlBacktestHorizons(brent88,{minTrain:60,asOf:D.as_of});
+ ok(bt88.horizons.every(hz=>{
+   const cases=EC._tbCases(brent88,exogPts88,60,hz.horizon,D.as_of);
+   return cases.length===hz.n&&cases.every((c,i)=>
+     c.target===hz.oos[i].target&&c.actual===hz.oos[i].actual
+     &&c.origin===hz.oos[i].origin&&c.exog&&c.exog.length===4
+     &&c.exog.every(e=>e.length===c.hist.length))}),
+  "V88 cases identical to V72 engine per horizon, exog aligned availability-aware");
+ const pts88=[];for(let i=0;i<120;i++)
+  pts88.push([`${2015+Math.floor(i/12)}-${String(i%12+1).padStart(2,"0")}-01`,
+   100+i,`${2015+Math.floor(i/12)}-${String(i%12+1).padStart(2,"0")}-28`]);
+ const base88=pts88.map(p=>[...p]);base88[70][1]=107;
+ const rev88=base88.map(p=>[...p]);rev88.push([pts88[70][0],999,"2030-01-01"]);
+ const c1=EC._tbCases(base88,[],40,1,"2026-12-23");
+ const c2=EC._tbCases(rev88,[],40,1,"2026-12-23");
+ ok(JSON.stringify(c1.map(c=>[c.target,c.actual]))
+   ===JSON.stringify(c2.map(c=>[c.target,c.actual]))
+  &&c2.every(c=>c.actual!==999),
+  "V88 future revision 107->999@2030 does not change cases before availability");
+ const comp88=EC.trackBCompetition(brent88,exogPts88,
+  {minTrain:60,horizons:[1],asOf:D.as_of});
+ const m88=id=>comp88.horizons[0].models.find(m=>m.model===id);
+ ok(comp88.approvedForecasts===0&&comp88.horizons[0].n===180
+  &&comp88.horizons[0].models.length===22
+  &&Math.abs(m88("M0_last_value").mae-5.194444444444443)<1e-9
+  &&m88("SARIMA_approx_HR_seasonal").mae>0
+  &&m88("GARCH11_QMLE_pure_python").conformal.level80.n>0
+  &&m88("RandomForest_pure_python").mase>0,
+  "V88 browser competition H1: 22 models same 180 cases, M0 anchor, metrics+conformal, zero approved");
+ console.log(`V88 track-B TOTAL ${n} tests passed`);
+}
