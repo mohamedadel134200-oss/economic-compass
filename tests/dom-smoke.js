@@ -564,13 +564,13 @@ function makeWorld(storage, opts) { opts = opts || {};
   const w24 = makeWorld({}); await w24.start(); w24.go("forecast");
   const fc24 = w24.main() + w24.pool();
   ok(fc24.includes("أفق 1") && fc24.includes("أفق 12")
-     && fc24.includes("أفق حقيقي") && fc24.includes("Ridge_lag3"),
+     && fc24.includes("أفق حقيقي") && fc24.includes("Ridge ثلاث إبطاءات فروق"),
     "V72 forecast view renders per-horizon 1..12 true-horizon tables");
   ok(SRC.includes('$("#mlSeries").onchange=$("#mlRun").onclick')
      && SRC.includes("EC.seriesBacktest(s)"),
     "V72 personal select and Run share unified path in DOM wiring");
   ok(fc24.includes("بطاقات النماذج") && fc24.includes("SARIMA")
-     && fc24.includes("فجوة برنت") && fc24.includes("GBT_stumps"),
+     && fc24.includes("فجوة برنت") && fc24.includes("أشجار معززة بالتدرج"),
     "V73 forecast view renders model cards, Brent gap, GBT label");
   ok(fc24.includes("مختبر هجين — بحثي") && fc24.includes("حكم الاعتماد")
      && fc24.includes("معايرة امتثالية") && !fc24.includes("NaN"),

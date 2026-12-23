@@ -2,7 +2,7 @@
  "schema": "economy-compass/github-demo/v1",
  "as_of": "2026-12-21",
  "snapshot_id": "v-b485fca85cf6",
- "label_ar": "قيم مرخصة قابلة لإعادة التوزيع بإسنادها وتاريخ إتاحتها؛ JSON يضم نافذة أخيرة حتى 240 نقطة/سلسلة، وCSV المرفق يضم التاريخ المرخص الكامل القابل للاستخدام (12,139 صفًا). ليست توقعًا ولا سعرًا حيًا.",
+ "label_ar": "قيم مرخصة قابلة لإعادة التوزيع بإسنادها وتاريخ إتاحتها؛ JSON يضم نافذة أخيرة حتى 240 نقطة/سلسلة، وCSV المرفق يضم التاريخ المرخص الكامل القابل للاستخدام (12,172 صفًا). ليست توقعًا ولا سعرًا حيًا.",
  "sections": [
   {
    "slug": "target-prices",
@@ -21081,5 +21081,5 @@
    "rationale_en": "Research addition; status and limits as labelled, zero approved forecasts."
   }
  ],
- "label_en": "Licensed snapshot — redistributable values with attribution and availability dates; JSON holds last up to 240 points/series, attached CSV holds full licensed history (12,139 rows incl. 3 quarantined fragments). Not a forecast or live price. Hypothetical scenario figures elsewhere are labelled separately."
+ "label_en": "Licensed snapshot — redistributable values with attribution and availability dates; JSON holds last up to 240 points/series, attached CSV holds full licensed history (12,172 rows incl. 3 quarantined fragments). Not a forecast or live price. Hypothetical scenario figures elsewhere are labelled separately."
 }

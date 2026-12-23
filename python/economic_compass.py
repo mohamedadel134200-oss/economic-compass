@@ -3250,7 +3250,7 @@ def openapi_static(ctx=None):
     ctx = ctx or {}
     doc = {"openapi": "3.1.0",
            "info": {"title": "Economic Compass — static data & local engines",
-                    "version": "V90",
+                    "version": "V90.1",
                     "description": "Static demo. Only HTTP resources are "
                     "data files; V20-V71 engines run locally. NO live API "
                     "server, no authentication, no write endpoint. "
@@ -3862,7 +3862,7 @@ def onprem_pack(port=8080, host="localhost", snapshot=""):
         "# Economic Compass static image only: no secrets, no database.",
         "FROM nginx:1.27-alpine",
         "COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf",
-        "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE TRACKB-MODEL-COMPETITION-AR.md V88-CHANGELOG-AR.md V88-TRACKA-CHANGELOG-AR.md V88-TRACKB-CHANGELOG-AR.md V88-TRACKC-CHANGELOG-AR.md V88-TRACKD-CHANGELOG-AR.md V89-CHANGELOG-AR.md V90-CHANGELOG-AR.md V90-DATA-SOURCES-AR.md V90-USER-TEST-PROTOCOL-AR.md NO-FORGETTING-LEDGER-AR.md P0-DEFINITIONS-UNAPPROVED-AR.md UPDATE-ACTIVATION-OWNER-AR.md /usr/share/nginx/html/",
+        "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE TRACKB-MODEL-COMPETITION-AR.md V88-CHANGELOG-AR.md V88-TRACKA-CHANGELOG-AR.md V88-TRACKB-CHANGELOG-AR.md V88-TRACKC-CHANGELOG-AR.md V88-TRACKD-CHANGELOG-AR.md V89-CHANGELOG-AR.md V90-CHANGELOG-AR.md V90.1-CHANGELOG-AR.md V90-DATA-SOURCES-AR.md V90-USER-TEST-PROTOCOL-AR.md V90-PERMISSION-REQUESTS-AR.md SECURITY.md NO-FORGETTING-LEDGER-AR.md P0-DEFINITIONS-UNAPPROVED-AR.md UPDATE-ACTIVATION-OWNER-AR.md /usr/share/nginx/html/",
         "COPY assets/app.js assets/style.css assets/logo.jpg assets/icon-192.png assets/icon-512.png assets/icon-maskable-512.png assets/apple-touch-icon.png /usr/share/nginx/html/assets/",
         "COPY data/data.json data/licensed-history-embedded.csv data/forecast-core.json data/forecast-core.csv data/trackb-model-competition.json /usr/share/nginx/html/data/",
         "COPY data/public-updates/ /usr/share/nginx/html/data/public-updates/",
@@ -5382,6 +5382,49 @@ def _metrics_84(oos, model):
 
 _ENGINE_CACHE_84 = {}
 
+def _dedupe_hist_901(history, issue):
+    """V90.1 A1/A6 parity: one vintage per period — latest available
+    on/before issue only; future-availability rows never enter."""
+    by = {}
+    for x in history or []:
+        if not (isinstance(x, (list, tuple)) and len(x) > 2
+                and _valid_date(x[0])
+                and isinstance(x[1], (int, float))
+                and not isinstance(x[1], bool) and math.isfinite(x[1])
+                and _valid_date(x[2])):
+            continue
+        if issue and x[2] > issue:
+            continue
+        if x[0] not in by or x[2] > by[x[0]][2]:
+            by[x[0]] = list(x)
+    return [by[k] for k in sorted(by)]
+
+
+_MODEL_LABELS_90 = {
+    "M0_last_value": ("آخر قيمة (خط أساس)", "Last value (baseline)"),
+    "Drift": ("انجراف", "Drift"),
+    "MA3": ("متوسط متحرك 3", "Moving average 3"),
+    "Holt_damped": ("Holt مخمد", "Damped Holt"),
+    "ETS_ANN": ("ETS(A,N,N) تنعيم أسي", "ETS(A,N,N) exponential smoothing"),
+    "Theta": ("Theta", "Theta"),
+    "SeasonalNaive": ("ساذج موسمي", "Seasonal naive"),
+    "Ridge_lag3": ("Ridge ثلاث إبطاءات فروق", "Ridge lag-3 differences"),
+    "AR2_OLS": ("AR(2) OLS مستويات", "AR(2) OLS levels"),
+    "ARMA11_approx_OLS": ("تقريب ARMA(1,1) OLS — ليس SARIMA",
+                          "ARMA(1,1) OLS approximation — not SARIMA"),
+    "GBT_stumps": ("أشجار معززة بالتدرج (جذوع محلية) — ليست XGBoost",
+                   "Gradient-boosted stumps (local) — not XGBoost"),
+}
+
+
+def model_label_90(model_id, lang="ar"):
+    """V90.1 B3 parity: displayed model name (raw id stays in data)."""
+    pair = _MODEL_LABELS_90.get(model_id)
+    if pair:
+        return pair[1] if lang == "en" else pair[0]
+    return str(model_id) if model_id else "—"
+
+
 def market_engine_84(core, data, sid):
     """V84 محرك سوق واحد (مرآة JS): 11 نموذجًا، آفاق 1/3/6/12، بوابة
     ثبات 2.5×MAE، نقطة بحالتها ونطاق من أخطاء النقطة المعروضة.
@@ -5400,9 +5443,7 @@ def market_engine_84(core, data, sid):
                           (core or {}).get("as_of")) if _valid_date(d)]
     as_of = min(_dates) if _dates else None
     # V88.1: لا قيمة متاحة بعد تاريخ الإصدار تدخل آخر قيمة/التدريب/النقطة
-    hist = [x for x in s["history"]
-            if as_of is None or (len(x) > 2 and _valid_date(x[2])
-                                 and x[2] <= as_of)]
+    hist = _dedupe_hist_901(s["history"], as_of)
     if len(hist) < 60:
         return dict(id=sid, ok=False, state="insufficient",
                     approved_forecasts=0,
@@ -6831,9 +6872,7 @@ def calendar_forecast_89(core, data, sid, target_period, allow_current=False):
     s = _core_series_83(core, data, sid)
     if not s or not s.get("history"):
         return abstain(kind, "لا سلسلة مرخصة — امتناع بلا رقم.")
-    hist = [x for x in s["history"] if len(x) > 2 and _valid_date(x[0])
-            and isinstance(x[1], (int, float)) and math.isfinite(x[1])
-            and _valid_date(x[2]) and x[2] <= issue]
+    hist = _dedupe_hist_901(s["history"], issue)
     if len(hist) < 60:
         return abstain(kind, "أقل من 60 نقطة متاحة عند الإصدار — امتناع.")
     last = hist[-1]
@@ -6985,15 +7024,17 @@ def acceptance_89(core, data):
     u = unified_board_89(core, data)
     r = registry_89(core, data)
     items = [
-        ("future_targets_after_issue_month", len(u["future_targets"]) == 3 and all(
+        ("future_targets_after_issue_month", len(u["future_targets"]) == 3
+            and bool(u["current_month"]) and all(
             t["target_period"] > u["current_month"]["target_period"]
             for t in u["future_targets"])),
-        ("no_past_target_as_next", all(
+        ("no_past_target_as_next", bool(u["current_month"]) and all(
             c["next"] and c["next"]["target_period"]
             > u["current_month"]["target_period"] for c in u["cards"])),
         ("unified_source_four_cards", len(u["cards"]) == 4 and all(
             c["last_value"] is not None and c["next"] for c in u["cards"])),
-        ("usd_age_warning", u["cards"][3]["age"]["level"] == "stale"),
+        ("usd_age_warning", bool(u["cards"][3].get("age"))
+            and u["cards"][3]["age"]["level"] == "stale"),
         ("registry_all_future_targets", len(r["entries"]) == 12),
         ("approved_forecasts_zero", u["approved_forecasts"] == 0),
         ("scheduled_update_active", False),

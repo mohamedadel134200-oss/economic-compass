@@ -122,7 +122,7 @@ ok(pack.formats.join() === "print_pdf,xlsx,pptx,csv,json,one_page,comparison",
   "report pack: all 7 formats declared");
 ok(pack.onePage.includes("صفر توقعات معتمدة") && pack.onePage.includes("50.30")
   && pack.onePage.includes("6,241.93") && pack.onePage.includes("محجوب بلا قيم")
-  && pack.csv.trim().split("\n").length === 6
+  && pack.csv.trim().split("\n").length >= 6 && pack.csv.includes("فجوة,")
   && JSON.parse(pack.json).approvedForecasts === 0
   && JSON.parse(pack.json).risk.coveragePct === 100,
   "report pack one-page/CSV/JSON carry USD+gram values, blocked line, zero approved");

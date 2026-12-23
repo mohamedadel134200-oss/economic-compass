@@ -1,5 +1,7 @@
 # بوصلة الاقتصاد | Economic Compass
 
+> **V90.1 إصلاح عيوب تدقيق V90 (غير منشورة):** أزرار حزمة التقرير السبعة تعمل ببوابة تطابق على السيناريو الحالي وCSV يحمل الفجوة/المتبقي وعبث 9.999 مرفوض، لا تسرب إتاحة مستقبلية (999@2030 لا يغيّر شيئًا)، عوامل النطاق من نطاق يناير المعروض (برنت 11.962٪)، أسماء نماذج عربية، شريط لقطة بتوقيت القاهرة في شاشات إضافية، امتناع بلا انهيار، فصل اختبار PR عن نشر Pages، تحصين أداة التحديث ضد الحذف الجماعي والروابط الرمزية والحمولات المشوهة. التفاصيل `V90.1-CHANGELOG-AR.md`. صفر توقعات معتمدة.
+>
 > **V90 تنفيذ الباقي المشروع من V89 (غير منشورة):** فحص تراخيص دولار يومي/جرام محلي وبقاؤهما محجوبين بلا إذن موثق مع مسودات طلب، إصلاح عيوب تجربة (اسم نموذج عربي/أساس النسبة/شريط قدم اللقطة/ملاحظة ذهب/امتناع لا ينهار)، preflight وخطوات تفعيل نقر بنقر، تحصين أداة التحديث. التفاصيل `V90-CHANGELOG-AR.md`. صفر توقعات معتمدة.
 >
 > **V89 إصلاح مراجعة V88.1 (غير منشورة في هذه الحزمة):** أهداف مستقبلية تقويمية يناير/فبراير/مارس 2027 من إصدار 2026-12-21 وديسمبر شهر جارٍ آني موسوم وسبتمبر الماضي لا يُعرض قادمًا، مصدر موحد لكل الشاشات/التقارير/السجل، اسم النموذج الفعلي والمرفوض منفصل، رئيسية 4 بطاقات+رسم+3 أزرار بلا حذف، تقييم مستقل لكل سوق/هدف، تحذير قدم الدولار 82 يومًا، سجل مركزي 12 إدخالًا. التفاصيل `V89-CHANGELOG-AR.md`. صفر توقعات معتمدة والاعتماد مجمد.
@@ -93,8 +95,12 @@ python3 -m http.server 8000
 node tests/run-tests.js
 node tests/dom-smoke.js
 node tests/run-quality-audit.js
+node tests/trackC-v88.js
+node tests/run-trackd-audit.js
+node tests/v901-regression.js
 python3 python/economic_compass.py
 python3 python/test_economic_compass.py
+python3 tests/test_update_cycle.py
 ```
 ## نشر GitHub Pages
 ادفع المستودع ثم فعّل Pages من GitHub Actions (الملف `.github/workflows/pages.yml` جاهز).
@@ -153,9 +159,9 @@ Docker/nginx في `deploy/` **ملفات مولدة لم تُنشر هنا** وT
 ملفات استيراد وتعليمات فقط — ليست PBIX ولا موصّلًا حيًا (V47). 8 تعريفات P0 محجوبة بلا مالكين (مقترحات جاهزة للقرار موسومة UNAPPROVED في `P0-DEFINITIONS-UNAPPROVED-AR.md`). دورة التحديث في `tools/update_world_bank.py` قابلة للتشغيل الجاف على حمولات مسجلة، والتفعيل المجدول بيد مالك المستودع (`UPDATE-ACTIVATION-OWNER-AR.md`) — لا تحديث حي مدّعى. مدخلات الزائر محلية بالمتصفح فقط
 وتُطهَّر عند البدء؛ لا تُرفع للخارج.
 
-الاختبارات: محركات JS ‏834، شاشات DOM ‏292، تدقيق جودة مستقل 102،
-دوال اختبار Python ‏32، مسار C ‏80، دورة تحديث مسجلة 3،
-تدقيق مسار D ‏56 — كلها ناجحة على الشجرة المدمجة ومن استخراج نظيف.
+الاختبارات: محركات JS ‏843، شاشات DOM ‏289، تدقيق جودة مستقل 105،
+دوال اختبار Python ‏34، مسار C ‏78، دورة تحديث مسجلة 4،
+تدقيق مسار D ‏56، انحدار V90.1 ‏34 — كلها ناجحة على الشجرة ومن استخراج نظيف.
 
 ## English
 Static interactive research demo of Economic Compass (Decision Compass Team):
@@ -243,12 +249,32 @@ local-save quota failure is surfaced. Snapshot check re-reads the same
 published file and cannot prove it is the newest overall. UI/series/section
 names and the decision memo (follows UI language) are translated; gap texts
 and the 58 addition names/statuses/rationales remain Arabic-source and are
-labelled as such in English mode. Run: `python3 -m http.server 8000` then
-open http://localhost:8000 — tests: `node tests/run-tests.js`,
+labelled as such in English mode. Run locally: `python3 -m http.server 8000`
+then open http://localhost:8000. Tests: `node tests/run-tests.js`,
 `node tests/dom-smoke.js`, `node tests/run-quality-audit.js`,
+`node tests/trackC-v88.js`, `node tests/run-trackd-audit.js`,
+`node tests/v901-regression.js`, `python3 python/test_economic_compass.py`,
+`python3 tests/test_update_cycle.py`.
+V89 (unpublished in this package): calendar future targets Jan/Feb/Mar 2027
+from the 2026-12-21 issue date, December a labelled current-month nowcast,
+past September never shown as next, one unified source for screens/reports/
+registry, actual point-model name with rejected model separate, compact
+4-card homepage with nothing deleted, per-market/target evaluation, USD
+82-day staleness warning, 12-entry central registry. V90: daily-USD/local-
+gram licence checks staying blocked without documented permission (draft
+requests ready, unsent), UX fixes (Arabic model name, percentage basis,
+stale-snapshot strip, gold note, non-crashing abstention), activation
+preflight and click-by-click owner steps, update-tool hardening.
+V90.1: report-pack 7 download buttons fixed with a testable parity gate,
+pack CSV carries gap/residual and 9.999 tamper is refused, no
+future-availability leakage (999@2030 changes nothing), band factors from
+the displayed January range (Brent 11.962%), Arabic model names, Cairo-date
+snapshot banner on more screens, abstention without crashes, PR tests split
+read-only from Pages deploy, update tool refuses mass deletion/symlinks/
+malformed payloads. Zero approved forecasts throughout.
 V87.2 merged Track A+B review fixes — 12 defects: unified 16 core screens in simple/executive with live count, bottom nav and search core-only outside pro mode, stale gold-gap text removed (only local gold gram 24/21/18 and USD/EGP blocked), English jury answers and translated market labels, engine cache content fingerprint, Brent reference band 87.50-103.10 from M0 errors with rejected Ridge 77.71 disclosed, MAE/M0 (relMae) label, V85 hybrid results table, V86 registry dedupe/frozen copies/persisted:false, asOf scoring without future-revision leakage, Python V84-V86 engine parity with JS, README counters from actual tests; zero approved forecasts. V87 strategic refocus V82-V87: six sections, four-market cards first, licensed Brent/gold/LNG engines horizons 1/3/6/12 with labelled research/reference states, USD/EGP licence-blocked abstention, frozen hybrid adoption, immutable forecast registry, VERIFIED WITH LIMITATIONS, zero approved forecasts. V81.8 explorer table container-query + inline critical CSS (cascade-proof vs stale stylesheet/zoom); V81.6 explorer-card breakpoint derived from the real layout (820 table + 264 sidebar + 64 padding = 1148px, was 760px), so the table never scrolls sideways or hides the Open column on laptops/tablets. Zero approved forecasts. V81.5 explorer-table root fix: fixed column shares so source/licence cannot starve the series name, Open button never wraps vertically, labelled card per series on narrow screens with no horizontal crush. V81.4 search-contrast/explorer-table fixes: global-search results no longer inherit ivory header colour on a white card in light mode, search placeholder is dark on white in both themes (was 1.73:1 in dark), explorer table scrolls inside its wrap at 680px min-width with thead/scope and a visible dark-mode Open button. Zero approved forecasts. V81.3 live-trial defect fixes, no new features: decision-room question saved with its scenario fingerprint (no stale question over new calculations in screen/memo/report), Arabized extraction/gap messages and UI unit/source/status labels, internal version tags pro-mode only, unified research-estimate board inside the forecast screen (Dubai 92.15, Japan LNG 16.83 for Dec 2026 with model/accuracy/interval/issue date/non-approval reason; direct gold and USD/EGP abstain), availability-dated nowcast backtest origin matching Python, licensed gold/USD-EGP candidates registered without ingestion or values, workflow_run redeploy of main after scheduled update with fail-closed identity/value validation — scheduled update prepared, not active, blocked by workflows permission; citizen simplification not implemented. V81.1 mandatory review fixes: decision-room memo no longer crashes, one unified scenario (3.044/1.044/7.164/5.164/2.000), hybrid future-revision leakage closed (107 vs 999@2030), real 7-sheet Excel and 6-slide PowerPoint, Arabic question extraction with confirmation, seven doors as primary navigation, scheduled update blocked by workflows permission. V75-V80 closed review gaps (documented update, 264/licence ledger, honest sections/additions, seven doors, executive report, decision room, independent acceptance). V81 comprehensive data/code audit fixes: honest counters (12,136 ok + 3 quarantined; GDELT 6,086 rows / 5,932 zeros), empty/mass-deletion update refusal with two-stage approval, no false 7-sheet/6-slide claim, single-source decision-room memo, no hardcoded acceptance passes, invalid-delay abstention, JS/Python parity, true chart endpoints with leader lines, real nginx 404. Citizen simplification is NOT implemented/published in V81. Zero approved forecasts; VERIFIED WITH LIMITATIONS.
 
-`python3 python/test_economic_compass.py`. V88 merged (unpublished in
+V88 merged (unpublished in
 this package): Track A licensed USD/EGP monthly IMF 50.3017@2026-08
 (IMF terms; annual WDI CC BY labelled fallback), theoretical gold gram
 24/21/18 (premium blocked), Egypt monetary IMF (CPI 12.704%, reserves
@@ -266,7 +292,7 @@ activation docs. Daily CBE, jeweller premium, Egypt gas cost, 264
 detail, scheduled activation, P0 approval/owners, real
 device/screen-reader/Office/users, independent security review and
 government data/approval remain blocked. Zero approved forecasts,
-hybrid adoption frozen. Tests: JS engines 834, DOM screens 292,
-independent quality audit 102, Python test functions 32,
-Track C 80, recorded update cycle 3, Track D audit 56 —
-all passing on the merged tree and from a clean ZIP extract.
+hybrid adoption frozen. Tests: JS engines 843, DOM screens 289,
+independent quality audit 105, Python test functions 34,
+Track C 78, recorded update cycle 4, Track D audit 56,
+V90.1 regression 34 — all passing on the tree and from a clean ZIP extract.

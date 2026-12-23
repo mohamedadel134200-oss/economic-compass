@@ -171,6 +171,81 @@ def test_fetch_guards_and_cli():
             assert "revert the data commit" in str(exc)
 
 
+
+def test_v901_hardening():
+    """V90.1 C6/C7/C8: malformed types, mass deletion, symlink, md."""
+    payload, raw = load("wb-gdp-growth-recorded-shape.json")
+    with tempfile.TemporaryDirectory() as t:
+        td = Path(t)
+        out, log, q = td / "out.json", td / "UPDATE-LOG.md", td / "quar"
+        uwb.run_update(payload, raw, out, log, q, current_year=YEAR)
+        # C8 malformed indicator type -> UpdateError, not AttributeError
+        p = copy.deepcopy(payload)
+        p[1][0]["indicator"] = ["not", "a", "dict"]
+        expect_fail(p, json.dumps(p).encode(), td, "not an object")
+        p = copy.deepcopy(payload)
+        p[1][0]["country"] = "Egypt"
+        expect_fail(p, json.dumps(p).encode(), td, "not an object")
+        # C6 mass deletion: 25 -> 20 obs (drop 5 > 2) refused
+        p = copy.deepcopy(payload)
+        p[1] = [r for r in p[1] if int(r["date"]) >= 2005]
+        p[0]["total"] = len(p[1])
+        expect_fail(p, json.dumps(p).encode(), td, "mass deletion")
+        # C6 latest-year regression: drop 2024 only (count drop 1)
+        p = copy.deepcopy(payload)
+        p[1] = [r for r in p[1] if int(r["date"]) <= 2023]
+        p[0]["total"] = len(p[1])
+        expect_fail(p, json.dumps(p).encode(), td,
+                    "latest-year regression")
+        # C8 parse_previous duplicate / absurd
+        doc = json.loads(out.read_text())
+        dup = copy.deepcopy(doc)
+        dup["observations"].append(dict(dup["observations"][0]))
+        for bad, needle in ((dup, "duplicate"),):
+            try:
+                uwb.parse_previous(json.dumps(bad))
+                raise AssertionError("duplicate previous must fail")
+            except uwb.UpdateError as exc:
+                assert needle in str(exc)
+        absurd = copy.deepcopy(doc)
+        absurd["observations"][0]["value_percent"] = 999.0
+        try:
+            uwb.parse_previous(json.dumps(absurd))
+            raise AssertionError("absurd previous must fail")
+        except uwb.UpdateError as exc:
+            assert "absurd" in str(exc)
+        # C7 symlink log refused BEFORE publish (out untouched)
+        real_log = td / "real-log.md"
+        real_log.write_text("x\n")
+        link_log = td / "link-log.md"
+        link_log.symlink_to(real_log)
+        before = out.read_text()
+        rev, rev_raw = load("wb-gdp-growth-revised.json")
+        try:
+            uwb.run_update(rev, rev_raw, out, link_log, q,
+                           current_year=YEAR)
+            raise AssertionError("symlink log must be refused")
+        except uwb.UpdateError as exc:
+            assert "symlink" in str(exc)
+        assert out.read_text() == before, "no publish through symlink log"
+        # C7 symlink parent dir refused
+        real_dir = td / "realdir"
+        real_dir.mkdir()
+        link_dir = td / "linkdir"
+        link_dir.symlink_to(real_dir, target_is_directory=True)
+        try:
+            uwb.run_update(payload, raw, link_dir / "o.json", log, q,
+                           current_year=YEAR)
+            raise AssertionError("symlink parent must be refused")
+        except uwb.UpdateError as exc:
+            assert "symlink" in str(exc)
+        assert not (real_dir / "o.json").exists()
+        # C8 markdown sanitizer
+        safe = uwb._md_safe("## [x](http://e) `code` <b>\nnext")
+        assert "\n" not in safe and "[" not in safe and "`" not in safe
+        assert "<" not in safe and not safe.startswith("#")
+
+
 if __name__ == "__main__":
     for name, fn in sorted(list(globals().items())):
         if name.startswith("test_"):

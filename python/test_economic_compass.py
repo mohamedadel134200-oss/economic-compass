@@ -366,7 +366,7 @@ def test_v50_v59_labs():
     oa = openapi_static(ctx)
     assert oa["ok"] and oa["live_api"] is False
     assert json.loads(oa["json"])["openapi"] == "3.1.0"
-    assert oa["openapi"]["info"]["version"] == "V90"
+    assert oa["openapi"]["info"]["version"] == "V90.1"
     assert len(oa["openapi"]["paths"]) == 2
     assert len(oa["openapi"]["x-local-engines"]["engines"]) == 51
     assert "no live API server" in oa["markdown"]
@@ -1163,6 +1163,20 @@ def test_v89_calendar_unified():
     assert feb["cards"][0]["next"]["point_model"]=="MA3"
     assert len(registry_89(core,data)["entries"])==12
     assert acceptance_89(core,data)["approved_forecasts"]==0
+    # V90.1 A6/A7 parity: duplicate/future vintage injection is inert,
+    # acceptance guards null current month, Arabic model label
+    from economic_compass import model_label_90, _dedupe_hist_901
+    assert model_label_90("M0_last_value","ar")=="آخر قيمة (خط أساس)"
+    _h=_dedupe_hist_901([["2026-11-01",95.3,"2026-12-10"],
+        ["2026-11-01",999,"2030-01-01"],["2026-12-01",999,"2030-01-01"]],
+        "2026-12-21")
+    assert _h==[["2026-11-01",95.3,"2026-12-10"]]
+    assert acceptance_89({},{})["approved_forecasts"]==0
+    _core2=_j.loads(_j.dumps(core))
+    _core2["series"]["brent"]["history"].append(["2026-11-01",999,"2030-01-01"])
+    _core2["series"]["brent"]["history"].append(["2026-12-01",999,"2030-01-01"])
+    assert calendar_forecast_89(_core2,data,"brent","2027-01-01")["point"]==\
+        calendar_forecast_89(core,data,"brent","2027-01-01")["point"]
 
 
 if __name__=="__main__":

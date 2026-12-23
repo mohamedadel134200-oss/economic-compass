@@ -114,6 +114,9 @@ def validate_payload(payload, current_year):
             and isinstance(payload[1], list)):
         raise UpdateError("Unexpected World Bank payload shape")
     meta = payload[0]
+    if any(isinstance(meta.get(k), bool)
+           for k in ("page", "pages", "per_page", "total")):
+        raise UpdateError("World Bank pagination metadata missing or invalid")
     try:
         page, pages = int(meta["page"]), int(meta["pages"])
         per_page, total = int(meta["per_page"]), int(meta["total"])
@@ -127,8 +130,11 @@ def validate_payload(payload, current_year):
     for item in payload[1]:
         if not isinstance(item, dict):
             raise UpdateError("Payload row is not an object")
-        indicator = item.get("indicator") or {}
-        country = item.get("country") or {}
+        indicator = item.get("indicator")
+        country = item.get("country")
+        if not isinstance(indicator, dict) or not isinstance(country, dict):
+            raise UpdateError(
+                "Payload indicator/country is not an object")
         if indicator.get("id") != "NY.GDP.MKTP.KD.ZG":
             raise UpdateError("Indicator id mismatch")
         if indicator.get("value") != "GDP growth (annual %)":
@@ -187,22 +193,53 @@ def document_text(doc):
                       sort_keys=True) + "\n"
 
 
+def _md_safe(text):
+    """Sanitize untrusted text for step-summary/log markdown (V90.1 C8):
+    no newlines, headings, links, images, code fences or HTML."""
+    out = str(text)
+    for ch in "\r\n`<>[]()#|":
+        out = out.replace(ch, " ")
+    return " ".join(out.split())[:500]
+
+
+def _check_no_symlink(path, what="path"):
+    """Refuse if path or any existing parent component is a symlink
+    (V90.1 C7) — checked BEFORE any publish write."""
+    p = Path(path)
+    for cand in [p, *p.parents]:
+        if cand.is_symlink():
+            raise UpdateError(
+                f"Refusing to write through symlink ({what}): {cand}")
+
+
 def parse_previous(text):
     """Validate a previously published document; return {year: value}."""
     try:
         old_doc = json.loads(text)
+        if not isinstance(old_doc, dict):
+            raise ValueError("previous document is not an object")
         if (old_doc.get("indicator") != "NY.GDP.MKTP.KD.ZG"
                 or old_doc.get("country") != "EGY"
                 or not isinstance(old_doc.get("observations"), list)):
             raise ValueError("previous identity mismatch")
+        if not isinstance(old_doc, dict):
+            raise ValueError("previous document is not an object")
+        if not old_doc["observations"]:
+            raise ValueError("previous observations empty")
         old = {}
         for r in old_doc["observations"]:
+            if not isinstance(r, dict):
+                raise ValueError("previous observation is not an object")
             if (isinstance(r.get("year"), bool)
                     or not isinstance(r.get("year"), int)
                     or isinstance(r.get("value_percent"), bool)
                     or not isinstance(r.get("value_percent"), (int, float))
-                    or not math.isfinite(r["value_percent"])):
-                raise ValueError("previous observation invalid")
+                    or not math.isfinite(r["value_percent"])
+                    or not 1960 <= r["year"] <= 2100
+                    or not -30.0 <= float(r["value_percent"]) <= 30.0):
+                raise ValueError("previous observation invalid/absurd")
+            if r["year"] in old:
+                raise ValueError("previous duplicate year")
             old[r["year"]] = r["value_percent"]
         return old
     except Exception as exc:
@@ -211,10 +248,32 @@ def parse_previous(text):
             f"kept untouched: {exc}")
 
 
+MAX_COUNT_DROP = 2  # annual series: >2 lost observations = mass deletion
+
+
+def check_against_previous(rows, old):
+    """V90.1 C6: refuse mass deletion / latest-year regression vs the
+    previously published version (fail-closed, previous kept)."""
+    if not old:
+        return
+    if len(rows) < len(old) - MAX_COUNT_DROP:
+        raise UpdateError(
+            f"Refusing mass deletion: {len(old)} -> {len(rows)} "
+            f"observations (allowed drop {MAX_COUNT_DROP}); "
+            "previous version kept")
+    if rows[-1]["year"] < max(old):
+        raise UpdateError(
+            f"Refusing latest-year regression: {max(old)} -> "
+            f"{rows[-1]['year']}; previous version kept")
+    if rows[0]["year"] > min(old) + MAX_COUNT_DROP:
+        raise UpdateError(
+            f"Refusing history truncation: first year {min(old)} -> "
+            f"{rows[0]['year']}; previous version kept")
+
+
 def atomic_write(path, text):
     path = Path(path)
-    if path.is_symlink():
-        raise UpdateError(f"Refusing to write through symlink: {path}")
+    _check_no_symlink(path, "output")
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(
         dir=str(path.parent), prefix=path.name + ".", suffix=".tmp")
@@ -234,6 +293,7 @@ def write_quarantine(quarantine_dir, stage, reason, raw=None,
                      previous_kept=True):
     """Failure evidence without the raw (untrusted) payload."""
     qdir = Path(quarantine_dir)
+    _check_no_symlink(qdir, "quarantine")
     qdir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     report = {
@@ -260,6 +320,10 @@ def run_update(payload, raw, out_path, log_path, quarantine_dir,
     """Validate -> diff -> publish (atomic) or quarantine. Returns dict."""
     current_year = current_year or datetime.now(timezone.utc).year
     out_path, log_path = Path(out_path), Path(log_path)
+    # V90.1 C7: symlink checks for out/log/quarantine BEFORE any write
+    _check_no_symlink(out_path, "output")
+    _check_no_symlink(log_path, "log")
+    _check_no_symlink(Path(quarantine_dir), "quarantine")
     try:
         rows = validate_payload(payload, current_year)
     except UpdateError as exc:
@@ -277,6 +341,11 @@ def run_update(payload, raw, out_path, log_path, quarantine_dir,
             old = parse_previous(previous)
         except UpdateError as exc:
             q = write_quarantine(quarantine_dir, "previous", exc, raw)
+            raise UpdateError(f"{exc} (quarantine: {q})")
+        try:
+            check_against_previous(rows, old)
+        except UpdateError as exc:
+            q = write_quarantine(quarantine_dir, "mass_deletion", exc, raw)
             raise UpdateError(f"{exc} (quarantine: {q})")
         revisions = sum(1 for r in rows
                         if r["year"] in old
@@ -302,6 +371,7 @@ def run_update(payload, raw, out_path, log_path, quarantine_dir,
         qdir.mkdir(parents=True, exist_ok=True)
         (qdir / "previous-world-bank-egypt-gdp-growth.json").write_text(
             previous, encoding="utf-8")
+    _check_no_symlink(log_path, "log")  # re-check immediately pre-publish
     atomic_write(out_path, text)
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     entry = (f"- {stamp} — NY.GDP.MKTP.KD.ZG (EGY): {len(rows)} obs, "
@@ -313,10 +383,18 @@ def run_update(payload, raw, out_path, log_path, quarantine_dir,
             "# Public-data update log\n\n"
             "Append-only. Source: World Bank WDI API, CC BY 4.0.\n\n",
             encoding="utf-8")
-    if Path(log_path).is_symlink():
-        raise UpdateError(f"Refusing to append through symlink: {log_path}")
-    with open(log_path, "a", encoding="utf-8") as fh:
-        fh.write(entry)
+    try:
+        _check_no_symlink(log_path, "log")
+        with open(log_path, "a", encoding="utf-8") as fh:
+            fh.write(entry)
+    except BaseException:
+        # transactional-ish: restore previous data if the log append
+        # fails after the data publish, so the pair never diverges
+        if previous is not None:
+            atomic_write(out_path, previous)
+        elif out_path.exists():
+            out_path.unlink()
+        raise
     result["published"] = True
     return result
 
@@ -376,7 +454,7 @@ def main(argv=None):
                             args.quarantine_dir, dry_run=dry_run,
                             current_year=args.current_year)
     except UpdateError as exc:
-        safe = str(exc).replace("\r", " ").replace("\n", " ")
+        safe = _md_safe(exc)
         print(f"::error::{safe}")
         summary = os.environ.get("GITHUB_STEP_SUMMARY")
         if summary:
