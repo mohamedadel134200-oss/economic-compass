@@ -1125,3 +1125,101 @@ body.ec-core nav.side .navrow{display:none}body.ec-core nav.side .navrow.ec-core
 /* V89 decluttered homepage */
 .v89-home .grid{align-items:stretch}.v89-card{min-width:0;overflow-wrap:anywhere}
 .v89-chart canvas{max-width:100%}.v89-home details{margin:.5rem 0}
+
+/* ==========================================================================
+   V92 — تطوير الواجهة الرسومية (طبقة بصرية فقط، بلا تغيير أرقام/حسابات)
+   Cleaner cards · one main chart · navy/gold · mobile-first ·
+   advanced details folded. Overrides live at end of file so they win
+   over accumulated earlier layers (root-cause lesson V81.8).
+   ========================================================================== */
+.v92-home{padding:0;overflow:hidden;border:1px solid var(--border);
+  border-radius:20px;box-shadow:var(--shadow-lg)}
+.v92-home>*{margin-inline:1rem}
+.v92-home>.hero-visual{margin:0;padding:1.1rem 1rem .2rem;
+  background:linear-gradient(135deg,#081D35 0%,#102840 62%,#154586 100%)}
+.v92-home .hero-logo{border:2px solid var(--gold);border-radius:16px;
+  box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.v92-home>h2{margin:0;padding:.2rem 1rem .9rem;color:#fff;font-size:1.45rem;
+  background:linear-gradient(135deg,#081D35 0%,#102840 62%,#154586 100%)}
+.v92-home>.motif-wave{margin:0;width:100%;display:block;color:var(--gold);
+  background:#102840}
+.v92-home>p:first-of-type{margin-top:1rem}
+.v92-months{display:flex;gap:.5rem;flex-wrap:wrap;margin-block:.8rem}
+.v92-months button{flex:1 1 7rem;min-height:52px;border-radius:999px;
+  background:var(--surface2);color:var(--text);border:2px solid var(--border)}
+.v92-months button.gold{background:var(--navy-2);border-color:var(--gold);
+  color:#fff;box-shadow:inset 0 -3px 0 var(--gold)}
+.v92-grid{display:grid;grid-template-columns:1fr;gap:1rem;margin-block:1rem}
+.v92-card{position:relative;margin:0;padding:1rem 1.05rem;border-radius:18px;
+  border:1px solid var(--border);border-top:4px solid var(--gold);
+  background:var(--card);box-shadow:var(--shadow);
+  display:flex;flex-direction:column;gap:.15rem;overflow-wrap:anywhere}
+.v92-card-head{display:flex;align-items:flex-start;justify-content:space-between;
+  gap:.6rem;flex-wrap:wrap}
+.v92-card-head h3{font-size:1.12rem;margin:0}
+.v92-last{color:var(--muted);margin:.35rem 0 0}
+.v92-last b{color:var(--text);font-size:1.15rem}
+.v92-forecast{margin:.15rem 0;display:flex;align-items:baseline;
+  flex-wrap:wrap;gap:.45rem}
+.v92-point{font-size:1.9rem;line-height:1.25;color:var(--navy-2);
+  font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+body.dark .v92-point{color:var(--gold)}
+.v92-change{display:inline-flex;align-items:center;min-height:32px;
+  padding:.1rem .6rem;border-radius:999px;font-weight:700;font-size:.92rem;
+  font-family:var(--font-mono)}
+.v92-change.is-up{background:#E0F2EF;color:#00584D}
+.v92-change.is-down{background:#FBE7E9;color:#8E2430}
+.v92-change.is-flat{background:var(--surface2);color:var(--muted)}
+body.dark .v92-change.is-up{background:#0B3D37;color:#7FE3D2}
+body.dark .v92-change.is-down{background:#4A1E26;color:#FFB3BC}
+.v92-band{background:var(--surface2);border-radius:10px;
+  padding:.45rem .7rem;margin:.35rem 0 .6rem}
+.v92-card .notice{border-radius:10px}
+.v92-card-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;
+  margin-top:auto}
+.v92-card-actions button{min-height:52px;padding:.5rem .35rem;
+  border-radius:12px;background:var(--surface2);color:var(--text);
+  border:1px solid var(--border-strong)}
+.v92-card-actions button:hover{background:var(--navy-2);color:#fff}
+.v92-card details.v91-advanced{margin-top:.6rem;border-top:1px dashed var(--border)}
+.v92-card details.v91-advanced>summary{min-height:48px;display:flex;
+  align-items:center;font-weight:700;color:var(--gold-text);list-style:none}
+.v92-card details.v91-advanced>summary::-webkit-details-marker{display:none}
+.v92-card details.v91-advanced>summary::after{content:"▾";margin-inline-start:auto}
+.v92-card details.v91-advanced[open]>summary::after{content:"▴"}
+.v92-chart{margin-block:1rem;padding:1rem;border-radius:18px;
+  border:1px solid var(--border);border-top:4px solid var(--navy-2);
+  box-shadow:var(--shadow)}
+.v92-markets{display:flex;gap:.5rem;flex-wrap:wrap}
+.v92-markets button{flex:1 1 8rem;min-height:52px;border-radius:999px;
+  background:var(--surface2);color:var(--text);border:2px solid var(--border)}
+.v92-markets button.gold{background:var(--gold);border-color:var(--gold);
+  color:var(--navy)}
+.v92-chart figure.chartfig{margin:0;max-width:100%;overflow-x:auto}
+.v92-chart canvas{max-width:100%;height:auto}
+.v92-cta{display:grid;grid-template-columns:1fr;gap:.6rem;margin-block:1rem}
+.v92-cta button{min-height:56px;border-radius:14px;font-size:1rem}
+.v92-home .v19-modes{display:flex;gap:.5rem;flex-wrap:wrap;margin-block:.8rem}
+.v92-home .v19-modes button{flex:1 1 8rem;min-height:52px;border-radius:12px}
+@media (min-width:640px){
+  .v92-grid{grid-template-columns:repeat(2,1fr)}
+  .v92-cta{grid-template-columns:repeat(3,1fr)}
+  .v92-home>*{margin-inline:1.25rem}
+  .v92-home>h2{font-size:1.7rem}
+}
+@media (min-width:1100px){
+  .v92-grid{grid-template-columns:repeat(4,1fr)}
+  .v92-point{font-size:1.65rem}
+}
+@media (max-width:420px){
+  .v92-card-actions{grid-template-columns:1fr 1fr 1fr}
+  .v92-card-actions button{font-size:.88rem}
+  .v92-point{font-size:1.7rem}
+}
+@media (prefers-reduced-motion:reduce){
+  .v92-home *{transition:none!important;animation:none!important}
+}
+@media print{
+  .v92-home{box-shadow:none;border-radius:0}
+  .v92-card-actions,.v92-months,.v92-markets,.v92-cta{display:none!important}
+}

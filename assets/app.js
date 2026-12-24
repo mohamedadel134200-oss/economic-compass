@@ -2576,7 +2576,7 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
  <a class=skiplink href="#main" id=skipLink>${T("تخطَّ إلى المحتوى","Skip to content")}</a>
  <div id=storeWarn class="notice err" role=alert hidden></div>
  <header class=top><button class=ghost id=menuBtn aria-label="${T("القائمة","Menu")}" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
- <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=91" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=92" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=brand><h1>${T("بوصلة الاقتصاد","Economic Compass")}</h1>
  <p>${T("افهم الحاضر، اختبر المستقبل، وقارن قراراتك قبل تنفيذها","Reading indicators, anticipating the future")}</p>
  <div class=team>${T("فريق بوصلة القرار","Decision Compass Team")}</div></div>
@@ -2757,7 +2757,7 @@ VIEWS.home=()=>{const fx=EC.fxRef(2,5);
  <p class=hero-actions><button class="gold btn-lg" data-go=whatif>${T("جرّب أزمة طاقة","Try an energy crisis")}</button>
  <button class=btn-lg data-go=ops>${T("افتح المنصة","Open platform")}</button>
  <button class="ghost-light btn-lg" data-go=method>${T("المنهجية والحدود","Methodology & limits")}</button></p></div>
- <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=91" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=92" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=hero-meta><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span><span>${T("تاريخ المعرفة","As of")} <b>${esc(D.as_of)}</b></span>
  <span>${T("فجوة افتراضية","Hypothetical gap")} <b>${EC.fmt(fx.gap)} ${T("مليار دولار","bn USD")}</b></span>
  <span>${T("متبقٍ افتراضي بعد تمويل 2 مليار","Hypothetical residual after 2bn")} <b>${EC.fmt(fx.residual)} ${T("مليار","bn")}</b></span></div></div></div>
@@ -4785,7 +4785,7 @@ VIEWS.home=()=>{const r=curR();const all=Object.values(ALL());
  </div><p class="persona-benefit"><b>${T("ماذا تستفيد؟","What do you gain?")}</b> ${T(persona[4],persona[5])}</p>
  <p class="muted">${T("تجربتك مضبوطة كـ","Your experience is set as")} <b>${T(persona[1],persona[2])}</b> —
  <button data-go="${persona[3]}">${T("ابدأ من الشاشة الأنسب","Start at the best screen")}</button></p></details></div>
- <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=91" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
+ <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=92" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
  <div class="hero-meta"><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span>
  <span>${T("فجوة سيناريوك","Your scenario gap")} <b>${EC.fmt(r.fx.gap)} ${T("مليار $","$bn")}</b></span>
  <span>${T("متبقٍ بسيناريوك","Your residual")} <b>${EC.fmt(r.fx.residual)}</b></span>
@@ -5446,7 +5446,7 @@ VIEWS.home=()=>{const r=curR();
   <p class="herowarn" role="note">${T("نسخة بحثية تجريبية: الأرقام الافتراضية موسومة، ولا توقعات معتمدة ولا اعتماد حكومي.",
   "Experimental research: hypothetical figures are labelled; no approved forecasts, no government approval.")}</p>
   </div>
-  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=91" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
+  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=92" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
   </div><svg class="motif-wave" aria-hidden="true" focusable="false" viewBox="0 0 600 24" preserveAspectRatio="none"><path d="M0 10 Q37.5 1 75 10 T150 10 T225 10 T300 10 T375 10 T450 10 T525 10 T600 10" fill="none" stroke="currentColor" stroke-width="2"/></svg></section>
   ${(()=>{const card=c=>`<button class="card v19-choice" data-go="${c[0]}">${v19Icon(c[0])}
    <b>${T(c[1],c[2])}</b><span>${T(c[3],c[4])}</span></button>`;
@@ -7081,14 +7081,14 @@ if(typeof window!=="undefined"&&window.addEventListener)
 /* V71.7: build stamp must match index.html ec-build. A mixed stale
    shell (fresh index + old app.js or vice versa, the live diagonal
    chart failure) purges platform caches + SW once and reloads. */
-EC.BUILD="91";
+EC.BUILD="92";
 if(typeof document!=="undefined"&&typeof location!=="undefined"){
  const meta=document.querySelector('meta[name="ec-build"]');
  const pageBuild=meta&&meta.getAttribute("content");
  let purged=false;
- try{purged=sessionStorage.getItem("ec-purged-91")==="1"}catch(e){}
+ try{purged=sessionStorage.getItem("ec-purged-92")==="1"}catch(e){}
  if(pageBuild&&pageBuild!==EC.BUILD&&!purged){
-  try{sessionStorage.setItem("ec-purged-91","1")}catch(e){}
+  try{sessionStorage.setItem("ec-purged-92","1")}catch(e){}
   const done=()=>location.reload();
   const jobs=[];
   if(typeof caches!=="undefined")jobs.push(caches.keys().then(ks=>Promise.all(
@@ -8650,7 +8650,7 @@ EC.archiveCompare=(a,b)=>{
 EC.openApiStatic=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
  const doc={openapi:"3.1.0",
   info:{title:"Economic Compass — static data & local engines",
-   version:"V91",
+   version:"V92",
    description:"Static GitHub Pages demo. The only HTTP resource is "
     +"data/data.json. All V20-V71 engines run locally in the browser or "
     +"the downloadable Python package; there is NO live API server, "
@@ -9131,7 +9131,7 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "# Economic Compass static image only: no secrets, no database.",
   "FROM nginx:1.27-alpine",
   "COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf",
-  "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE TRACKB-MODEL-COMPETITION-AR.md V88-CHANGELOG-AR.md V88-TRACKA-CHANGELOG-AR.md V88-TRACKB-CHANGELOG-AR.md V88-TRACKC-CHANGELOG-AR.md V88-TRACKD-CHANGELOG-AR.md V89-CHANGELOG-AR.md V90-CHANGELOG-AR.md V90.1-CHANGELOG-AR.md V91-CHANGELOG-AR.md V91-MULTIVARIATE-AR.md V91-TRACKB-AUDIT-AR.md V90-DATA-SOURCES-AR.md V90-USER-TEST-PROTOCOL-AR.md V90-PERMISSION-REQUESTS-AR.md SECURITY.md NO-FORGETTING-LEDGER-AR.md P0-DEFINITIONS-UNAPPROVED-AR.md UPDATE-ACTIVATION-OWNER-AR.md /usr/share/nginx/html/",
+  "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE TRACKB-MODEL-COMPETITION-AR.md V88-CHANGELOG-AR.md V88-TRACKA-CHANGELOG-AR.md V88-TRACKB-CHANGELOG-AR.md V88-TRACKC-CHANGELOG-AR.md V88-TRACKD-CHANGELOG-AR.md V89-CHANGELOG-AR.md V90-CHANGELOG-AR.md V90.1-CHANGELOG-AR.md V91-CHANGELOG-AR.md V92-CHANGELOG-AR.md V91-MULTIVARIATE-AR.md V91-TRACKB-AUDIT-AR.md V90-DATA-SOURCES-AR.md V90-USER-TEST-PROTOCOL-AR.md V90-PERMISSION-REQUESTS-AR.md SECURITY.md NO-FORGETTING-LEDGER-AR.md P0-DEFINITIONS-UNAPPROVED-AR.md UPDATE-ACTIVATION-OWNER-AR.md /usr/share/nginx/html/",
   "COPY assets/app.js assets/style.css assets/logo.jpg assets/icon-192.png assets/icon-512.png assets/icon-maskable-512.png assets/apple-touch-icon.png /usr/share/nginx/html/assets/",
   "COPY data/data.json data/licensed-history-embedded.csv data/forecast-core.json data/forecast-core.csv data/trackb-model-competition.json data/multivariate-v91.json /usr/share/nginx/html/data/",
   "COPY data/public-updates/ /usr/share/nginx/html/data/public-updates/",
@@ -12226,14 +12226,14 @@ if(typeof document!=="undefined"){
   /* V91: بطاقة بسيطة للمستخدم العادي — آخر سعر/توقع الشهر المختار/
      التغير/النطاق/الحالة + 3 أزرار؛ المصادر والتراخيص والمقاييس
      والتحذيرات التفصيلية داخل «التفاصيل المتقدمة» بلا حذف. */
-  return `<div class="card market-card v89-card v91-card"><h3>${esc(T(c.ar,c.en))}</h3>
-  ${stateTag82(c.state)}
-  <p>${T("آخر سعر متاح","Last available")}: <b>${EC.fmt(c.lastValue,2)}</b> ${esc(EC.unitLabel(c.unit,lang))} <span class="muted">(${esc(monthName89(c.lastPeriod))})</span></p>
-  <p>${T("توقع","Forecast")} ${esc(monthName89(n.targetPeriod))}: <b>${EC.fmt(n.point,2)}</b>
-   ${n.pctVsLast>0?"▲":n.pctVsLast<0?"▼":"■"} ${EC.fmt(n.pctVsLast,2)}%</p>
-  <p class="muted">${T("النطاق التقديري 80%","Estimated 80% band")}: ${EC.fmt(n.lo,2)} – ${EC.fmt(n.hi,2)}</p>
+  return `<div class="card market-card v89-card v91-card v92-card" data-market="${esc(c.id)}"><div class="v92-card-head"><h3>${esc(T(c.ar,c.en))}</h3>
+  ${stateTag82(c.state)}</div>
+  <p class="v92-last">${T("آخر سعر متاح","Last available")}: <b>${EC.fmt(c.lastValue,2)}</b> ${esc(EC.unitLabel(c.unit,lang))} <span class="muted">(${esc(monthName89(c.lastPeriod))})</span></p>
+  <p class="v92-forecast"><span class="v92-forecast-label">${T("توقع","Forecast")} ${esc(monthName89(n.targetPeriod))}</span>: <b class="v92-point">${EC.fmt(n.point,2)}</b>
+   <span class="v92-change ${n.pctVsLast>0?"is-up":n.pctVsLast<0?"is-down":"is-flat"}">${n.pctVsLast>0?"▲":n.pctVsLast<0?"▼":"■"} ${EC.fmt(n.pctVsLast,2)}%</span></p>
+  <p class="muted v92-band">${T("النطاق التقديري 80%","Estimated 80% band")}: ${EC.fmt(n.lo,2)} – ${EC.fmt(n.hi,2)}</p>
   ${c.age&&c.age.level==="stale"?`<p class="notice">${T("بيانات قديمة — ليست سعر اليوم","Stale data — not today's price")} (${c.age.ageDays} ${T("يومًا","days")})</p>`:""}
-  <p><button data-go="forecast84">${T("لماذا؟","Why?")}</button>
+  <p class="v92-card-actions"><button data-go="forecast84">${T("لماذا؟","Why?")}</button>
   <button data-chart91="${esc(c.id)}">${T("الرسم البياني","Chart")}</button>
   <button data-go="whatif">${T("التأثير على مصر","Egypt impact")}</button></p>
   <details class="v91-advanced"><summary>${T("التفاصيل المتقدمة","Advanced details")}</summary>
@@ -12251,24 +12251,24 @@ if(typeof document!=="undefined"){
   const _card=u.cards.find(c=>c.id===selMarket89);
   const _hist=EC._hist88?EC._hist88(D,selMarket89):null;
   const chart=(_hist&&_card)?{unit:_card.unit,legend_ar:"متصل: تاريخ مرخص · متقطع: أهداف مستقبلية موحدة يناير–مارس · مظلل: نطاق 80٪ وصفي",legend_en:"Solid: licensed history · Dashed: unified Jan-Mar future targets · Shaded: descriptive 80% band",spec:{kind:"forecast88",unit:_card.unit,history:_hist.rows.slice(-36).map(x=>[x[0],x[1]]),forecast:_card.future.map(f=>({period:f.targetPeriod,point:f.point,lo:f.lo,hi:f.hi,state:f.state})),title_ar:_card.ar,title_en:_card.en}}:null;
-  return `<section data-suppress="v88-home" class="card markets82 v89-home" aria-label="${T("الأسواق الأربعة","Four markets")}">
-  <div class="hero-visual"><img class="hero-logo" width="72" height="72" src="assets/logo.jpg?v=91" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}"></div>
+  return `<section data-suppress="v88-home" class="card markets82 v89-home v92-home" aria-label="${T("الأسواق الأربعة","Four markets")}">
+  <div class="hero-visual"><img class="hero-logo" width="72" height="72" src="assets/logo.jpg?v=92" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}"></div>
   <h2>${T("بوصلة الاقتصاد","Economic Compass")} — ${esc(T(u.slogan_ar,u.slogan_en))}</h2>
   <svg class="motif-wave" aria-hidden="true" focusable="false" viewBox="0 0 600 24" preserveAspectRatio="none"><path d="M0 10 Q37.5 1 75 10 T150 10 T225 10 T300 10 T375 10 T450 10 T525 10 T600 10" fill="none" stroke="currentColor" stroke-width="2"/></svg>
   <p class="muted">${T("تاريخ إصدار التوقع","Forecast issue date")}: ${esc(u.issueDate)} ·
   ${u.currentMonth?T("الشهر الجاري","Current month")+" "+esc(monthName89(u.currentMonth.targetPeriod))+" "+T("تقدير آني فقط","nowcast only")+" ·":""}
   ${T("صفر توقعات معتمدة","Zero approved forecasts")}</p>
   ${(()=>{const today=EC.cairoToday901();return u.issueDate&&today>u.issueDate?`<p class="notice" role="status">${T("لقطة صادرة","Snapshot issued")} ${esc(u.issueDate)} — ${T("ليست محدثة اليوم؛ الأعمار والأهداف محسوبة عند الإصدار والتحديث المجدول غير مفعّل.","not updated today; ages/targets computed at issue and scheduled update is not active.")}</p>`:""})()}
-  <p role="group" aria-label="${T("اختر شهر التوقع المستقبلي","Choose future target month")}">
+  <p class="v92-months" role="group" aria-label="${T("اختر شهر التوقع المستقبلي","Choose future target month")}">
   ${u.futureTargets.map(t=>`<button data-target89="${t.targetPeriod}" class="${t.targetPeriod===u.selectedTarget?"gold":""}" aria-pressed="${t.targetPeriod===u.selectedTarget}">${esc(monthName89(t.targetPeriod))}</button>`).join(" ")}</p>
-  <div class="grid">${u.cards.map(card89).join("")}</div>
-  <div class="card v89-chart"><h3>${T("الرسم الرئيسي — تاريخ وتوقع","Main chart — history and forecast")}</h3>
-  <p>${u.cards.map(c=>`<button data-market89="${c.id}" aria-pressed="${c.id===selMarket89}" class="${c.id===selMarket89?"gold":""}">${esc(T(c.ar,c.en))}</button>`).join(" ")}</p>
+  <div class="grid v92-grid">${u.cards.map(card89).join("")}</div>
+  <div class="card v89-chart v92-chart"><h3>${T("الرسم الرئيسي — تاريخ وتوقع","Main chart — history and forecast")}</h3>
+  <p class="v92-markets" role="group" aria-label="${T("اختر سوق الرسم","Choose chart market")}">${u.cards.map(c=>`<button data-market89="${c.id}" aria-pressed="${c.id===selMarket89}" class="${c.id===selMarket89?"gold":""}">${esc(T(c.ar,c.en))}</button>`).join(" ")}</p>
   ${chart?`<figure class="chartfig v89-chart" tabindex="0">${EC.chartCanvas(chart.spec,lang)}</figure>
   <p class="muted">${esc(T(chart.legend_ar,chart.legend_en))} · ${T("النقاط المستقبلية في الرسم من المصدر الموحد","Future chart points from the unified source")}: ${(_card?_card.future:[]).map(f=>esc(monthName89(f.targetPeriod))+" "+(f.point==null?T("امتناع","abstain"):EC.fmt(f.point,2))).join(" · ")}</p>`
    :`<p class="notice">${T("الرسم غير متاح لهذا السوق — امتناع معلن.","Chart unavailable for this market — declared abstention.")}</p>`}
   </div>
-  <p><button data-go="forecast84" class="gold">${T("تفاصيل المحركات وأسباب التغير","Engine details and why it may change")}</button>
+  <p class="v92-cta"><button data-go="forecast84" class="gold">${T("تفاصيل المحركات وأسباب التغير","Engine details and why it may change")}</button>
   <button data-go="whatif">${T("جرّب تأثيره على مصر","Try its Egypt impact")}</button>
   <button data-go="exec79">${T("افتح التقرير","Open report")}</button></p>
   <div class="v19-modes" role="group" aria-label="${T("مستوى العرض","Display level")}">

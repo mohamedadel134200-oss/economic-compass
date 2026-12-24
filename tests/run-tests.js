@@ -1233,7 +1233,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  A(appSrc64.includes("V64_NAV")&&appSrc64.includes("مختبرات V60–V64")
   &&EC.V60_V64.length===5
   &&!sw64.includes('addEventListener("push"')
-  &&sw64.includes("economic-compass-v91"),
+  &&sw64.includes("economic-compass-v92"),
   "V60-V64 UI wired: nav group, 5 engines, SW without push");
  console.log(`V60-V64 TOTAL ${n} tests passed`);
 }
@@ -1388,9 +1388,9 @@ console.log(`V2 TOTAL ${n} tests passed`);
  const appSrc70=require("fs").readFileSync("assets/app.js","utf8");
  const sw70=require("fs").readFileSync("sw.js","utf8");
  A(appSrc70.includes("V70_NAV")&&appSrc70.includes("مختبرات V65–V70")
-  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v91")
+  &&EC.V65_V70.length===6&&sw70.includes("economic-compass-v92")
   &&EC.openApiStatic({snapshot:D.snapshot_id,as_of:D.as_of})
-    .openapi.info.version==="V91",
+    .openapi.info.version==="V92",
   "V65-V70 UI wired: nav group, 6 engines, SW cache, OpenAPI current");
  A([EC.compositeIndex,EC.costOfInaction,EC.policyConflict,
     EC.decisionEvaluation,EC.economicMemory].every(f=>f(null).abstained)
@@ -1498,8 +1498,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&src.includes("EC.CHART_HEX")&&!src.includes("var(--chart"),
   "V71.4 svg direction=ltr attribute + explicit hex, no chart CSS vars");
  {const idx714=fs.readFileSync("index.html","utf8"),sw714=fs.readFileSync("sw.js","utf8");
-  ok(idx714.includes("assets/app.js?v=91")&&idx714.includes("assets/style.css?v=91")
-   &&sw714.includes("economic-compass-v91"),
+  ok(idx714.includes("assets/app.js?v=92")&&idx714.includes("assets/style.css?v=92")
+   &&sw714.includes("economic-compass-v92"),
    "V71.7 cache-bust ?v=71.7 + SW cache v71.7");}
  // V71.4 geometry regression: every section chart path multi-point,
  // inside frame, non-diagonal; gridlines horizontal solid.
@@ -1552,10 +1552,10 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&sw715.includes('cache: "reload"')&&sw715.includes('"no-cache"')
    &&sw715.includes("public-updates")&&sw715.includes("navigationPreload"),
    "V71.5 SW per-item reload install, revalidated shell, no-store updates");
-  ok(idx715.includes('name="ec-build" content="91"')
-   &&idx715.includes("manifest.webmanifest?v=91")
-   &&idx715.includes("assets/logo.jpg?v=91")
-   &&man715.includes("icon-192.png?v=91")
+  ok(idx715.includes('name="ec-build" content="92"')
+   &&idx715.includes("manifest.webmanifest?v=92")
+   &&idx715.includes("assets/logo.jpg?v=92")
+   &&man715.includes("icon-192.png?v=92")
    &&!src.includes('src="assets/logo.jpg"'),
    "V71.5 every shell asset versioned (manifest/icons/logo/build meta)");
   ok(ng715.includes('location = /sw.js')&&ng715.includes('"no-store"')
@@ -1568,8 +1568,8 @@ console.log(`V2 TOTAL ${n} tests passed`);
   &&!svg716.includes('role=img"')&&svg716.includes('width="680" height="348"'),
   "V71.7 chart viewBox/preserveAspectRatio/intrinsic size, quoted role");
  const app716=fs.readFileSync("assets/app.js","utf8");
- ok(app716.includes('EC.BUILD="91"')&&app716.includes("ec-purged-91")
-  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="91"'),
+ ok(app716.includes('EC.BUILD="92"')&&app716.includes("ec-purged-92")
+  &&fs.readFileSync("index.html","utf8").includes('name="ec-build" content="92"'),
   "V71.7 build stamp match + stale-shell purge once");}
 
 // V71.7: Canvas screen charts — every section paints coloured multi-point
@@ -2313,7 +2313,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
    &&css817.includes("container-type:inline-size"),
   "V81.8 cards key off actual container width, not viewport");
  ok(idx817.includes("V81.8 critical explorer table")
-   &&idx817.indexOf("V81.8 critical")>idx817.indexOf("assets/style.css?v=91"),
+   &&idx817.indexOf("V81.8 critical")>idx817.indexOf("assets/style.css?v=92"),
   "V81.8 inline critical table CSS after stylesheet survives stale CSS");
  console.log(`V81.8 explorer cascade TOTAL ${n} tests passed`);}
 
@@ -2361,7 +2361,7 @@ console.log(`V2 TOTAL ${n} tests passed`);
  ok(app87.includes("EC.SECTIONS82")&&app87.includes("markets82")
   &&app87.includes("نتوقّع التغيّر"),"V82 six sections + slogan in UI layer");
  ok(a87.jury_en.length===4&&a87.jury_ar.length===4,"V87.1 jury answers AR+EN");
- ok(app87.includes('EC.BUILD="91"'),"V88 build stamp");
+ ok(app87.includes('EC.BUILD="92"'),"V88 build stamp");
  ok(!app87.includes("لا سلسلة ذهب مرخصة معروضة")&&app87.includes("جرام الذهب المحلي"),
   "V87.1 no stale gold-gap text vs licensed global gold");
  ok(app87.includes('"decisionroom80","decision"')&&app87.includes("coreOnlySearch"),
