@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بوصلة الاقتصاد — نموذج V100 المستقل</title>
+<style>
+/* ===== V100 design system — from scratch. Tokens first, components second. ===== */
+:root{
+ --ink:#0a1628; --ink-2:#43536b; --ink-3:#7c8aa0;
+ --paper:#f7f5f0; --surface:#ffffff; --line:#e4e0d5; --line-2:#eee9dd;
+ --navy:#0b1930; --gold:#b8912f; --gold-soft:#f3ead3;
+ --up:#067647; --up-bg:#e6f4ec; --down:#b4232a; --down-bg:#fbeae9; --flat:#667085; --flat-bg:#eef0f3;
+ --r:16px; --shadow:0 1px 2px rgba(10,22,40,.05),0 8px 24px -12px rgba(10,22,40,.12);
+ --font:"IBM Plex Sans Arabic","Noto Sans Arabic",system-ui,sans-serif;
+ --num:"IBM Plex Mono","DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:var(--font);background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.wrap{max-width:1280px;margin:0 auto;padding:0 32px}
+/* top bar */
+.topbar{background:var(--navy);color:#fff}
+.topbar .wrap{display:flex;align-items:center;gap:40px;height:64px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:18px}
+.mark{width:34px;height:34px;border:1.5px solid var(--gold);border-radius:50%;position:relative;flex:none}
+.mark::before{content:"";position:absolute;inset:6px;border:1px solid rgba(184,145,47,.45);border-radius:50%}
+.mark::after{content:"";position:absolute;left:50%;top:4px;transform:translateX(-50%);
+ border:5px solid transparent;border-bottom:12px solid var(--gold);border-top:0}
+nav{display:flex;gap:28px;font-size:14px;color:#c6d0e0}
+nav a{color:inherit;text-decoration:none;padding:6px 0}
+nav a.on{color:#fff;box-shadow:inset 0 -2px var(--gold)}
+.top-meta{margin-inline-start:auto;font-size:12.5px;color:#93a5bf;display:flex;gap:16px;align-items:center}
+.chip{border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:5px 12px;color:#e8edf5}
+/* headline */
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;padding:44px 0 28px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--gold);margin-bottom:12px}
+h1{font-size:40px;line-height:1.25;font-weight:700;letter-spacing:-.01em}
+.sub{margin-top:10px;color:var(--ink-2);font-size:16px;line-height:1.7;max-width:620px}
+.seg{display:flex;background:#ece8dc;border-radius:12px;padding:4px;gap:2px;flex:none}
+.seg button{font:inherit;font-size:14px;font-weight:600;border:0;background:transparent;color:var(--ink-2);
+ padding:10px 20px;border-radius:9px;cursor:pointer;min-height:44px}
+.seg button[aria-pressed="true"]{background:var(--navy);color:#fff;box-shadow:var(--shadow)}
+.seg-label{font-size:12px;color:var(--ink-3);margin-bottom:8px;text-align:end}
+/* market cards */
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px;
+ cursor:pointer;text-align:start;font:inherit;color:inherit;transition:border-color .18s,transform .18s,box-shadow .18s}
+.card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.card.sel{border-color:var(--navy);box-shadow:0 0 0 1px var(--navy),var(--shadow)}
+.card .en{font-size:11px;font-weight:700;letter-spacing:.16em;color:var(--ink-3)}
+.card .ar{font-size:16px;font-weight:700;margin-top:4px}
+.card .last{margin-top:18px;font-size:13px;color:var(--ink-3)}
+.card .last b{color:var(--ink-2);font-weight:600}
+.card .fc{font-size:36px;font-weight:700;line-height:1.15;margin-top:2px}
+.card .unit{font-size:12.5px;color:var(--ink-3)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;border-radius:999px;padding:4px 11px;margin-top:12px}
+.pill.up{background:var(--up-bg);color:var(--up)} .pill.down{background:var(--down-bg);color:var(--down)}
+.pill.flat{background:var(--flat-bg);color:var(--flat)}
+.tri{width:0;height:0;border:5px solid transparent}
+.tri.u{border-bottom:8px solid currentColor;border-top:0}.tri.d{border-top:8px solid currentColor;border-bottom:0}
+.card canvas{width:100%;height:44px;display:block;margin-top:16px}
+.card .foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line-2);
+ margin-top:14px;padding-top:12px;font-size:12.5px;color:var(--ink-3)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--gold);display:inline-block;margin-inline-end:6px}
+.dot.warn{background:var(--down)}
+/* main panel */
+.panel{display:grid;grid-template-columns:1fr 320px;gap:16px;margin:16px 0 0}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:26px}
+.box h2{font-size:19px;font-weight:700}
+.box .hint{font-size:13px;color:var(--ink-3);margin-top:4px;line-height:1.6}
+#chart{width:100%;height:340px;display:block;margin-top:10px}
+.legend{display:flex;gap:22px;font-size:12.5px;color:var(--ink-2);margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:22px;height:0;border-top:2.5px solid var(--navy);vertical-align:middle;margin-inline-end:7px}
+.legend .dash i{border-top-style:dashed;border-color:var(--gold)}
+.legend .band i{height:10px;background:var(--gold-soft);border:0}
+.rail h3{font-size:13px;font-weight:700;letter-spacing:.1em;color:var(--ink-3);margin-bottom:14px}
+.read{padding:14px 0;border-top:1px solid var(--line-2);font-size:14.5px;line-height:1.75;color:var(--ink-2)}
+.read:first-of-type{border-top:0;padding-top:0}.read b{color:var(--ink)}
+.cta{display:flex;gap:12px;margin-top:16px}
+.btn{font:inherit;font-weight:700;font-size:15px;border-radius:12px;padding:14px 26px;cursor:pointer;min-height:52px}
+.btn.pri{background:var(--navy);color:#fff;border:1px solid var(--navy)}
+.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+footer{margin:36px 0 0;border-top:1px solid var(--line);padding:20px 0 34px;
+ display:flex;justify-content:space-between;gap:24px;font-size:12.5px;color:var(--ink-3);line-height:1.7;flex-wrap:wrap}
+.bottomnav{display:none}
+@media(max-width:900px){.cards{grid-template-columns:1fr 1fr}.panel{grid-template-columns:1fr}nav{display:none}}
+@media(max-width:640px){
+ .wrap{padding:0 18px}.head{flex-direction:column;align-items:stretch;padding:28px 0 20px}
+ h1{font-size:29px}.seg button{flex:1;padding:10px 6px}.seg-label{text-align:start}
+ .cards{grid-template-columns:1fr 1fr;gap:12px}.card{padding:16px}.card .fc{font-size:27px}
+ #chart{height:260px}.cta{flex-direction:column}.btn{width:100%}
+ body{padding-bottom:76px}
+ .bottomnav{display:flex;position:fixed;inset-inline:0;bottom:0;background:rgba(11,25,48,.97);color:#aebdd2;
+  justify-content:space-around;padding:10px 6px calc(10px + env(safe-area-inset-bottom));font-size:12px;z-index:9}
+ .bottomnav b{color:#fff;font-weight:700}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header class="topbar"><div class="wrap">
+ <div class="brand"><span class="mark" aria-hidden="true"></span>بوصلة الاقتصاد</div>
+ <nav><a class="on" href="#">الرئيسية</a><a href="#">التوقعات</a><a href="#">الأسواق</a>
+ <a href="#">ماذا لو؟</a><a href="#">غرفة القرار</a><a href="#">التقارير</a></nav>
+ <div class="top-meta"><span>إصدار التوقع 21 ديسمبر 2026</span><span class="chip">بحثي — صفر توقعات معتمدة</span></div>
+</div></header>
+<main class="wrap">
+ <section class="head">
+  <div><div class="eyebrow">نتوقّع التغيّر · نقيس الأثر · ندعم القرار</div>
+   <h1>أين تتجه الأسعار<br>المؤثرة على مصر؟</h1>
+   <p class="sub">أربعة أسواق، توقع واحد واضح لكل سوق، ونطاق عدم يقين معلن — بلا أرقام مخترعة.</p></div>
+  <div><div class="seg-label">شهر التوقع المستهدف</div>
+   <div class="seg" role="group" aria-label="شهر التوقع">
+    <button data-m="2027-01" aria-pressed="false">يناير 2027</button>
+    <button data-m="2027-02" aria-pressed="false">فبراير 2027</button>
+    <button data-m="2027-03" aria-pressed="true">مارس 2027</button>
+   </div></div>
+ </section>
+ <section class="cards" id="cards" aria-label="الأسواق الأربعة"></section>
+ <section class="panel">
+  <div class="box"><h2 id="chartTitle"></h2>
+   <p class="hint">آخر 36 شهرًا من البيانات المرخصة، ثم التوقع المتقطع حتى الشهر المختار. اضغط أي بطاقة لتبديل السوق.</p>
+   <canvas id="chart" role="img" aria-label="رسم تاريخي وتوقع"></canvas>
+   <div class="legend"><span><i></i>تاريخ فعلي</span><span class="dash"><i></i>توقع</span>
+   <span class="band"><i></i>نطاق عدم يقين تقريبي</span></div></div>
+  <aside class="box rail"><h3>قراءة سريعة — مارس 2027</h3>
+   <p class="read"><b>برنت 96.76</b> — ارتفاع بحثي محدود +1.53% عن آخر سعر 95.30.</p>
+   <p class="read"><b>الذهب 3,736.27</b> — تراجع بحثي −2.22% عن 3,821.00.</p>
+   <p class="read"><b>الغاز والدولار ثابتان</b> عند آخر قيمة؛ الدولار بياناته من أغسطس 2026 وليس سعر اليوم.</p>
+   <p class="read">لا نموذج أثبت تفوقًا مستقرًا على آخر قيمة بكل الآفاق — لذلك صفر توقعات معتمدة.</p>
+  </aside>
+ </section>
+ <div class="cta"><button class="btn pri">جرّب تأثيره على مصر</button>
+  <button class="btn sec">لماذا تغيّر التوقع؟</button><button class="btn sec">نزّل التقرير</button></div>
+ <footer><span>المصادر: World Bank Pink Sheet (CC BY 4.0) · IMF — شهري. التوقعات بحثية/مرجعية وليست توصية استثمارية ولا اعتمادًا حكوميًا.</span>
+ <span>نموذج V100 المستقل — غير منشور</span></footer>
+</main>
+<nav class="bottomnav"><b>الرئيسية</b><span>التوقعات</span><span>القرار</span><span>التقارير</span><span>المزيد</span></nav>
+<script>
+const DATA={"brent": {"ar": "البترول: برنت", "en": "BRENT CRUDE", "unit": "دولار لكل برميل", "last": 95.3, "lastDate": "نوفمبر 2026", "status": "توقع بحثي", "hist": [["2023-12", 77.9], ["2024-01", 80.2], ["2024-02", 83.8], ["2024-03", 85.4], ["2024-04", 90.1], ["2024-05", 82.0], ["2024-06", 82.6], ["2024-07", 85.3], ["2024-08", 80.9], ["2024-09", 74.3], ["2024-10", 75.7], ["2024-11", 74.4], ["2024-12", 73.8], ["2025-01", 79.2], ["2025-02", 75.2], ["2025-03", 72.6], ["2025-04", 67.7], ["2025-05", 64.2], ["2025-06", 71.5], ["2025-07", 71.0], ["2025-08", 68.2], ["2025-09", 68.0], ["2025-10", 64.7], ["2025-11", 63.6], ["2025-12", 62.7], ["2026-01", 66.8], ["2026-02", 71.1], ["2026-03", 103.7], ["2026-04", 120.4], ["2026-05", 107.5], ["2026-06", 85.4], ["2026-07", 83.4], ["2026-08", 90.9], ["2026-09", 116.8], ["2026-10", 125.0], ["2026-11", 95.3]], "fc": {"2027-01": 95.3, "2027-02": 106.19, "2027-03": 96.76}}, "gold": {"ar": "الذهب العالمي", "en": "GOLD", "unit": "دولار لكل أونصة", "last": 3821.0, "lastDate": "نوفمبر 2026", "status": "توقع بحثي", "hist": [["2023-12", 2026.0], ["2024-01", 2034.0], ["2024-02", 2023.0], ["2024-03", 2158.0], ["2024-04", 2331.0], ["2024-05", 2351.0], ["2024-06", 2326.0], ["2024-07", 2398.0], ["2024-08", 2470.0], ["2024-09", 2571.0], ["2024-10", 2690.0], ["2024-11", 2651.0], ["2024-12", 2648.0], ["2025-01", 2710.0], ["2025-02", 2895.0], ["2025-03", 2983.0], ["2025-04", 3218.0], ["2025-05", 3309.0], ["2025-06", 3353.0], ["2025-07", 3340.0], ["2025-08", 3368.0], ["2025-09", 3668.0], ["2025-10", 4058.0], ["2025-11", 4087.0], ["2025-12", 4309.0], ["2026-01", 4753.0], ["2026-02", 5020.0], ["2026-03", 4856.0], ["2026-04", 4721.0], ["2026-05", 4587.0], ["2026-06", 4228.0], ["2026-07", 4073.0], ["2026-08", 4411.0], ["2026-09", 4319.0], ["2026-10", 4105.0], ["2026-11", 3821.0]], "fc": {"2027-01": 3821.0, "2027-02": 3861.05, "2027-03": 3736.27}}, "gas": {"ar": "الغاز المسال: اليابان", "en": "JAPAN LNG", "unit": "دولار لكل مليون وحدة حرارية", "last": 16.66, "lastDate": "نوفمبر 2026", "status": "توقع مرجعي", "hist": [["2023-12", 14.44], ["2024-01", 14.34], ["2024-02", 13.64], ["2024-03", 13.19], ["2024-04", 11.88], ["2024-05", 12.16], ["2024-06", 12.13], ["2024-07", 12.49], ["2024-08", 13.32], ["2024-09", 12.97], ["2024-10", 12.54], ["2024-11", 12.82], ["2024-12", 12.64], ["2025-01", 13.19], ["2025-02", 12.78], ["2025-03", 12.55], ["2025-04", 12.68], ["2025-05", 12.32], ["2025-06", 12.17], ["2025-07", 11.91], ["2025-08", 11.79], ["2025-09", 11.47], ["2025-10", 11.1], ["2025-11", 11.15], ["2025-12", 11.32], ["2026-01", 11.49], ["2026-02", 11.32], ["2026-03", 11.42], ["2026-04", 15.65], ["2026-05", 12.88], ["2026-06", 11.79], ["2026-07", 13.85], ["2026-08", 15.27], ["2026-09", 16.26], ["2026-10", 16.2], ["2026-11", 16.66]], "fc": {"2027-01": 16.66, "2027-02": 16.13, "2027-03": 16.66}}, "usd": {"ar": "الدولار مقابل الجنيه", "en": "USD / EGP", "unit": "جنيه لكل دولار - شهري", "last": 50.3, "lastDate": "أغسطس 2026", "status": "بيانات قديمة - ليست سعر اليوم", "hist": [["2023-09", 30.8423], ["2023-10", 30.8416045454546], ["2023-11", 30.8414], ["2023-12", 30.8408666666667], ["2024-01", 30.84112], ["2024-02", 30.8414], ["2024-03", 45.3564], ["2024-04", 47.833], ["2024-05", 47.1329], ["2024-06", 47.6971], ["2024-07", 48.14886], ["2024-08", 48.89778], ["2024-09", 48.42223], ["2024-10", 48.55651], ["2024-11", 49.3501], ["2024-12", 50.51372], ["2025-01", 50.36767], ["2025-02", 50.4448], ["2025-03", 50.5638], ["2025-04", 51.0197], ["2025-05", 50.1647], ["2025-06", 49.9774], ["2025-07", 49.2009], ["2025-08", 48.4336], ["2025-09", 48.1706], ["2025-10", 47.5276], ["2025-11", 47.3451], ["2025-12", 47.5172], ["2026-01", 47.1991], ["2026-02", 47.1484], ["2026-03", 51.9469], ["2026-04", 52.9108], ["2026-05", 52.9655], ["2026-06", 50.6727], ["2026-07", 50.2505], ["2026-08", 50.3017]], "fc": {"2027-01": 50.3, "2027-02": 50.3, "2027-03": 50.3}}};
+let month="2027-03", sel="brent";
+const fmt=v=>v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+function spark(cv,hist,up){const d=devicePixelRatio||1,r=cv.getBoundingClientRect();
+ cv.width=r.width*d;cv.height=44*d;const c=cv.getContext("2d");c.scale(d,d);
+ const vs=hist.map(h=>h[1]),mn=Math.min(...vs),mx=Math.max(...vs),rg=(mx-mn)||1;
+ c.beginPath();vs.forEach((v,i)=>{const x=i/(vs.length-1)*r.width,y=40-(v-mn)/rg*34;i?c.lineTo(x,y):c.moveTo(x,y)});
+ c.strokeStyle=up?"#067647":"#b4232a";c.lineWidth=1.8;c.lineJoin="round";c.stroke();
+ c.lineTo(r.width,44);c.lineTo(0,44);c.closePath();
+ c.fillStyle=up?"rgba(6,118,71,.08)":"rgba(180,35,42,.07)";c.fill();}
+function renderCards(){const el=document.getElementById("cards");el.innerHTML="";
+ Object.entries(DATA).forEach(([k,m])=>{const f=m.fc[month],ch=(f/m.last-1)*100;
+  const cls=Math.abs(ch)<.005?"flat":ch>0?"up":"down";
+  const b=document.createElement("button");b.className="card"+(k===sel?" sel":"");
+  b.innerHTML=`<div class="en">${m.en}</div><div class="ar">${m.ar}</div>
+   <div class="last">آخر سعر متاح · ${m.lastDate}<br><b class="num">${fmt(m.last)}</b></div>
+   <div class="fc num">${fmt(f)}</div><div class="unit">${m.unit}</div>
+   <span class="pill ${cls}">${cls==="flat"?"":`<span class="tri ${cls==="up"?"u":"d"}"></span>`}<span class="num">${ch>0?"+":""}${ch.toFixed(2)}%</span></span>
+   <canvas aria-hidden="true"></canvas>
+   <div class="foot"><span><span class="dot${k==="usd"?" warn":""}"></span>${m.status}</span><span>التفاصيل</span></div>`;
+  b.onclick=()=>{sel=k;renderCards();drawChart()};
+  el.appendChild(b);spark(b.querySelector("canvas"),m.hist,ch>=0);});}
+function drawChart(){const m=DATA[sel],cv=document.getElementById("chart"),d=devicePixelRatio||1;
+ const r=cv.getBoundingClientRect();cv.width=r.width*d;cv.height=r.height*d;
+ const c=cv.getContext("2d");c.scale(d,d);
+ document.getElementById("chartTitle").textContent=m.ar+" — تاريخ وتوقع";
+ const hist=m.hist,fcPts=Object.entries(m.fc).filter(([k])=>k<=month);
+ const all=[...hist.map(h=>h[1]),...fcPts.map(f=>f[1])];
+ let mn=Math.min(...all),mx=Math.max(...all);const pad=(mx-mn)*.12||1;mn-=pad;mx+=pad;
+ const L=8,R=r.width-64,T=18,B=r.height-34,W=R-L,H=B-T,n=hist.length+fcPts.length-1;
+ const X=i=>L+i/n*W, Y=v=>T+(mx-v)/(mx-mn)*H;
+ c.font="11px 'IBM Plex Mono',monospace";c.fillStyle="#7c8aa0";
+ for(let g=0;g<=4;g++){const v=mn+(mx-mn)*g/4,y=Y(v);
+  c.strokeStyle="#eee9dd";c.beginPath();c.moveTo(L,y);c.lineTo(R,y);c.stroke();
+  c.textAlign="left";c.fillText(fmt(v),R+8,y+4);}
+ const step=Math.ceil(hist.length/6);c.textAlign="center";
+ hist.forEach((h,i)=>{if(i%step===0)c.fillText(h[0],X(i),r.height-12)});
+ /* uncertainty band (illustrative width from forecast spread, labelled approximate) */
+ const lastI=hist.length-1,lv=hist[lastI][1];
+ c.beginPath();c.moveTo(X(lastI),Y(lv));
+ fcPts.forEach((f,i)=>c.lineTo(X(lastI+i+1),Y(f[1]*1.14)));
+ [...fcPts].reverse().forEach((f,i)=>c.lineTo(X(lastI+fcPts.length-i),Y(f[1]*0.86)));
+ c.closePath();c.fillStyle="rgba(184,145,47,.13)";c.fill();
+ c.beginPath();hist.forEach((h,i)=>i?c.lineTo(X(i),Y(h[1])):c.moveTo(X(i),Y(h[1])));
+ c.strokeStyle="#0b1930";c.lineWidth=2.4;c.lineJoin="round";c.stroke();
+ c.beginPath();c.moveTo(X(lastI),Y(lv));
+ fcPts.forEach((f,i)=>c.lineTo(X(lastI+i+1),Y(f[1])));
+ c.strokeStyle="#b8912f";c.lineWidth=2.4;c.setLineDash([7,6]);c.stroke();c.setLineDash([]);
+ const ex=X(n),ey=Y(fcPts[fcPts.length-1][1]);
+ c.beginPath();c.arc(ex,ey,5,0,7);c.fillStyle="#b8912f";c.fill();
+ c.strokeStyle="#fff";c.lineWidth=2;c.stroke();
+ c.fillStyle="#0a1628";c.font="700 14px 'IBM Plex Mono',monospace";c.textAlign="right";
+ c.fillText(fmt(fcPts[fcPts.length-1][1]),ex-10,ey-12);}
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{
+ month=b.dataset.m;document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+ renderCards();drawChart();});
+addEventListener("resize",()=>{renderCards();drawChart()});
+renderCards();drawChart();
+</script></body></html>
