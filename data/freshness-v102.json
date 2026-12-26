@@ -1,0 +1,44 @@
+{
+ "schema": "freshness-v102",
+ "checked_at": "2026-12-26",
+ "forecast_issue_date": "2026-12-21",
+ "newer_licensed_data_found": false,
+ "sources": [
+  {
+   "id": "wb_pink_sheet",
+   "edition": "2026-12-02",
+   "latest_period": "2026-11",
+   "values": {
+    "brent": 95.3,
+    "gold": 3821,
+    "lng_japan": 16.66
+   },
+   "licence": "CC BY 4.0",
+   "note_ar": "إصدار ديسمبر يحتوي نوفمبر؛ متوسط ديسمبر لا يوجد بعد."
+  },
+  {
+   "id": "imf_usd_egp",
+   "dataflow": "ER EGY.XDC_USD.PA_RT.M",
+   "latest_period": "2026-08",
+   "value": 50.3017,
+   "sep_nov_2026_published": false,
+   "licence": "IMF statistical-data terms (attribution; commercial reuse needs permission)"
+  },
+  {
+   "id": "imf_cpi_reserves",
+   "latest_period": "2026-10",
+   "already_in_forecast_core": true
+  },
+  {
+   "id": "imf_policy_tbill",
+   "latest_period": "2025-08",
+   "stale": true
+  }
+ ],
+ "scheduled_update": {
+  "prepared": true,
+  "activated": false,
+  "owner_only": "workflows permission + dry-run + two schedule runs"
+ },
+ "approved_forecasts": 0
+}

@@ -2576,7 +2576,7 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
  <a class=skiplink href="#main" id=skipLink>${T("تخطَّ إلى المحتوى","Skip to content")}</a>
  <div id=storeWarn class="notice err" role=alert hidden></div>
  <header class=top><button class=ghost id=menuBtn aria-label="${T("القائمة","Menu")}" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
- <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=101" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=102" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=brand><h1>${T("بوصلة الاقتصاد","Economic Compass")}</h1>
  <p>${T("افهم الحاضر، اختبر المستقبل، وقارن قراراتك قبل تنفيذها","Reading indicators, anticipating the future")}</p>
  <div class=team>${T("فريق بوصلة القرار","Decision Compass Team")}</div></div>
@@ -2757,7 +2757,7 @@ VIEWS.home=()=>{const fx=EC.fxRef(2,5);
  <p class=hero-actions><button class="gold btn-lg" data-go=whatif>${T("جرّب أزمة طاقة","Try an energy crisis")}</button>
  <button class=btn-lg data-go=ops>${T("افتح المنصة","Open platform")}</button>
  <button class="ghost-light btn-lg" data-go=method>${T("المنهجية والحدود","Methodology & limits")}</button></p></div>
- <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=101" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=102" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=hero-meta><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span><span>${T("تاريخ المعرفة","As of")} <b>${esc(D.as_of)}</b></span>
  <span>${T("فجوة افتراضية","Hypothetical gap")} <b>${EC.fmt(fx.gap)} ${T("مليار دولار","bn USD")}</b></span>
  <span>${T("متبقٍ افتراضي بعد تمويل 2 مليار","Hypothetical residual after 2bn")} <b>${EC.fmt(fx.residual)} ${T("مليار","bn")}</b></span></div></div></div>
@@ -4720,7 +4720,8 @@ if(Array.isArray(EC.ASSISTANT_GLOSSARY))EC.ASSISTANT_GLOSSARY.push(
  {keys:["labor","wages","العمالة","الأجور"],ar:"العمالة والأجور: تشغيل ILOSTAT موثق، ولا سلسلة أجور مرخصة في اللقطة فالأجور مدخلة من المستخدم وموسومة أو فجوة معلنة.",
   en:"Labor & wages: sourced ILOSTAT employment; no licensed wage series in the snapshot, so wages are user-entered and labelled, or a declared gap."});
 
-if(typeof module!=="undefined")module.exports=EC;
+if(typeof module!=="undefined")
+module.exports=EC;
 
 if(typeof document!=="undefined"){
 /* ---- حالة V2 ---- */
@@ -4786,7 +4787,7 @@ VIEWS.home=()=>{const r=curR();const all=Object.values(ALL());
  </div><p class="persona-benefit"><b>${T("ماذا تستفيد؟","What do you gain?")}</b> ${T(persona[4],persona[5])}</p>
  <p class="muted">${T("تجربتك مضبوطة كـ","Your experience is set as")} <b>${T(persona[1],persona[2])}</b> —
  <button data-go="${persona[3]}">${T("ابدأ من الشاشة الأنسب","Start at the best screen")}</button></p></details></div>
- <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=101" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
+ <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=102" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
  <div class="hero-meta"><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span>
  <span>${T("فجوة سيناريوك","Your scenario gap")} <b>${EC.fmt(r.fx.gap)} ${T("مليار $","$bn")}</b></span>
  <span>${T("متبقٍ بسيناريوك","Your residual")} <b>${EC.fmt(r.fx.residual)}</b></span>
@@ -5447,7 +5448,7 @@ VIEWS.home=()=>{const r=curR();
   <p class="herowarn" role="note">${T("نسخة بحثية تجريبية: الأرقام الافتراضية موسومة، ولا توقعات معتمدة ولا اعتماد حكومي.",
   "Experimental research: hypothetical figures are labelled; no approved forecasts, no government approval.")}</p>
   </div>
-  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=101" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
+  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=102" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
   </div><svg class="motif-wave" aria-hidden="true" focusable="false" viewBox="0 0 600 24" preserveAspectRatio="none"><path d="M0 10 Q37.5 1 75 10 T150 10 T225 10 T300 10 T375 10 T450 10 T525 10 T600 10" fill="none" stroke="currentColor" stroke-width="2"/></svg></section>
   ${(()=>{const card=c=>`<button class="card v19-choice" data-go="${c[0]}">${v19Icon(c[0])}
    <b>${T(c[1],c[2])}</b><span>${T(c[3],c[4])}</span></button>`;
@@ -7082,14 +7083,14 @@ if(typeof window!=="undefined"&&window.addEventListener)
 /* V71.7: build stamp must match index.html ec-build. A mixed stale
    shell (fresh index + old app.js or vice versa, the live diagonal
    chart failure) purges platform caches + SW once and reloads. */
-EC.BUILD="101";
+EC.BUILD="102";
 if(typeof document!=="undefined"&&typeof location!=="undefined"){
  const meta=document.querySelector('meta[name="ec-build"]');
  const pageBuild=meta&&meta.getAttribute("content");
  let purged=false;
- try{purged=sessionStorage.getItem("ec-purged-101")==="1"}catch(e){}
+ try{purged=sessionStorage.getItem("ec-purged-102")==="1"}catch(e){}
  if(pageBuild&&pageBuild!==EC.BUILD&&!purged){
-  try{sessionStorage.setItem("ec-purged-101","1")}catch(e){}
+  try{sessionStorage.setItem("ec-purged-102","1")}catch(e){}
   const done=()=>location.reload();
   const jobs=[];
   if(typeof caches!=="undefined")jobs.push(caches.keys().then(ks=>Promise.all(
@@ -8651,7 +8652,7 @@ EC.archiveCompare=(a,b)=>{
 EC.openApiStatic=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
  const doc={openapi:"3.1.0",
   info:{title:"Economic Compass — static data & local engines",
-   version:"V101",
+   version:"V102",
    description:"Static GitHub Pages demo. The only HTTP resource is "
     +"data/data.json. All V20-V71 engines run locally in the browser or "
     +"the downloadable Python package; there is NO live API server, "
@@ -9132,7 +9133,7 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "# Economic Compass static image only: no secrets, no database.",
   "FROM nginx:1.27-alpine",
   "COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf",
-  "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE TRACKB-MODEL-COMPETITION-AR.md V88-CHANGELOG-AR.md V88-TRACKA-CHANGELOG-AR.md V88-TRACKB-CHANGELOG-AR.md V88-TRACKC-CHANGELOG-AR.md V88-TRACKD-CHANGELOG-AR.md V89-CHANGELOG-AR.md V90-CHANGELOG-AR.md V90.1-CHANGELOG-AR.md V91-CHANGELOG-AR.md V92-CHANGELOG-AR.md V93-CHANGELOG-AR.md V94-CHANGELOG-AR.md V95-CHANGELOG-AR.md V96-CHANGELOG-AR.md V97-CHANGELOG-AR.md V98-CHANGELOG-AR.md V99-CHANGELOG-AR.md V100-DESIGN-SYSTEM-AR.md V101-CHANGELOG-AR.md V91-MULTIVARIATE-AR.md V91-TRACKB-AUDIT-AR.md V90-DATA-SOURCES-AR.md V90-USER-TEST-PROTOCOL-AR.md V90-PERMISSION-REQUESTS-AR.md SECURITY.md NO-FORGETTING-LEDGER-AR.md P0-DEFINITIONS-UNAPPROVED-AR.md UPDATE-ACTIVATION-OWNER-AR.md /usr/share/nginx/html/",
+  "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE TRACKB-MODEL-COMPETITION-AR.md V88-CHANGELOG-AR.md V88-TRACKA-CHANGELOG-AR.md V88-TRACKB-CHANGELOG-AR.md V88-TRACKC-CHANGELOG-AR.md V88-TRACKD-CHANGELOG-AR.md V89-CHANGELOG-AR.md V90-CHANGELOG-AR.md V90.1-CHANGELOG-AR.md V91-CHANGELOG-AR.md V92-CHANGELOG-AR.md V93-CHANGELOG-AR.md V94-CHANGELOG-AR.md V95-CHANGELOG-AR.md V96-CHANGELOG-AR.md V97-CHANGELOG-AR.md V98-CHANGELOG-AR.md V99-CHANGELOG-AR.md V100-DESIGN-SYSTEM-AR.md V101-CHANGELOG-AR.md V102-CHANGELOG-AR.md V102-ACCURACY-PROTOCOL-AR.md V91-MULTIVARIATE-AR.md V91-TRACKB-AUDIT-AR.md V90-DATA-SOURCES-AR.md V90-USER-TEST-PROTOCOL-AR.md V90-PERMISSION-REQUESTS-AR.md SECURITY.md NO-FORGETTING-LEDGER-AR.md P0-DEFINITIONS-UNAPPROVED-AR.md UPDATE-ACTIVATION-OWNER-AR.md /usr/share/nginx/html/",
   "COPY assets/app.js assets/style.css assets/logo.jpg assets/icon-192.png assets/icon-512.png assets/icon-maskable-512.png assets/apple-touch-icon.png /usr/share/nginx/html/assets/",
   "COPY data/data.json data/licensed-history-embedded.csv data/forecast-core.json data/forecast-core.csv data/trackb-model-competition.json data/multivariate-v91.json /usr/share/nginx/html/data/",
   "COPY data/public-updates/ /usr/share/nginx/html/data/public-updates/",
@@ -12253,7 +12254,7 @@ if(typeof document!=="undefined"){
   const _hist=EC._hist88?EC._hist88(D,selMarket89):null;
   const chart=(_hist&&_card)?{unit:_card.unit,legend_ar:"متصل: تاريخ مرخص · متقطع: أهداف مستقبلية موحدة يناير–مارس · مظلل: نطاق 80٪ وصفي",legend_en:"Solid: licensed history · Dashed: unified Jan-Mar future targets · Shaded: descriptive 80% band",spec:{kind:"forecast88",unit:_card.unit,history:_hist.rows.slice(-36).map(x=>[x[0],x[1]]),forecast:_card.future.map(f=>({period:f.targetPeriod,point:f.point,lo:f.lo,hi:f.hi,state:f.state})),title_ar:_card.ar,title_en:_card.en}}:null;
   return `<section data-suppress="v88-home" class="card markets82 v89-home v92-home v101-home" aria-label="${T("الأسواق الأربعة","Four markets")}">
-  <div class="v101-home-head"><img class="hero-logo" width="44" height="44" src="assets/logo.jpg?v=101" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+  <div class="v101-home-head"><img class="hero-logo" width="44" height="44" src="assets/logo.jpg?v=102" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
   <h2>${T("الأسواق الأربعة","Four markets")} — ${esc(T(u.slogan_ar,u.slogan_en))}</h2>
   <span class="v101-home-meta">${T("إصدار","Issue")} ${esc(u.issueDate)} · ${T("صفر توقعات معتمدة","Zero approved forecasts")}</span></div>
   <svg class="motif-wave" aria-hidden="true" focusable="false" viewBox="0 0 600 24" preserveAspectRatio="none"><path d="M0 10 Q37.5 1 75 10 T150 10 T225 10 T300 10 T375 10 T450 10 T525 10 T600 10" fill="none" stroke="currentColor" stroke-width="2"/></svg>
@@ -13322,7 +13323,7 @@ if(typeof document!=="undefined"){
    6 تبسيط: بلا أزرار إخفاء ✕ متكررة خارج وضع الباحث، أزرار موحدة،
      ومصطلحات تقنية مخفية في الوضع المبسط دون حذفها من البيانات.
    الأرقام والشهر والتقارير كما هي؛ صفر توقعات معتمدة. */
-EC.BUILD="101";
+EC.BUILD="102";
 EC.UI101={build:"101",deletedScreens:0,approvedForecasts:0,published:false,
  slogan:{fg:"#FFFFFF",accent:"#E7CE9A",bg:"#0B1930",bgLightest:"#12264A",
   contrastWhite:17.56,contrastAccent:11.45,
@@ -13375,3 +13376,27 @@ if(typeof document!=="undefined"){
    grid.parentNode.insertBefore(ticker,grid.nextSibling);
  }catch(e){/* طبقة عرض: فشل النقل لا يكسر الشاشة */}};
 }
+/* ===== V102 حداثة البيانات والدقة — فحص رسمي 2026-12-26، غير منشورة =====
+   لا بيانات أحدث مرخصة: Pink Sheet ديسمبر = نوفمبر (95.3/3821)،
+   IMF دولار/جنيه آخره أغسطس 50.3017 (سبتمبر-نوفمبر غير منشورة)،
+   تضخم/احتياطي IMF حتى أكتوبر وموجودان أصلًا، سياسة/أذون IMF
+   متجمدان عند أغسطس 2025. لا اختراع ولا إعادة تسمية مصدر.
+   الدقة: الفائزون غير M0 بلا دلالة؛ صفر معتمد؛ الاعتماد مجمد. */
+EC.FRESH102={checkedAt:"2026-12-26",issueDate:"2026-12-21",newerLicensedDataFound:false,
+ pinkSheet:{edition:"2026-12-02",latestPeriod:"2026-11",brent:95.3,gold:3821,licence:"CC BY 4.0"},
+ usdEgpImf:{latestPeriod:"2026-08",value:50.3017,sepNovPublished:false},
+ egyptCpiImf:{latestPeriod:"2026-10",yoy:12.704},egyptReservesImf:{latestPeriod:"2026-10"},
+ policyTbillImf:{latestPeriod:"2025-08",stale:true},
+ scheduledUpdate:{prepared:true,activated:false,ownerOnly:true},
+ approvedForecasts:0,adoption:"frozen",published:false};
+EC.ACCURACY102={approvedForecasts:0,adoption:"frozen",
+ note_ar:"النقاط غير M0 فائزون من 11 نموذجًا بهوامش غير دالة إحصائيًا؛ لم يجتز أي خلية المعايير الوصفية المعلنة كاملة؛ استراتيجية الاختيار نفسها خسرت تاريخيًا أمام M0 (relMAE 1.010-1.059).",
+ winners:[{cell:"brent-2027-02",model:"MA3",relMAE:0.9969,dmP:0.90},
+ {cell:"brent-2027-03",model:"ETS",relMAE:0.9970,dmP:0.26},
+ {cell:"gold-2027-02",model:"Drift",relMAE:0.9971,dmP:0.90},
+ {cell:"gold-2027-03",model:"ARMA-approx",relMAE:0.9878,dmP:0.80},
+ {cell:"lng-2027-02",model:"AR2",relMAE:0.9920,dmP:0.84}],
+ sequentialCoverage80:{brent:"80-82%",gold:"67-71%",lng:"70-74%",usd:"52-54%"},
+ coverageCaveat_ar:"تغطية النطاق داخل العينة تحصيل حاصل؛ التغطية المتتابعة الماضية فقط أقل، خصوصًا الدولار."};
+EC.UI102={build:"102",approvedForecasts:0,published:false,deletedScreens:0};
+

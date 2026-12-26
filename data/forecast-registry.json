@@ -1,0 +1,127 @@
+{
+ "schema": "forecast-registry-v102",
+ "append_only": true,
+ "approved_forecasts": 0,
+ "entries": [
+  {
+   "market": "brent",
+   "target": "2027-01",
+   "issue": "2026-12-21",
+   "point": 95.3,
+   "approved": false,
+   "actual": null,
+   "prev_hash": "GENESIS",
+   "hash": "3367f5e0f79478ea470cf84957926dc6e7ba76d2bbf3419dd75c8c9c754f291e"
+  },
+  {
+   "market": "gold",
+   "target": "2027-01",
+   "issue": "2026-12-21",
+   "point": 3821,
+   "approved": false,
+   "actual": null,
+   "prev_hash": "3367f5e0f79478ea470cf84957926dc6e7ba76d2bbf3419dd75c8c9c754f291e",
+   "hash": "79fbc29599b173500875c6ef93efbb26eb55cd617e4a10e0b8ee6e34e8f74562"
+  },
+  {
+   "market": "lng_japan",
+   "target": "2027-01",
+   "issue": "2026-12-21",
+   "point": 16.66,
+   "approved": false,
+   "actual": null,
+   "prev_hash": "79fbc29599b173500875c6ef93efbb26eb55cd617e4a10e0b8ee6e34e8f74562",
+   "hash": "a9456c28ceb4eca2777a5d6f265cc95c34d255725b0e904177663656afa4df45"
+  },
+  {
+   "market": "usd_egp",
+   "target": "2027-01",
+   "issue": "2026-12-21",
+   "point": 50.3,
+   "approved": false,
+   "actual": null,
+   "prev_hash": "a9456c28ceb4eca2777a5d6f265cc95c34d255725b0e904177663656afa4df45",
+   "hash": "9c6ee17c7da67f070f07a36011af6df91952a9ed54054e840e7120b4023ecaf4"
+  },
+  {
+   "market": "brent",
+   "target": "2027-02",
+   "issue": "2026-12-21",
+   "point": 106.19,
+   "approved": false,
+   "actual": null,
+   "prev_hash": "9c6ee17c7da67f070f07a36011af6df91952a9ed54054e840e7120b4023ecaf4",
+   "hash": "f2b35605cc5dd13bd236f7cb9a8882e6f66ac01560baa1e076a758e1a241e3df"
+  },
+  {
+   "market": "gold",
+   "target": "2027-02",
+   "issue": "2026-12-21",
+   "point": 3861.05,
+   "approved": false,
+   "actual": null,
+   "prev_hash": "f2b35605cc5dd13bd236f7cb9a8882e6f66ac01560baa1e076a758e1a241e3df",
+   "hash": "7eb32befc4a5676a3c1696460b918d4906a3d89da64eda66c1056bd1cffeb205"
+  },
+  {
+   "market": "lng_japan",
+   "target": "2027-02",
+   "issue": "2026-12-21",
+   "point": 16.13,
+   "approved": false,
+   "actual": null,
+   "prev_hash": "7eb32befc4a5676a3c1696460b918d4906a3d89da64eda66c1056bd1cffeb205",
+   "hash": "b9c79a160bfbb4f24593e4720b6840541cc94653f63c8a56c3c724d1bd59bf53"
+  },
+  {
+   "market": "usd_egp",
+   "target": "2027-02",
+   "issue": "2026-12-21",
+   "point": 50.3,
+   "approved": false,
+   "actual": null,
+   "prev_hash": "b9c79a160bfbb4f24593e4720b6840541cc94653f63c8a56c3c724d1bd59bf53",
+   "hash": "a4a268ba8f461083422b06c9e506252ec50dc35647c337b1882c89803076a558"
+  },
+  {
+   "market": "brent",
+   "target": "2027-03",
+   "issue": "2026-12-21",
+   "point": 96.76,
+   "approved": false,
+   "actual": null,
+   "prev_hash": "a4a268ba8f461083422b06c9e506252ec50dc35647c337b1882c89803076a558",
+   "hash": "953460793bdc72ab8d3e95a6575745e5980b8464d993d95a1cb76c5f1a63a08b"
+  },
+  {
+   "market": "gold",
+   "target": "2027-03",
+   "issue": "2026-12-21",
+   "point": 3736.27,
+   "approved": false,
+   "actual": null,
+   "prev_hash": "953460793bdc72ab8d3e95a6575745e5980b8464d993d95a1cb76c5f1a63a08b",
+   "hash": "3557d30d3c3aa30039eff89f5f76a0f95f1a2b6a380c60772da4762cb5fc52d9"
+  },
+  {
+   "market": "lng_japan",
+   "target": "2027-03",
+   "issue": "2026-12-21",
+   "point": 16.66,
+   "approved": false,
+   "actual": null,
+   "prev_hash": "3557d30d3c3aa30039eff89f5f76a0f95f1a2b6a380c60772da4762cb5fc52d9",
+   "hash": "3dfc099436f4ca0c2a10e09f981c39ef4b5512b5880d037cd4df6703b5e2e826"
+  },
+  {
+   "market": "usd_egp",
+   "target": "2027-03",
+   "issue": "2026-12-21",
+   "point": 50.3,
+   "approved": false,
+   "actual": null,
+   "prev_hash": "3dfc099436f4ca0c2a10e09f981c39ef4b5512b5880d037cd4df6703b5e2e826",
+   "hash": "4c3a4706da68c4f104736004f8b55bd837c9d904ce07aaad3edd383f3eb0ffb4"
+  }
+ ]
+}
