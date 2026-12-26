@@ -2576,7 +2576,7 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
  <a class=skiplink href="#main" id=skipLink>${T("تخطَّ إلى المحتوى","Skip to content")}</a>
  <div id=storeWarn class="notice err" role=alert hidden></div>
  <header class=top><button class=ghost id=menuBtn aria-label="${T("القائمة","Menu")}" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
- <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=104" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=105" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=brand><h1>${T("بوصلة الاقتصاد","Economic Compass")}</h1>
  <p>${T("افهم الحاضر، اختبر المستقبل، وقارن قراراتك قبل تنفيذها","Reading indicators, anticipating the future")}</p>
  <div class=team>${T("فريق بوصلة القرار","Decision Compass Team")}</div></div>
@@ -2757,7 +2757,7 @@ VIEWS.home=()=>{const fx=EC.fxRef(2,5);
  <p class=hero-actions><button class="gold btn-lg" data-go=whatif>${T("جرّب أزمة طاقة","Try an energy crisis")}</button>
  <button class=btn-lg data-go=ops>${T("افتح المنصة","Open platform")}</button>
  <button class="ghost-light btn-lg" data-go=method>${T("المنهجية والحدود","Methodology & limits")}</button></p></div>
- <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=104" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=105" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=hero-meta><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span><span>${T("تاريخ المعرفة","As of")} <b>${esc(D.as_of)}</b></span>
  <span>${T("فجوة افتراضية","Hypothetical gap")} <b>${EC.fmt(fx.gap)} ${T("مليار دولار","bn USD")}</b></span>
  <span>${T("متبقٍ افتراضي بعد تمويل 2 مليار","Hypothetical residual after 2bn")} <b>${EC.fmt(fx.residual)} ${T("مليار","bn")}</b></span></div></div></div>
@@ -4787,7 +4787,7 @@ VIEWS.home=()=>{const r=curR();const all=Object.values(ALL());
  </div><p class="persona-benefit"><b>${T("ماذا تستفيد؟","What do you gain?")}</b> ${T(persona[4],persona[5])}</p>
  <p class="muted">${T("تجربتك مضبوطة كـ","Your experience is set as")} <b>${T(persona[1],persona[2])}</b> —
  <button data-go="${persona[3]}">${T("ابدأ من الشاشة الأنسب","Start at the best screen")}</button></p></details></div>
- <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=104" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
+ <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=105" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
  <div class="hero-meta"><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span>
  <span>${T("فجوة سيناريوك","Your scenario gap")} <b>${EC.fmt(r.fx.gap)} ${T("مليار $","$bn")}</b></span>
  <span>${T("متبقٍ بسيناريوك","Your residual")} <b>${EC.fmt(r.fx.residual)}</b></span>
@@ -5450,7 +5450,7 @@ VIEWS.home=()=>{const r=curR();
   <p class="herowarn" role="note">${T("نسخة بحثية تجريبية: الأرقام الافتراضية موسومة، ولا توقعات معتمدة ولا اعتماد حكومي.",
   "Experimental research: hypothetical figures are labelled; no approved forecasts, no government approval.")}</p>
   </div>
-  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=104" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
+  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=105" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
   </div><svg class="motif-wave" aria-hidden="true" focusable="false" viewBox="0 0 600 24" preserveAspectRatio="none"><path d="M0 10 Q37.5 1 75 10 T150 10 T225 10 T300 10 T375 10 T450 10 T525 10 T600 10" fill="none" stroke="currentColor" stroke-width="2"/></svg></section>
   ${(()=>{const card=c=>`<button class="card v19-choice" data-go="${c[0]}">${v19Icon(c[0])}
    <b>${T(c[1],c[2])}</b><span>${T(c[3],c[4])}</span></button>`;
@@ -7087,14 +7087,14 @@ if(typeof window!=="undefined"&&window.addEventListener)
 /* V71.7: build stamp must match index.html ec-build. A mixed stale
    shell (fresh index + old app.js or vice versa, the live diagonal
    chart failure) purges platform caches + SW once and reloads. */
-EC.BUILD="104";
+EC.BUILD="105";
 if(typeof document!=="undefined"&&typeof location!=="undefined"){
  const meta=document.querySelector('meta[name="ec-build"]');
  const pageBuild=meta&&meta.getAttribute("content");
  let purged=false;
- try{purged=sessionStorage.getItem("ec-purged-104")==="1"}catch(e){}
+ try{purged=sessionStorage.getItem("ec-purged-105")==="1"}catch(e){}
  if(pageBuild&&pageBuild!==EC.BUILD&&!purged){
-  try{sessionStorage.setItem("ec-purged-104","1")}catch(e){}
+  try{sessionStorage.setItem("ec-purged-105","1")}catch(e){}
   const done=()=>location.reload();
   const jobs=[];
   if(typeof caches!=="undefined")jobs.push(caches.keys().then(ks=>Promise.all(
@@ -7113,14 +7113,19 @@ if(typeof navigator!=="undefined"&&"serviceWorker" in navigator
  let reloaded715=false;
  navigator.serviceWorker.addEventListener("controllerchange",()=>{
   if(hadController&&!reloaded715){reloaded715=true;location.reload()}});
- navigator.serviceWorker.register("sw.js",{updateViaCache:"none"})
+ const _regSW105=()=>navigator.serviceWorker.register("sw.js",{updateViaCache:"none"})
   .then(reg=>{const upd=()=>{try{reg.update()}catch(e){}};
    upd();
    if(typeof document!=="undefined"&&document.addEventListener)
     document.addEventListener("visibilitychange",()=>{
      if(document.visibilityState==="visible")upd()});
    if(typeof setInterval!=="undefined")setInterval(upd,3600000);})
-  .catch(()=>{});}
+  .catch(()=>{});
+ /* V105: تسجيل عامل الخدمة بعد تحميل الصفحة وخمولها حتى لا ينافس
+    أول تحميل على شبكة الهاتف بتنزيل ذاكرة التخزين المؤقت. */
+ if(typeof window!=="undefined"&&window.addEventListener)
+  window.addEventListener("load",()=>setTimeout(_regSW105,1500));
+ else setTimeout(_regSW105,1500);}
 
 VIEWS.load60=()=>head49("V60","اختبار حمل وضغط — محاكاة محلية فقط",
  "Load & stress test — local simulation only",
@@ -8656,7 +8661,7 @@ EC.archiveCompare=(a,b)=>{
 EC.openApiStatic=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
  const doc={openapi:"3.1.0",
   info:{title:"Economic Compass — static data & local engines",
-   version:"V104",
+   version:"V105",
    description:"Static GitHub Pages demo. The only HTTP resource is "
     +"data/data.json. All V20-V71 engines run locally in the browser or "
     +"the downloadable Python package; there is NO live API server, "
@@ -12125,17 +12130,27 @@ EC.unifiedBoard89=(D,selectedTarget)=>{
  const selected=future.includes(selectedTarget)?selectedTarget:future[0];
  const cards=EC.MARKETS89.map(([id,ar,en])=>{
   const fut=EC.calendarForecast89(D,id,selected);
-  const curEst=cal.current?EC.calendarForecast89(D,id,cal.current.targetPeriod,
-   {allowCurrent:true}):{ok:false};
-  const allFuture=future.map(t=>EC.calendarForecast89(D,id,t));
-  return{id,ar,en,unit:fut.unit||null,lastValue:fut.lastValue??null,
+  /* V105 أداء: الشهر المختار فقط عند أول رسم؛ باقي الأشهر وتقدير
+     الشهر الجاري يُحسبان كسولًا عند أول طلب فعلي (رسم/سجل/تقرير)
+     بدل 16 اختبارًا خلفيًا متزامنًا يجمد الهاتف قبل أول تفاعل. */
+  let _curEst,_allFuture;
+  const card={id,ar,en,unit:fut.unit||null,lastValue:fut.lastValue??null,
    lastPeriod:fut.lastPeriod||null,lastAvailable:fut.lastAvailable||null,
    age:fut.age||null,source:fut.source||null,licence:fut.licence||null,
-   currentMonthEstimate:curEst.ok?curEst:null,
-   next:fut.ok?fut:null,future:allFuture,
+   next:fut.ok?fut:null,
    state:fut.ok?fut.state:"insufficient",
    blockedNote_ar:(EC.BLOCKED88&&EC.BLOCKED88[id]||{}).ar||null,
-   blockedNote_en:(EC.BLOCKED88&&EC.BLOCKED88[id]||{}).en||null};});
+   blockedNote_en:(EC.BLOCKED88&&EC.BLOCKED88[id]||{}).en||null};
+  Object.defineProperties(card,{
+   currentMonthEstimate:{enumerable:true,get(){
+    if(_curEst===undefined){const r=cal.current
+     ?EC.calendarForecast89(D,id,cal.current.targetPeriod,{allowCurrent:true})
+     :{ok:false};_curEst=r.ok?r:null;}return _curEst;}},
+   future:{enumerable:true,get(){
+    if(_allFuture===undefined)
+     _allFuture=future.map(t=>EC.calendarForecast89(D,id,t));
+    return _allFuture;}}});
+  return card;});
  return{issueDate:cal.issueDate,currentMonth:cal.current,
   futureTargets:cal.future,selectedTarget:selected,cards,
   slogan_ar:"نتوقّع التغيّر، نقيس الأثر، وندعم القرار",
@@ -12285,7 +12300,7 @@ if(typeof document!=="undefined"){
   const _brentProb=(()=>{const b=u.cards[0];
    return b&&b.next?probUp104(b,b.next):null;})();
   return `<section data-suppress="v88-home" class="card markets82 v89-home v92-home v101-home v104-home" aria-label="${T("الأسواق الأربعة","Four markets")}">
-  <div class="v104-head"><img class="hero-logo v104-logo" width="52" height="52" src="assets/logo.jpg?v=104" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+  <div class="v104-head"><img class="hero-logo v104-logo" width="52" height="52" src="assets/logo.jpg?v=105" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
   <div class="v104-head-text">
   <h2>${T("أين تتجه الأسعار؟","Where are prices heading?")}</h2>
   <p class="v104-head-sub">${esc(T(u.slogan_ar,u.slogan_en))} · ${esc(monthName89(u.selectedTarget))}</p></div>
@@ -13380,7 +13395,7 @@ if(typeof document!=="undefined"){
    6 تبسيط: بلا أزرار إخفاء ✕ متكررة خارج وضع الباحث، أزرار موحدة،
      ومصطلحات تقنية مخفية في الوضع المبسط دون حذفها من البيانات.
    الأرقام والشهر والتقارير كما هي؛ صفر توقعات معتمدة. */
-EC.BUILD="104";
+EC.BUILD="105";
 EC.UI101={build:"101",deletedScreens:0,approvedForecasts:0,published:false,
  slogan:{fg:"#FFFFFF",accent:"#E7CE9A",bg:"#0B1930",bgLightest:"#12264A",
   contrastWhite:17.56,contrastAccent:11.45,
@@ -13464,7 +13479,7 @@ EC.UI102={build:"102",approvedForecasts:0,published:false,deletedScreens:0};
    6 رفع ملف يغيّر الأرقام تلقائيًا (بطاقات/أسهم/سيناريو/تقارير)
    الأساس ثابت: لقطة V102 وسيناريو الأساس لا يتغيران؛ الرفع طبقة
    حية فوقهما قابلة للمسح والرجوع. صفر توقعات معتمدة. */
-EC.BUILD="104";
+EC.BUILD="105";
 EC.DAILY103={checkedAt:"2026-12-26",approvedForecasts:0,activated:false,
  markets:[
   {id:"brent",status:"licensed_path_prepared_not_activated",
@@ -13640,8 +13655,11 @@ EC.egyptImpactLive103=(D,selectedTarget,scenario)=>{
 EC.forecastVsActual103=D=>{
  /* السجل الصادر ثابت من الأساس: رفع فعلي لاحق لا يعيد إصدار الماضي */
  const _ov=EC.LIVE103.issueOverride;EC.LIVE103.issueOverride=null;
- EC._clearCaches103();const reg=EC.registry89(D);
- EC.LIVE103.issueOverride=_ov;EC._clearCaches103();
+ /* V105: لا مسح للذاكرة هنا — مفتاح التخزين يشمل تاريخ الإصدار،
+    والمسح كان يجعل كل رسم للرئيسية يعيد حساب 16 اختبارًا خلفيًا
+    فيتجمد الهاتف. */
+ const reg=EC.registry89(D);
+ EC.LIVE103.issueOverride=_ov;
  const actuals={};
  for(const id of Object.keys(EC.LIVE103.rows))
   for(const p of Object.keys(EC.LIVE103.rows[id]))
@@ -13682,17 +13700,34 @@ EC.earlyWarning103=(D,selectedTarget)=>{
   note_ar:"عتبات معلنة قابلة للمراجعة: تغير 5/10٪، نصف نطاق 10/20٪، قدم البيانات — ليست حدودًا رسمية.",
   note_en:"Declared reviewable thresholds: change 5/10%, band half 10/20%, data age — not official limits."};};
 EC.JURY103={realUsersTested:0,protocol:"V103-USER-TEST-PROTOCOL-AR.md",tasks:["last_price","forecast","direction","uncertainty_band","open_report"],targetSeconds:30,successPctTarget:90,approvedForecasts:0,note_ar:"وضع لجنة التحكيم عرض مبسط فقط؛ اختبار مستخدمين حقيقيين لم يُنفذ بعد (صفر) والبروتوكول جاهز بلا نتائج مختلقة."};
-EC.UI103={build:"104",items:7,approvedForecasts:0,published:false,
+EC.UI103={build:"105",items:7,approvedForecasts:0,published:false,
  deletedScreens:0,liveUpload:true,dailyActivated:false};
-EC.UI104={build:"104",visualFirst:true,items:7,approvedForecasts:0,
+EC.UI104={build:"105",visualFirst:true,items:7,approvedForecasts:0,
  published:false,deletedScreens:0,bigNumbers:true,icons:"svg"};
+EC.UI105={build:"105",performance:true,approvedForecasts:0,published:false,
+ deletedScreens:0,lazyFuture:true,cachePreserved:true,deferredPanel:true};
+/* V105: ذاكرة لوحة موحدة — إعادة الرسم واللوحة الحية لا تعيد بصمة
+   التاريخ ولا الحساب؛ المفتاح يشمل الإصدار والشهر والطبقة الحية. */
+const _unifiedBoard89_105=EC.unifiedBoard89;
+EC._boardCache105={};
+EC.unifiedBoard89=(D,selectedTarget)=>{
+ const key=[EC.issueDate89(D),selectedTarget||"",
+  EC.LIVE103.appliedAt||"",Object.keys(EC.LIVE103.rows).length].join("|");
+ if(EC._boardCache105[key])return EC._boardCache105[key];
+ const out=_unifiedBoard89_105(D,selectedTarget);
+ EC._boardCache105[key]=out;return out;};
+const _applyLive103_105=EC.applyLive103;
+EC.applyLive103=(rows,fileName)=>{EC._boardCache105={};
+ return _applyLive103_105(rows,fileName);};
+const _resetLive103_105=EC.resetLive103;
+EC.resetLive103=()=>{EC._boardCache105={};return _resetLive103_105();};
 if(typeof document!=="undefined"){
  const panel103=()=>{
   const target=EC._getSelTarget91?EC._getSelTarget91():null;
   const probs=EC.probabilities103(D,target);
   const impact=EC.egyptImpactLive103(D,target,state.scenario);
   const warn=EC.earlyWarning103(D,target);
-  const fva=EC.forecastVsActual103(D);
+  const fva=null; /* V105: يُحسب عند الخمول لا عند الرسم */
   const liveOn=Object.keys(EC.LIVE103.rows).length>0;
   const arrow=v=>v>0?"▲":v<0?"▼":"■";
   return `<section class="card v103-live v104-live" aria-label="${T("المنصة الحية","Live platform")}">
@@ -13718,8 +13753,7 @@ if(typeof document!=="undefined"){
   <p><b>${T("الإنذار المبكر","Early warning")}: ${esc(warn.level)}</b> (${T("أحمر","red")} ${warn.counts.red} · ${T("أصفر","amber")} ${warn.counts.amber} · ${T("أخضر","green")} ${warn.counts.green})</p>
   <ul>${warn.signals.map(s=>`<li>${esc(T(s.ar,s.en))}</li>`).join("")}</ul>
   <p class="muted">${esc(T(warn.note_ar,warn.note_en))}</p>
-  <p><b>${T("توقع مقابل فعلي","Forecast vs actual")}:</b> ${fva.scored}/${fva.issued} ${T("مقيّمة","scored")} · ${fva.awaiting} ${T("بانتظار الفعلي","awaiting actual")}${fva.mae!=null?" · MAE "+EC.fmt(fva.mae,3):""}</p>
-  <p class="muted">${esc(fva.actualSource_ar)}</p></details>
+  <p id="v103Fva"><b>${T("توقع مقابل فعلي","Forecast vs actual")}:</b> ${T("جارٍ الحساب في الخلفية…","Computing in background…")}</p></details>
   <details><summary>${T("البيانات اليومية المرخصة — الحالة الصريحة","Licensed daily data — explicit status")}</summary>
   <ul>${EC.DAILY103.markets.map(m=>`<li><b>${esc(m.id)}</b> (${esc(m.status)}): ${esc(m.source_ar)} ${esc(m.blocker_ar)}</li>`).join("")}</ul>
   <p class="muted">${esc(EC.DAILY103.fredRejected_ar)} ${esc(EC.DAILY103.note_ar)}</p></details>
@@ -13745,8 +13779,24 @@ if(typeof document!=="undefined"){
   if(document.querySelector(".v103-live"))return;
   const grid=document.querySelector(".v92-grid");
   if(!grid||typeof grid.insertAdjacentHTML!=="function")return;
-  grid.insertAdjacentHTML("afterend",panel103());
-  paintImpact103();
+  /* V105: اللوحة الحية بعد أول رسم وتفاعل، لا تحجب التمرير/الأزرار */
+  const _mount103=()=>{if(document.querySelector(".v103-live"))return;
+   grid.insertAdjacentHTML("afterend",panel103());paintImpact103();
+   _bind103();};
+  if(typeof requestIdleCallback==="function")
+   requestIdleCallback(_mount103,{timeout:800});
+  else setTimeout(_mount103,60);
+  return;
+  function _bind103(){
+  const _fillFva=()=>{const el=document.querySelector("#v103Fva");
+   if(!el)return;try{const fva=EC.forecastVsActual103(D);
+    el.innerHTML="<b>"+T("توقع مقابل فعلي","Forecast vs actual")+":</b> "
+     +fva.scored+"/"+fva.issued+" "+T("مقيّمة","scored")+" · "
+     +fva.awaiting+" "+T("بانتظار الفعلي","awaiting actual")
+     +(fva.mae!=null?" · MAE "+EC.fmt(fva.mae,3):"")
+     +"<br><span class=muted>"+esc(fva.actualSource_ar)+"</span>";}catch(e){}};
+  if(typeof requestIdleCallback==="function")
+   requestIdleCallback(_fillFva,{timeout:3000});else setTimeout(_fillFva,400);
   document.querySelectorAll("[data-shock103]").forEach(el=>{
    if(el.addEventListener)el.addEventListener("input",()=>{
     const v=Number(el.value);
@@ -13778,5 +13828,6 @@ if(typeof document!=="undefined"){
    setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
   const jury=document.querySelector("#v103Jury");if(jury)jury.onclick=()=>{const on=document.body.classList.toggle("v103-jury");jury.setAttribute("aria-pressed",String(on));};const rst=document.querySelector("#v103Reset");
   if(rst)rst.onclick=()=>{EC.resetLive103();render();};
+  }
  }catch(e){/* طبقة حية: فشلها لا يكسر المنصة الأساسية */}};
 }

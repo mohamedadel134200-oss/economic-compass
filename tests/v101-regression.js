@@ -12,23 +12,23 @@ const css = fs.readFileSync("assets/style.css", "utf8");
 const idx = fs.readFileSync("index.html", "utf8");
 
 /* 5) unified stamp 104 */
-ok(EC.BUILD === "104" && EC.UI101.build === "101", "V101 EC.BUILD=103");
-ok(idx.includes('name="ec-build" content="104"')
-  && idx.includes("assets/app.js?v=104")
-  && idx.includes("assets/style.css?v=104")
-  && idx.includes("manifest.webmanifest?v=104"), "V101 index stamp 104");
-ok(fs.readFileSync("manifest.webmanifest", "utf8").includes("?v=104")
+ok(EC.BUILD === "105" && EC.UI101.build === "101", "V101 EC.BUILD=103");
+ok(idx.includes('name="ec-build" content="105"')
+  && idx.includes("assets/app.js?v=105")
+  && idx.includes("assets/style.css?v=105")
+  && idx.includes("manifest.webmanifest?v=105"), "V101 index stamp 104");
+ok(fs.readFileSync("manifest.webmanifest", "utf8").includes("?v=105")
   && !fs.readFileSync("manifest.webmanifest", "utf8").includes("?v=99"),
   "V101 manifest stamp 104");
 const sw = fs.readFileSync("sw.js", "utf8");
-ok(sw.includes("economic-compass-v104") && sw.includes("assets/app.js?v=104")
+ok(sw.includes("economic-compass-v105") && sw.includes("assets/app.js?v=105")
   && !sw.includes("?v=99"), "V101 service worker cache/assets 101");
-ok(!app.includes("?v=99") && app.includes('EC.BUILD="104"')
-  && app.includes("ec-purged-104"), "V101 app assets/purge stamp 104");
-ok(EC.openApiStatic({}).openapi.info.version === "V104",
+ok(!app.includes("?v=99") && app.includes('EC.BUILD="105"')
+  && app.includes("ec-purged-105"), "V101 app assets/purge stamp 104");
+ok(EC.openApiStatic({}).openapi.info.version === "V105",
   "V101 OpenAPI JS version V101");
 ok(fs.readFileSync("python/economic_compass.py", "utf8")
-  .includes('"version": "V104"'), "V101 OpenAPI Python version V101");
+  .includes('"version": "V105"'), "V101 OpenAPI Python version V101");
 for (const f of ["deploy/Dockerfile", ".github/workflows/pages.yml",
                  "assets/app.js", "python/economic_compass.py"])
   ok(fs.readFileSync(f, "utf8").includes("V101-CHANGELOG-AR.md"),

@@ -6,10 +6,10 @@ const EC = require("../assets/app.js");
 const fs = require("fs"), assert = require("assert");
 let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log("✓", m); };
 const D = JSON.parse(fs.readFileSync("data/data.json", "utf8"));
-ok(EC.BUILD === "104" && EC.UI103.build === "104" && EC.UI103.items === 7,
+ok(EC.BUILD === "105" && EC.UI103.build === "105" && EC.UI103.items === 7,
   "V103 items preserved, build 104");
-ok(fs.readFileSync("index.html", "utf8").includes('content="104"')
-  && fs.readFileSync("index.html", "utf8").includes("app.js?v=104"),
+ok(fs.readFileSync("index.html", "utf8").includes('content="105"')
+  && fs.readFileSync("index.html", "utf8").includes("app.js?v=105"),
   "V103 index stamp");
 /* 1 daily licensed honesty */
 ok(EC.DAILY103.activated === false && EC.DAILY103.markets.length === 4

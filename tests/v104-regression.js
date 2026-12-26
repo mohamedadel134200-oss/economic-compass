@@ -8,11 +8,11 @@ const D = JSON.parse(fs.readFileSync("data/data.json", "utf8"));
 const app = fs.readFileSync("assets/app.js", "utf8");
 const css = fs.readFileSync("assets/style.css", "utf8");
 const idx = fs.readFileSync("index.html", "utf8");
-ok(EC.BUILD === "104" && EC.UI104.build === "104" && EC.UI104.items === 7
+ok(EC.BUILD === "105" && EC.UI104.build === "105" && EC.UI104.items === 7
   && EC.UI104.visualFirst && EC.UI104.published === false,
   "V104 build 104, visual-first, 7 items, unpublished");
-ok(idx.includes('content="104"') && idx.includes("app.js?v=104")
-  && idx.includes("style.css?v=104"), "V104 index stamp 104");
+ok(idx.includes('content="105"') && idx.includes("app.js?v=105")
+  && idx.includes("style.css?v=105"), "V104 index stamp 104");
 /* base numbers preserved, all three months */
 const expect = {"2027-01-01":[95.30,3821,16.66,50.30],
  "2027-02-01":[106.19,3861.05,16.13,50.30],
