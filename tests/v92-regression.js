@@ -4,7 +4,7 @@
 const EC=require("../assets/app.js");const fs=require("fs"),assert=require("assert");
 let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log("✓",m)};
 const D=JSON.parse(fs.readFileSync("data/data.json","utf8"));
-ok(fs.readFileSync("assets/app.js","utf8").includes("EC.BUILD=\"101\""),"V92 layer retained, build stamp now 101");
+ok(fs.readFileSync("assets/app.js","utf8").includes("EC.BUILD=\"104\""),"V92 layer retained, build stamp now 104");
 const css=fs.readFileSync("assets/style.css","utf8");
 for(const s of ["grid-template-columns:1fr;gap:1rem","repeat(2,1fr)","repeat(4,1fr)",
  ".v92-point",".v92-change.is-up","prefers-reduced-motion","min-height:52px"])

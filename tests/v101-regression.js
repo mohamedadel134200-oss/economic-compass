@@ -1,7 +1,7 @@
 "use strict";
 /* V101 UX regression (V100 review): slogan contrast, browser-back to
    no-hash home preserving selected month, prices+month first,
-   unified nav/sidebar defaults, unified build stamp 102, simplify.
+   unified nav/sidebar defaults, unified build stamp 104, simplify.
    Numbers/report parity unchanged; zero approved forecasts. */
 const EC = require("../assets/app.js");
 const fs = require("fs"), vm = require("vm"), assert = require("assert");
@@ -11,24 +11,24 @@ const app = fs.readFileSync("assets/app.js", "utf8");
 const css = fs.readFileSync("assets/style.css", "utf8");
 const idx = fs.readFileSync("index.html", "utf8");
 
-/* 5) unified stamp 102 */
-ok(EC.BUILD === "102" && EC.UI101.build === "101", "V101 EC.BUILD=102");
-ok(idx.includes('name="ec-build" content="102"')
-  && idx.includes("assets/app.js?v=102")
-  && idx.includes("assets/style.css?v=102")
-  && idx.includes("manifest.webmanifest?v=102"), "V101 index stamp 102");
-ok(fs.readFileSync("manifest.webmanifest", "utf8").includes("?v=102")
+/* 5) unified stamp 104 */
+ok(EC.BUILD === "104" && EC.UI101.build === "101", "V101 EC.BUILD=103");
+ok(idx.includes('name="ec-build" content="104"')
+  && idx.includes("assets/app.js?v=104")
+  && idx.includes("assets/style.css?v=104")
+  && idx.includes("manifest.webmanifest?v=104"), "V101 index stamp 104");
+ok(fs.readFileSync("manifest.webmanifest", "utf8").includes("?v=104")
   && !fs.readFileSync("manifest.webmanifest", "utf8").includes("?v=99"),
-  "V101 manifest stamp 102");
+  "V101 manifest stamp 104");
 const sw = fs.readFileSync("sw.js", "utf8");
-ok(sw.includes("economic-compass-v102") && sw.includes("assets/app.js?v=102")
+ok(sw.includes("economic-compass-v104") && sw.includes("assets/app.js?v=104")
   && !sw.includes("?v=99"), "V101 service worker cache/assets 101");
-ok(!app.includes("?v=99") && app.includes('EC.BUILD="102"')
-  && app.includes("ec-purged-102"), "V101 app assets/purge stamp 102");
-ok(EC.openApiStatic({}).openapi.info.version === "V102",
+ok(!app.includes("?v=99") && app.includes('EC.BUILD="104"')
+  && app.includes("ec-purged-104"), "V101 app assets/purge stamp 104");
+ok(EC.openApiStatic({}).openapi.info.version === "V104",
   "V101 OpenAPI JS version V101");
 ok(fs.readFileSync("python/economic_compass.py", "utf8")
-  .includes('"version": "V102"'), "V101 OpenAPI Python version V101");
+  .includes('"version": "V104"'), "V101 OpenAPI Python version V101");
 for (const f of ["deploy/Dockerfile", ".github/workflows/pages.yml",
                  "assets/app.js", "python/economic_compass.py"])
   ok(fs.readFileSync(f, "utf8").includes("V101-CHANGELOG-AR.md"),

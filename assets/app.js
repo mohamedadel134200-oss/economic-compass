@@ -2576,7 +2576,7 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
  <a class=skiplink href="#main" id=skipLink>${T("تخطَّ إلى المحتوى","Skip to content")}</a>
  <div id=storeWarn class="notice err" role=alert hidden></div>
  <header class=top><button class=ghost id=menuBtn aria-label="${T("القائمة","Menu")}" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
- <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=102" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=104" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=brand><h1>${T("بوصلة الاقتصاد","Economic Compass")}</h1>
  <p>${T("افهم الحاضر، اختبر المستقبل، وقارن قراراتك قبل تنفيذها","Reading indicators, anticipating the future")}</p>
  <div class=team>${T("فريق بوصلة القرار","Decision Compass Team")}</div></div>
@@ -2757,7 +2757,7 @@ VIEWS.home=()=>{const fx=EC.fxRef(2,5);
  <p class=hero-actions><button class="gold btn-lg" data-go=whatif>${T("جرّب أزمة طاقة","Try an energy crisis")}</button>
  <button class=btn-lg data-go=ops>${T("افتح المنصة","Open platform")}</button>
  <button class="ghost-light btn-lg" data-go=method>${T("المنهجية والحدود","Methodology & limits")}</button></p></div>
- <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=102" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=104" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=hero-meta><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span><span>${T("تاريخ المعرفة","As of")} <b>${esc(D.as_of)}</b></span>
  <span>${T("فجوة افتراضية","Hypothetical gap")} <b>${EC.fmt(fx.gap)} ${T("مليار دولار","bn USD")}</b></span>
  <span>${T("متبقٍ افتراضي بعد تمويل 2 مليار","Hypothetical residual after 2bn")} <b>${EC.fmt(fx.residual)} ${T("مليار","bn")}</b></span></div></div></div>
@@ -4787,7 +4787,7 @@ VIEWS.home=()=>{const r=curR();const all=Object.values(ALL());
  </div><p class="persona-benefit"><b>${T("ماذا تستفيد؟","What do you gain?")}</b> ${T(persona[4],persona[5])}</p>
  <p class="muted">${T("تجربتك مضبوطة كـ","Your experience is set as")} <b>${T(persona[1],persona[2])}</b> —
  <button data-go="${persona[3]}">${T("ابدأ من الشاشة الأنسب","Start at the best screen")}</button></p></details></div>
- <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=102" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
+ <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=104" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
  <div class="hero-meta"><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span>
  <span>${T("فجوة سيناريوك","Your scenario gap")} <b>${EC.fmt(r.fx.gap)} ${T("مليار $","$bn")}</b></span>
  <span>${T("متبقٍ بسيناريوك","Your residual")} <b>${EC.fmt(r.fx.residual)}</b></span>
@@ -4838,6 +4838,7 @@ VIEWS.home=()=>{const r=curR();const all=Object.values(ALL());
   ${ev.map(e=>`<p>${esc(e.date)} — ${esc(e.title)} ${e.confirmed?"✓":T("(غير مؤكد)","(unconfirmed)")}</p>`).join("")}
   <p><button data-go="calendar">${T("افتح التقويم","Open calendar")}</button></p></div></div>
  <div class="card"><h3>${T("آخر التغيرات","Latest changes")}</h3>
+  <details class="v104-fold"><summary>${T("الاحتمالات والنطاقات","Probabilities and bands")}</summary>
   <div class="tblwrap"><table><tr><th>${T("السلسلة","Series")}</th><th>${T("أحدث","Latest")}</th><th>${T("السابق","Previous")}</th><th>${T("إتاحة","Available")}</th></tr>
   ${all.filter(s=>s.latest).sort((a,b)=>a.latest.available_date<b.latest.available_date?1:-1).slice(0,6)
    .map(s=>`<tr><td>${esc(sLabel(s))}</td><td>${EC.fmt(s.latest.value,2)} ${esc(EC.unitLabel(s.unit,lang))}</td>
@@ -5128,7 +5129,8 @@ render=function(){_origRender();bindXray($("#main"));
     $("#altOut").innerHTML=`<div class="notice ${res.choice?"okn":""}">${res.choice
      ?T("الاختيار بسيناريوك: ","Choice on your scenario: ")+`<b>${esc(res.choice.name)}</b> — ${T("متبقٍ","residual")} ${EC.fmt(res.choice.residual)}، ${T("ذروة متبقية","peak residual")} ${EC.fmt(res.choice.peakResidual)}`
      :T("تعادل كامل بلا اختيار صامت: ","Full tie, no silent choice: ")+res.tied.map(x=>esc(x.name)).join("، ")}</div>
-    <div class="tblwrap"><table><tr><th>${T("بديل","Alt")}</th><th>${T("متبقٍ","Residual")}</th>
+    <details class="v104-fold"><summary>${T("الاحتمالات والنطاقات","Probabilities and bands")}</summary>
+  <div class="tblwrap"><table><tr><th>${T("بديل","Alt")}</th><th>${T("متبقٍ","Residual")}</th>
     <th>${T("ذروة متبقية","Peak res.")}</th><th>${T("مهيمن عليه؟","Dominated")}</th></tr>
     ${res.scored.map(s=>`<tr><td>${esc(s.name)}</td><td>${EC.fmt(s.residual)}</td>
     <td>${EC.fmt(s.peakResidual)}</td><td>${s.dominated?"✓":"—"}</td></tr>`).join("")}</table></div>`};}
@@ -5448,7 +5450,7 @@ VIEWS.home=()=>{const r=curR();
   <p class="herowarn" role="note">${T("نسخة بحثية تجريبية: الأرقام الافتراضية موسومة، ولا توقعات معتمدة ولا اعتماد حكومي.",
   "Experimental research: hypothetical figures are labelled; no approved forecasts, no government approval.")}</p>
   </div>
-  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=102" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
+  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=104" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
   </div><svg class="motif-wave" aria-hidden="true" focusable="false" viewBox="0 0 600 24" preserveAspectRatio="none"><path d="M0 10 Q37.5 1 75 10 T150 10 T225 10 T300 10 T375 10 T450 10 T525 10 T600 10" fill="none" stroke="currentColor" stroke-width="2"/></svg></section>
   ${(()=>{const card=c=>`<button class="card v19-choice" data-go="${c[0]}">${v19Icon(c[0])}
    <b>${T(c[1],c[2])}</b><span>${T(c[3],c[4])}</span></button>`;
@@ -5739,6 +5741,7 @@ function calcPolicy(){const custom={name:T("سياستك","Your policy"),fin:num
  $("#poOut").innerHTML=`<div class="notice ${r.choice?"okn":""}">${r.choice
    ?T("الأفضل بمعايير معلنة: ","Best by declared criteria: ")+"<b>"+esc(r.choice.name)+"</b>"
    :T("تعادل كامل بلا اختيار صامت: ","Full tie, no silent choice: ")+r.tied.map(x=>esc(x.name)).join("، ")}</div>
+  <details class="v104-fold"><summary>${T("الاحتمالات والنطاقات","Probabilities and bands")}</summary>
   <div class="tblwrap"><table><tr><th>${T("سياسة","Policy")}</th><th>${T("متبقٍ","Residual")}</th>
   <th>${T("ذروة بعد التمويل","Peak after")}</th><th>${T("تكلفة","Cost")}</th><th>${T("شهر","Month")}</th><th>${T("مهيمن عليها؟","Dominated?")}</th></tr>
   ${r.scored.map(s=>`<tr><td>${esc(s.name)}</td><td>${EC.fmt(s.residual)}</td><td>${EC.fmt(s.peakAfter)}</td>
@@ -6064,7 +6067,8 @@ function calcPeers(){const r=EC.peerCompare(peerRows39());lastLab39.peers=r;
    [r.indicators.length,T("مؤشرات أقران في اللقطة","Peer indicators in snapshot")],
    [usable.filter(x=>x.egypt).length+" / "+usable.length,T("مصر في المؤشرات القابلة للمقارنة","Egypt in comparable indicators")]])
   +usable.map(x=>`<h3>${T(x.label_ar,x.label_en)} (${esc(x.units[0]||"")})</h3>
-   <div class="tblwrap"><table><tr><th>${T("# (الأعلى أولًا، لا الأفضل)","# (highest first, not best)")}</th><th>${T("الدولة","Country")}</th><th>${T("القيمة","Value")}</th><th>${T("الفترة","Period")}</th><th>${T("المصدر","Source")}</th></tr>
+   <details class="v104-fold"><summary>${T("الاحتمالات والنطاقات","Probabilities and bands")}</summary>
+  <div class="tblwrap"><table><tr><th>${T("# (الأعلى أولًا، لا الأفضل)","# (highest first, not best)")}</th><th>${T("الدولة","Country")}</th><th>${T("القيمة","Value")}</th><th>${T("الفترة","Period")}</th><th>${T("المصدر","Source")}</th></tr>
    ${x.peers.map(p=>`<tr><td>${p.rank}</td><td>${esc(T(p.label_ar,p.label_en))}${p.isEgypt?" ("+T("مصر","Egypt")+")":""}</td>
    <td>${EC.fmt(p.value,2)}</td><td>${esc(p.period)}</td><td class="muted">${esc(EC.publicText(p.source,lang,state.mode==="pro"))}</td></tr>`).join("")}</table></div>
    <p class="muted">${T("وسيط الأقران","Peer median")} ${EC.fmt(x.median,2)}${x.egypt?" · "+T("فجوة مصر عن الوسيط","Egypt gap to median")+" "+EC.fmt(x.egyptGapToMedian,2)
@@ -7083,14 +7087,14 @@ if(typeof window!=="undefined"&&window.addEventListener)
 /* V71.7: build stamp must match index.html ec-build. A mixed stale
    shell (fresh index + old app.js or vice versa, the live diagonal
    chart failure) purges platform caches + SW once and reloads. */
-EC.BUILD="102";
+EC.BUILD="104";
 if(typeof document!=="undefined"&&typeof location!=="undefined"){
  const meta=document.querySelector('meta[name="ec-build"]');
  const pageBuild=meta&&meta.getAttribute("content");
  let purged=false;
- try{purged=sessionStorage.getItem("ec-purged-102")==="1"}catch(e){}
+ try{purged=sessionStorage.getItem("ec-purged-104")==="1"}catch(e){}
  if(pageBuild&&pageBuild!==EC.BUILD&&!purged){
-  try{sessionStorage.setItem("ec-purged-102","1")}catch(e){}
+  try{sessionStorage.setItem("ec-purged-104","1")}catch(e){}
   const done=()=>location.reload();
   const jobs=[];
   if(typeof caches!=="undefined")jobs.push(caches.keys().then(ks=>Promise.all(
@@ -8652,7 +8656,7 @@ EC.archiveCompare=(a,b)=>{
 EC.openApiStatic=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
  const doc={openapi:"3.1.0",
   info:{title:"Economic Compass — static data & local engines",
-   version:"V102",
+   version:"V104",
    description:"Static GitHub Pages demo. The only HTTP resource is "
     +"data/data.json. All V20-V71 engines run locally in the browser or "
     +"the downloadable Python package; there is NO live API server, "
@@ -9133,7 +9137,7 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "# Economic Compass static image only: no secrets, no database.",
   "FROM nginx:1.27-alpine",
   "COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf",
-  "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE TRACKB-MODEL-COMPETITION-AR.md V88-CHANGELOG-AR.md V88-TRACKA-CHANGELOG-AR.md V88-TRACKB-CHANGELOG-AR.md V88-TRACKC-CHANGELOG-AR.md V88-TRACKD-CHANGELOG-AR.md V89-CHANGELOG-AR.md V90-CHANGELOG-AR.md V90.1-CHANGELOG-AR.md V91-CHANGELOG-AR.md V92-CHANGELOG-AR.md V93-CHANGELOG-AR.md V94-CHANGELOG-AR.md V95-CHANGELOG-AR.md V96-CHANGELOG-AR.md V97-CHANGELOG-AR.md V98-CHANGELOG-AR.md V99-CHANGELOG-AR.md V100-DESIGN-SYSTEM-AR.md V101-CHANGELOG-AR.md V102-CHANGELOG-AR.md V102-ACCURACY-PROTOCOL-AR.md V91-MULTIVARIATE-AR.md V91-TRACKB-AUDIT-AR.md V90-DATA-SOURCES-AR.md V90-USER-TEST-PROTOCOL-AR.md V90-PERMISSION-REQUESTS-AR.md SECURITY.md NO-FORGETTING-LEDGER-AR.md P0-DEFINITIONS-UNAPPROVED-AR.md UPDATE-ACTIVATION-OWNER-AR.md /usr/share/nginx/html/",
+  "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE TRACKB-MODEL-COMPETITION-AR.md V88-CHANGELOG-AR.md V88-TRACKA-CHANGELOG-AR.md V88-TRACKB-CHANGELOG-AR.md V88-TRACKC-CHANGELOG-AR.md V88-TRACKD-CHANGELOG-AR.md V89-CHANGELOG-AR.md V90-CHANGELOG-AR.md V90.1-CHANGELOG-AR.md V91-CHANGELOG-AR.md V92-CHANGELOG-AR.md V93-CHANGELOG-AR.md V94-CHANGELOG-AR.md V95-CHANGELOG-AR.md V96-CHANGELOG-AR.md V97-CHANGELOG-AR.md V98-CHANGELOG-AR.md V99-CHANGELOG-AR.md V100-DESIGN-SYSTEM-AR.md V101-CHANGELOG-AR.md V102-CHANGELOG-AR.md V102-ACCURACY-PROTOCOL-AR.md V103-CHANGELOG-AR.md V104-CHANGELOG-AR.md V91-MULTIVARIATE-AR.md V91-TRACKB-AUDIT-AR.md V90-DATA-SOURCES-AR.md V90-USER-TEST-PROTOCOL-AR.md V90-PERMISSION-REQUESTS-AR.md SECURITY.md NO-FORGETTING-LEDGER-AR.md P0-DEFINITIONS-UNAPPROVED-AR.md UPDATE-ACTIVATION-OWNER-AR.md /usr/share/nginx/html/",
   "COPY assets/app.js assets/style.css assets/logo.jpg assets/icon-192.png assets/icon-512.png assets/icon-maskable-512.png assets/apple-touch-icon.png /usr/share/nginx/html/assets/",
   "COPY data/data.json data/licensed-history-embedded.csv data/forecast-core.json data/forecast-core.csv data/trackb-model-competition.json data/multivariate-v91.json /usr/share/nginx/html/data/",
   "COPY data/public-updates/ /usr/share/nginx/html/data/public-updates/",
@@ -11729,6 +11733,7 @@ const chartHTML88=id=>{const c=EC.homeChart88(D,id);
  return `<figure class="chartfig v88-chart" tabindex="0">${EC.chartCanvas(spec,lang)}
   <figcaption class="muted">${esc(T(c.legend_ar,c.legend_en))} · ${esc(EC.publicText(c.source,lang,state.mode==="pro"))} | ${esc(c.licence)}</figcaption></figure>
   <details><summary>${T("جدول بيانات الرسم (بديل نصي)","Chart data table (text alternative)")}</summary>
+  <details class="v104-fold"><summary>${T("الاحتمالات والنطاقات","Probabilities and bands")}</summary>
   <div class="tblwrap"><table><tr><th>${T("الفترة","Period")}</th><th>${T("الأفق شهر","Horizon mo")}</th>
   <th>${T("النقطة","Point")}</th><th>${T("نطاق 80٪","80% band")}</th><th>${T("الحالة","State")}</th></tr>${rows}</table></div></details>`;};
 const homeStrip88=()=>{const b=brief88(),risk=EC.egyptRisk88(D),al=EC.alerts88(D),
@@ -12223,61 +12228,106 @@ if(typeof document!=="undefined"){
    "11":"نوفمبر","12":"ديسمبر"};
   return lang==="en"?m:(ar[m.slice(5)]+" "+m.slice(0,4));};
  const modelLabel90=id=>EC.modelLabel90(id,lang);
+ const ICON104={
+  brent:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7c3.2 4.1 6 7.6 6 11a6 6 0 1 1-12 0c0-3.4 2.8-6.9 6-11z" fill="currentColor"/></svg>',
+  gold:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 5h7.6l1.7 4H6.5zM3.6 11h7.6l1.7 4H1.9zM12.8 11h7.6l1.7 4h-11zM8.2 17h7.6l1.7 4h-11z" fill="currentColor"/></svg>',
+  lng_japan:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.8 4.2-3.4 5.6-3.4 9a3.4 3.4 0 0 0 6.8 0c0-1.2-.5-2.2-1.2-3.2 2.5 1.6 4 3.9 4 6.4a6.2 6.2 0 1 1-12.4 0C5.8 8.4 11 6.4 12 2z" fill="currentColor"/></svg>',
+  usd_egp_monthly:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 5v14M15.2 7.6c-.7-1-1.9-1.4-3.2-1.4-2 0-3.4 1-3.4 2.5 0 3.4 7 1.8 7 4.7 0 1.5-1.6 2.6-3.6 2.6-1.4 0-2.7-.6-3.4-1.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'};
+ const SHORT104={brent:["برنت","Brent"],gold:["الذهب","Gold"],
+  lng_japan:["الغاز","LNG"],usd_egp_monthly:["الدولار","USD/EGP"]};
+ const probUp104=(c,n)=>{const sigma=Math.abs(n.hi-n.lo)/(2*1.2815515655446004);
+  if(!(sigma>0)||typeof EC._phi103!=="function")return null;
+  return Math.max(0,Math.min(100,EC._phi103((n.point-c.lastValue)/sigma)*100));};
  const card89=c=>{const n=c.next;
-  if(!n||n.point==null)return `<div class="card market-card v89-card v91-card"><h3>${esc(T(c.ar,c.en))}</h3>${stateTag82("insufficient")}<p class="notice">${T("امتناع معلن — بيانات غير كافية لإصدار نقطة لهذا الهدف.","Declared abstention — insufficient data for a point at this target.")}</p>${c.blockedNote_ar?`<details><summary>${T("التفاصيل المتقدمة","Advanced details")}</summary><p class="muted">${esc(T(c.blockedNote_ar,c.blockedNote_en))}</p></details>`:""}</div>`;
-  /* V91: بطاقة بسيطة للمستخدم العادي — آخر سعر/توقع الشهر المختار/
-     التغير/النطاق/الحالة + 3 أزرار؛ المصادر والتراخيص والمقاييس
-     والتحذيرات التفصيلية داخل «التفاصيل المتقدمة» بلا حذف. */
-  return `<div class="card market-card v89-card v91-card v92-card" data-market="${esc(c.id)}"><div class="v92-card-head"><h3>${esc(T(c.ar,c.en))}</h3>
-  ${stateTag82(c.state)}</div>
-  <p class="v92-last">${T("آخر سعر متاح","Last available")}: <b>${EC.fmt(c.lastValue,2)}</b> ${esc(EC.unitLabel(c.unit,lang))} <span class="muted">(${esc(monthName89(c.lastPeriod))})</span></p>
-  <p class="v92-forecast"><span class="v92-forecast-label">${T("توقع","Forecast")} ${esc(monthName89(n.targetPeriod))}</span>: <b class="v92-point">${EC.fmt(n.point,2)}</b>
-   <span class="v92-change ${n.pctVsLast>0?"is-up":n.pctVsLast<0?"is-down":"is-flat"}">${n.pctVsLast>0?"▲":n.pctVsLast<0?"▼":"■"} ${EC.fmt(n.pctVsLast,2)}%</span></p>
-  <p class="muted v92-band">${T("النطاق التقديري 80%","Estimated 80% band")}: ${EC.fmt(n.lo,2)} – ${EC.fmt(n.hi,2)}</p>
-  ${c.age&&c.age.level==="stale"?`<p class="notice">${T("بيانات قديمة — ليست سعر اليوم","Stale data — not today's price")} (${c.age.ageDays} ${T("يومًا","days")})</p>`:""}
-  <p class="v92-card-actions"><button data-go="forecast84">${T("لماذا؟","Why?")}</button>
-  <button data-chart91="${esc(c.id)}">${T("الرسم البياني","Chart")}</button>
-  <button data-go="whatif">${T("التأثير على مصر","Egypt impact")}</button></p>
-  <details class="v91-advanced"><summary>${T("التفاصيل المتقدمة","Advanced details")}</summary>
-  <p class="muted">${T("آخر فترة","Last period")} ${esc(c.lastPeriod)} · ${T("متاح","available")} ${esc(c.lastAvailable)}
+  if(!n||n.point==null)return `<div class="card market-card v89-card v91-card v104-card" data-market="${esc(c.id)}"><div class="v104-card-top"><span class="v104-icon">${ICON104[c.id]||""}</span><h3>${esc(T((SHORT104[c.id]||[])[0]||c.ar,(SHORT104[c.id]||[])[1]||c.en))}</h3>${stateTag82("insufficient")}</div><p class="notice">${T("امتناع معلن — بيانات غير كافية لإصدار نقطة لهذا الهدف.","Declared abstention — insufficient data for a point at this target.")}</p>${c.blockedNote_ar?`<details><summary>${T("التفاصيل المتقدمة","Advanced details")}</summary><p class="muted">${esc(T(c.blockedNote_ar,c.blockedNote_en))}</p></details>`:""}</div>`;
+  /* V104: بطاقة بصرية — أيقونة واسم قصير ورقم كبير وشريط احتمال
+     صعود وآخر سعر وشارة تغير؛ كل الشرح والمصادر والمقاييس داخل
+     «التفاصيل» مطوية بلا حذف (بنود V103 السبعة محفوظة). */
+  const pu=probUp104(c,n);
+  const tri=n.pctVsLast>0?'<svg viewBox="0 0 12 12" aria-hidden="true"><polygon points="6,1 11,10 1,10" fill="currentColor"/></svg>'
+   :n.pctVsLast<0?'<svg viewBox="0 0 12 12" aria-hidden="true"><polygon points="6,11 1,2 11,2" fill="currentColor"/></svg>'
+   :'<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="5" width="10" height="2.4" rx="1.2" fill="currentColor"/></svg>';
+  return `<div class="card market-card v89-card v91-card v92-card v104-card" data-market="${esc(c.id)}">
+  <div class="v104-card-top"><span class="v104-icon v104-icon-${esc(c.id)}">${ICON104[c.id]||""}</span>
+  <span class="v104-name"><h3>${esc(T((SHORT104[c.id]||[])[0]||c.ar,(SHORT104[c.id]||[])[1]||c.en))}</h3>
+  <small>${esc(monthName89(n.targetPeriod))}</small></span>${stateTag82(c.state)}</div>
+  <p class="v104-point v92-point" aria-label="${T("توقع","Forecast")} ${esc(monthName89(n.targetPeriod))}">${EC.fmt(n.point,2)}</p>
+  ${pu==null?"":`<p class="v104-prob"><span>${T("صعود","Up")} <b>${EC.fmt(pu,0)}%</b></span>
+  <span class="v104-bar" role="img" aria-label="${T("احتمال الصعود الوصفي غير المعاير","Descriptive uncalibrated probability of rising")} ${EC.fmt(pu,0)}%"><i style="width:${EC.fmt(pu,1)}%"></i></span></p>`}
+  <p class="v104-foot"><span class="v104-now">${T("الآن","Now")} <b>${EC.fmt(c.lastValue,2)}</b></span>
+  <span class="v92-change ${n.pctVsLast>0?"is-up":n.pctVsLast<0?"is-down":"is-flat"}">${tri} ${n.pctVsLast>0?"+":""}${EC.fmt(n.pctVsLast,2)}%</span></p>
+  ${c.age&&c.age.level==="stale"?`<p class="notice v104-stale">${T("بيانات قديمة — ليست سعر اليوم","Stale data — not today's price")} (${c.age.ageDays} ${T("يومًا","days")})</p>`:""}
+  <details class="v91-advanced v104-details"><summary>${T("التفاصيل","Details")}</summary>
+  <p class="muted">${esc(T(c.ar,c.en))} · ${T("آخر سعر متاح","Last available")}: <b>${EC.fmt(c.lastValue,2)}</b> ${esc(EC.unitLabel(c.unit,lang))} (${esc(monthName89(c.lastPeriod))})
+  <br>${T("النطاق التقديري 80%","Estimated 80% band")}: ${EC.fmt(n.lo,2)} – ${EC.fmt(n.hi,2)}${pu==null?"":" · "+T("احتمال صعود وصفي غير معاير","Descriptive uncalibrated P(up)")+" "+EC.fmt(pu,1)+"%"}
+  <br>${T("آخر فترة","Last period")} ${esc(c.lastPeriod)} · ${T("متاح","available")} ${esc(c.lastAvailable)}
   ${c.age?`<br>${esc(T(c.age.warning_ar,c.age.warning_en))}`:""}
   ${c.currentMonthEstimate?`<br>${T("تقدير الشهر الجاري","Current-month estimate")} (${esc(monthName89(c.currentMonthEstimate.targetPeriod))}): <b>${EC.fmt(c.currentMonthEstimate.point,2)}</b> — ${T("آني موسوم، ليس توقعًا مستقبليًا","labelled nowcast, not a future forecast")}`:""}
   <br>${T("التغير مقابل آخر سعر","Change vs last price")} ${esc(monthName89(c.lastPeriod))} · ${T("النموذج المستخدم فعليًا","Actual model used")} ${esc(modelLabel90(n.pointModel))}${n.pointModel==="M0_last_value"?" — "+T("النقطة المرجعية تساوي آخر قيمة عمدًا","reference point intentionally equals last value"):""} · MAE ${EC.fmt(n.pointMae,3)} (n=${n.n}) · ${n.effectiveSteps} ${T("خطوة من آخر بيانات","steps from last data")}</p>
   ${n.rejected?`<p class="muted">${T("النموذج المرفوض بالثبات (منفصل)","Stability-rejected model (separate)")}: ${esc(modelLabel90(n.rejected.model))} ${EC.fmt(n.rejected.rawPoint,2)} — ${esc(T(n.rejected.reason_ar,n.rejected.reason_en))}</p>`:""}
   ${c.blockedNote_ar?`<p class="muted">${esc(T(c.blockedNote_ar,c.blockedNote_en))}</p>`:""}
   <p class="muted">${esc(EC.publicText(c.source,lang,state.mode==="pro"))} | ${esc(c.licence)}</p>
-  <p><button data-go="forecast84" class="gold">${T("تفاصيل المحركات","Engine details")}</button></p>
+  <p class="v92-card-actions"><button data-go="forecast84">${T("لماذا؟","Why?")}</button>
+  <button data-chart91="${esc(c.id)}">${T("الرسم البياني","Chart")}</button>
+  <button data-go="whatif">${T("التأثير على مصر","Egypt impact")}</button></p>
   </details></div>`;};
  const home89=()=>{const u=EC.unifiedBoard89(D,selTarget89);
   selTarget89=u.selectedTarget;
   const _card=u.cards.find(c=>c.id===selMarket89);
   const _hist=EC._hist88?EC._hist88(D,selMarket89):null;
   const chart=(_hist&&_card)?{unit:_card.unit,legend_ar:"متصل: تاريخ مرخص · متقطع: أهداف مستقبلية موحدة يناير–مارس · مظلل: نطاق 80٪ وصفي",legend_en:"Solid: licensed history · Dashed: unified Jan-Mar future targets · Shaded: descriptive 80% band",spec:{kind:"forecast88",unit:_card.unit,history:_hist.rows.slice(-36).map(x=>[x[0],x[1]]),forecast:_card.future.map(f=>({period:f.targetPeriod,point:f.point,lo:f.lo,hi:f.hi,state:f.state})),title_ar:_card.ar,title_en:_card.en}}:null;
-  return `<section data-suppress="v88-home" class="card markets82 v89-home v92-home v101-home" aria-label="${T("الأسواق الأربعة","Four markets")}">
-  <div class="v101-home-head"><img class="hero-logo" width="44" height="44" src="assets/logo.jpg?v=102" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
-  <h2>${T("الأسواق الأربعة","Four markets")} — ${esc(T(u.slogan_ar,u.slogan_en))}</h2>
-  <span class="v101-home-meta">${T("إصدار","Issue")} ${esc(u.issueDate)} · ${T("صفر توقعات معتمدة","Zero approved forecasts")}</span></div>
-  <svg class="motif-wave" aria-hidden="true" focusable="false" viewBox="0 0 600 24" preserveAspectRatio="none"><path d="M0 10 Q37.5 1 75 10 T150 10 T225 10 T300 10 T375 10 T450 10 T525 10 T600 10" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-  <p class="v92-months" role="group" aria-label="${T("اختر شهر التوقع المستقبلي","Choose future target month")}">
+  /* V104: أثر مصر + إنذار كبطاقة كحلية برقم كبير بجانب الرسم؛
+     الحساب نفسه من محركي V103 بلا تغيير أرقام. */
+  const _im=(typeof EC.egyptImpactLive103==="function")
+   ?EC.egyptImpactLive103(D,u.selectedTarget,state.scenario):null;
+  const _warn=(typeof EC.earlyWarning103==="function")
+   ?EC.earlyWarning103(D,u.selectedTarget):null;
+  const _brentProb=(()=>{const b=u.cards[0];
+   return b&&b.next?probUp104(b,b.next):null;})();
+  return `<section data-suppress="v88-home" class="card markets82 v89-home v92-home v101-home v104-home" aria-label="${T("الأسواق الأربعة","Four markets")}">
+  <div class="v104-head"><img class="hero-logo v104-logo" width="52" height="52" src="assets/logo.jpg?v=104" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+  <div class="v104-head-text">
+  <h2>${T("أين تتجه الأسعار؟","Where are prices heading?")}</h2>
+  <p class="v104-head-sub">${esc(T(u.slogan_ar,u.slogan_en))} · ${esc(monthName89(u.selectedTarget))}</p></div>
+  <span class="v104-zero"><b>0</b> ${T("توقعات معتمدة","approved forecasts")}</span></div>
+  <svg class="motif-wave v104-wave" aria-hidden="true" focusable="false" viewBox="0 0 600 24" preserveAspectRatio="none"><path d="M0 10 Q37.5 1 75 10 T150 10 T225 10 T300 10 T375 10 T450 10 T525 10 T600 10" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+  <p class="v92-months v104-months" role="group" aria-label="${T("اختر شهر التوقع المستقبلي","Choose future target month")}">
   ${u.futureTargets.map(t=>`<button data-target89="${t.targetPeriod}" class="${t.targetPeriod===u.selectedTarget?"gold":""}" aria-pressed="${t.targetPeriod===u.selectedTarget}">${esc(monthName89(t.targetPeriod))}</button>`).join(" ")}</p>
-  <div class="grid v92-grid">${u.cards.map(card89).join("")}</div>
-  <p class="muted v101-issue-meta">${T("تاريخ إصدار التوقع","Forecast issue date")}: ${esc(u.issueDate)} ·
+  <div class="grid v92-grid v104-grid">${u.cards.map(card89).join("")}</div>
+  <div class="v104-row">
+  <div class="card v89-chart v92-chart v104-chart">
+  <div class="v104-chart-head"><h3>${_card?esc(T((SHORT104[_card.id]||[])[0]||_card.ar,(SHORT104[_card.id]||[])[1]||_card.en)):""}</h3>
+  ${_card&&_card.next?`<b class="v104-chart-point">${EC.fmt(_card.next.point,2)}</b>`:""}</div>
+  <p class="v92-markets" role="group" aria-label="${T("اختر سوق الرسم","Choose chart market")}">${u.cards.map(c=>`<button data-market89="${c.id}" aria-pressed="${c.id===selMarket89}" class="${c.id===selMarket89?"gold":""}">${esc(T((SHORT104[c.id]||[])[0]||c.ar,(SHORT104[c.id]||[])[1]||c.en))}</button>`).join(" ")}</p>
+  ${chart?`<figure class="chartfig v89-chart" tabindex="0">${EC.chartCanvas(chart.spec,lang)}</figure>
+  <p class="muted v104-chart-legend">${esc(T(chart.legend_ar,chart.legend_en))} · ${T("النقاط المستقبلية في الرسم من المصدر الموحد","Future chart points from the unified source")}: ${(_card?_card.future:[]).map(f=>esc(monthName89(f.targetPeriod))+" "+(f.point==null?T("امتناع","abstain"):EC.fmt(f.point,2))).join(" · ")}</p>`
+   :`<p class="notice">${T("الرسم غير متاح لهذا السوق — امتناع معلن.","Chart unavailable for this market — declared abstention.")}</p>`}
+  </div>
+  ${_im?`<aside class="v104-impact" aria-label="${T("أثر مصر الحي الافتراضي","Live hypothetical Egypt impact")}">
+  <p class="v104-impact-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 22 20H2z" fill="currentColor"/><circle cx="19" cy="5" r="2.4" fill="currentColor"/></svg> ${T("أثر مصر","Egypt impact")}</p>
+  <p class="v104-impact-num">${EC.fmt(_im.live.residual,3)}</p>
+  <p class="v104-impact-unit">${T("مليار دولار متبقٍّ — افتراضي","$bn residual — hypothetical")}</p>
+  <p class="v104-impact-bar" role="img" aria-label="${T("الفجوة","Gap")} ${EC.fmt(_im.live.gap,3)}"><i style="width:${_im.live.gap>0?Math.max(4,Math.min(100,_im.live.residual/_im.live.gap*100)):4}%"></i></p>
+  <p class="v104-impact-gap">${T("الفجوة","Gap")} <b>${EC.fmt(_im.live.gap,3)}</b></p>
+  ${_warn?`<p class="v104-warn v104-warn-${esc(_warn.level)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 23 21H1z" fill="currentColor"/><rect x="11" y="10" width="2" height="6" fill="#0B1930"/><rect x="11" y="17.4" width="2" height="2" fill="#0B1930"/></svg> ${T("تنبيه مبكر","Early warning")}${_brentProb==null?"":" <b>"+EC.fmt(_brentProb,0)+"%</b>"}</p>`:""}
+  </aside>`:""}
+  </div>
+  <p class="v92-cta v104-actions">
+  <button data-go="exec79" class="gold v104-action-main"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> ${T("التقرير","Report")}</button>
+  <button data-go="whatif"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 22 20H2z" fill="currentColor"/></svg> ${T("أثر مصر","Egypt impact")}</button>
+  <button data-go="forecast84"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 9.2A2.6 2.6 0 1 1 12 12v1.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.3" fill="currentColor"/></svg> ${T("لماذا؟","Why?")}</button>
+  <button type="button" data-upload104="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 20h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg> ${T("ارفع بيانات","Upload data")}</button></p>
+  <details class="v104-more"><summary>${T("تفاصيل الإصدار والمصدر","Issue and source details")}</summary>
+  <p class="muted">${T("تاريخ إصدار التوقع","Forecast issue date")}: ${esc(u.issueDate)} ·
   ${u.currentMonth?T("الشهر الجاري","Current month")+" "+esc(monthName89(u.currentMonth.targetPeriod))+" "+T("تقدير آني فقط","nowcast only")+" ·":""}
   ${T("صفر توقعات معتمدة","Zero approved forecasts")}</p>
   ${(()=>{const today=EC.cairoToday901();return u.issueDate&&today>u.issueDate?`<p class="notice" role="status">${T("لقطة صادرة","Snapshot issued")} ${esc(u.issueDate)} — ${T("ليست محدثة اليوم؛ الأعمار والأهداف محسوبة عند الإصدار والتحديث المجدول غير مفعّل.","not updated today; ages/targets computed at issue and scheduled update is not active.")}</p>`:""})()}
-  <div class="card v89-chart v92-chart"><h3>${T("الرسم الرئيسي — تاريخ وتوقع","Main chart — history and forecast")}</h3>
-  <p class="v92-markets" role="group" aria-label="${T("اختر سوق الرسم","Choose chart market")}">${u.cards.map(c=>`<button data-market89="${c.id}" aria-pressed="${c.id===selMarket89}" class="${c.id===selMarket89?"gold":""}">${esc(T(c.ar,c.en))}</button>`).join(" ")}</p>
-  ${chart?`<figure class="chartfig v89-chart" tabindex="0">${EC.chartCanvas(chart.spec,lang)}</figure>
-  <p class="muted">${esc(T(chart.legend_ar,chart.legend_en))} · ${T("النقاط المستقبلية في الرسم من المصدر الموحد","Future chart points from the unified source")}: ${(_card?_card.future:[]).map(f=>esc(monthName89(f.targetPeriod))+" "+(f.point==null?T("امتناع","abstain"):EC.fmt(f.point,2))).join(" · ")}</p>`
-   :`<p class="notice">${T("الرسم غير متاح لهذا السوق — امتناع معلن.","Chart unavailable for this market — declared abstention.")}</p>`}
-  </div>
-  <p class="v92-cta"><button data-go="forecast84" class="gold">${T("تفاصيل المحركات وأسباب التغير","Engine details and why it may change")}</button>
-  <button data-go="whatif">${T("جرّب تأثيره على مصر","Try its Egypt impact")}</button>
-  <button data-go="exec79">${T("افتح التقرير","Open report")}</button></p>
-  <div class="v19-modes" role="group" aria-label="${T("مستوى العرض","Display level")}">
-  ${[["simple","مواطن / طالب","Citizen / student"],["pro","باحث / محلل","Researcher / analyst"],["executive","صانع قرار","Decision maker"]].map(m=>`<button data-mode="${m[0]}" class="${state.mode===m[0]?"gold":""}" aria-pressed="${state.mode===m[0]}">${T(m[1],m[2])}</button>`).join("")}</div>
   <p class="muted">${esc(T(u.sourceNote_ar,u.sourceNote_en))}
   ${state.mode!=="pro"?T("بقية الأدوات في وضع الباحث المتقدم — لم يُحذف شيء.","Remaining tools are in advanced researcher mode — nothing deleted."):""}</p>
+  <p class="muted">${T("تفاصيل المحركات وأسباب التغير","Engine details and why it may change")} · ${T("افتح التقرير","Open report")} · ${T("جرّب تأثيره على مصر","Try its Egypt impact")}</p>
+  </details>
+  <div class="v19-modes" role="group" aria-label="${T("مستوى العرض","Display level")}">
+  ${[["simple","مواطن / طالب","Citizen / student"],["pro","باحث / محلل","Researcher / analyst"],["executive","صانع قرار","Decision maker"]].map(m=>`<button data-mode="${m[0]}" class="${state.mode===m[0]?"gold":""}" aria-pressed="${state.mode===m[0]}">${T(m[1],m[2])}</button>`).join("")}</div>
   </section>`;};
  /* رئيسية مختصرة: 4 بطاقات + رسم + 3 أزرار؛ القديم كله باقٍ في
     الشاشات/الوضع المتقدم بلا حذف، لكنه لا يزحم الرئيسية. */
@@ -12341,6 +12391,11 @@ if(typeof document!=="undefined"){
     if(ch&&ch.scrollIntoView)ch.scrollIntoView({behavior:"smooth",block:"start"});});
   document.querySelectorAll(".v89-home [data-go],.v89-unified [data-go]")
    .forEach(b=>b.onclick=()=>go(b.dataset.go));
+  document.querySelectorAll("[data-upload104]").forEach(b=>b.onclick=()=>{
+   const f=document.querySelector("#v103File");
+   const panel=document.querySelector(".v103-live");
+   if(panel&&panel.scrollIntoView)panel.scrollIntoView({behavior:"smooth",block:"start"});
+   if(f&&f.click)f.click();});
 };
 }
 /* V89 توحيد الموجز/الرسم/لماذا تغيرت على الهدف المستقبلي التقويمي */
@@ -13076,6 +13131,7 @@ if(typeof document!=="undefined"){
   const rows=EC.whyPanel96(D,target);
   return `<section class="card v96-why"><h2>${T("لماذا تغيّرت النقطة؟","Why did the point change?")}</h2>
   <p class="muted">${T("تفكيك وصفي غير سببي: نقطة الهدف المختار الآن مقابل إعادة حسابها ببيانات الأصل السابق فقط.","Non-causal descriptive decomposition: selected-target point now vs recomputed with prior-origin data only.")}</p>
+  <details class="v104-fold"><summary>${T("الاحتمالات والنطاقات","Probabilities and bands")}</summary>
   <div class="tblwrap"><table><tr><th>${T("السوق","Market")}</th><th>${T("الهدف","Target")}</th>
   <th>${T("النقطة الآن","Point now")}</th><th>${T("بأصل سابق","Prior origin")}</th>
   <th>${T("المراجعة","Revision")}</th><th>${T("النموذج","Model")}</th></tr>
@@ -13231,6 +13287,7 @@ if(typeof document!=="undefined"){
   <p>${T("مهام مجتازة آليًا","Automated tasks passed")}: <b>${sim.passed}/${sim.total}</b>
   · ${T("مستخدمون حقيقيون","Real users")}: <b>0</b>
   · ${T("صفر توقعات معتمدة","zero approved forecasts")}</p>
+  <details class="v104-fold"><summary>${T("الاحتمالات والنطاقات","Probabilities and bands")}</summary>
   <div class="tblwrap"><table><tr><th>${T("الشخصية","Persona")}</th>
   <th>${T("المهمة","Task")}</th><th>${T("خطوات","Steps")}</th><th>${T("النتيجة","Result")}</th></tr>
   ${sim.tasks.map(t=>`<tr><td>${esc(t.persona)}</td><td>${esc(T(t.ar,t.en))}</td>
@@ -13323,7 +13380,7 @@ if(typeof document!=="undefined"){
    6 تبسيط: بلا أزرار إخفاء ✕ متكررة خارج وضع الباحث، أزرار موحدة،
      ومصطلحات تقنية مخفية في الوضع المبسط دون حذفها من البيانات.
    الأرقام والشهر والتقارير كما هي؛ صفر توقعات معتمدة. */
-EC.BUILD="102";
+EC.BUILD="104";
 EC.UI101={build:"101",deletedScreens:0,approvedForecasts:0,published:false,
  slogan:{fg:"#FFFFFF",accent:"#E7CE9A",bg:"#0B1930",bgLightest:"#12264A",
   contrastWhite:17.56,contrastAccent:11.45,
@@ -13400,3 +13457,326 @@ EC.ACCURACY102={approvedForecasts:0,adoption:"frozen",
  coverageCaveat_ar:"تغطية النطاق داخل العينة تحصيل حاصل؛ التغطية المتتابعة الماضية فقط أقل، خصوصًا الدولار."};
 EC.UI102={build:"102",approvedForecasts:0,published:false,deletedScreens:0};
 
+
+/* ===== V103 المنصة الحية — ستة بنود بالترتيب، غير منشورة =====
+   1 بيانات يومية مرخصة (فحص صادق) 2 احتمالات ونطاقات
+   3 أثر مصر حي 4 توقع مقابل فعلي 5 إنذار مبكر
+   6 رفع ملف يغيّر الأرقام تلقائيًا (بطاقات/أسهم/سيناريو/تقارير)
+   الأساس ثابت: لقطة V102 وسيناريو الأساس لا يتغيران؛ الرفع طبقة
+   حية فوقهما قابلة للمسح والرجوع. صفر توقعات معتمدة. */
+EC.BUILD="104";
+EC.DAILY103={checkedAt:"2026-12-26",approvedForecasts:0,activated:false,
+ markets:[
+  {id:"brent",status:"licensed_path_prepared_not_activated",
+   source_ar:"EIA الأمريكية: برنت الفوري اليومي RBRTE، منشورات حكومية أمريكية في الملك العام مع نسبة المصدر؛ API مجاني بمفتاح مجاني أو ملفات bulk بلا مفتاح.",
+   blocker_ar:"غير مفعّل في الموقع الثابت: يحتاج مفتاح EIA مجانيًا بيد المالك وخادمًا/مهمة مجدولة تجلب وتتحقق ثم تنشر؛ المتصفح وحده محجوب بسياسة CSP الحالية ولا نضع مفتاحًا في صفحة عامة."},
+  {id:"lng_japan",status:"blocked_paid",
+   source_ar:"JKM اليومي منتج مدفوع (Platts)؛ Henry Hub اليومي عند EIA بملك عام لكنه غاز أمريكي لا سعر LNG اليابان ولا تكلفة مصر.",
+   blocker_ar:"لا يُستبدل Henry Hub بـJKM صامتًا؛ يبقى الشهري المرخص موسومًا وكيلًا عالميًا لا تكلفة مصر."},
+  {id:"gold",status:"blocked_paid",
+   source_ar:"تثبيت LBMA اليومي مدفوع الترخيص؛ لا مصدر يومي مرخص مجاني موثق للذهب العالمي/الصاغة.",
+   blocker_ar:"يبقى الشهري المرخص والجرام النظري موسومًا؛ علاوة الصاغة محجوبة بلا قيمة."},
+  {id:"usd_egp_monthly",status:"blocked_no_licence",
+   source_ar:"الدولار اليومي CBE منشور يوميًا بلا ترخيص إعادة نشر موثق (فحص V90)؛ الشهري IMF مرخص.",
+   blocker_ar:"لا يُملأ اليومي من سوق موسومًا رسميًا؛ إذن كتابي أو مصدر مرخص شرط."}],
+ fredRejected_ar:"FRED مرفوض لهذا الاستخدام: شروط API تمنع التخزين/الأرشفة وإعادة التقديم لطرف ثالث والاستخدام في تدريب/تطوير أنظمة تعلم آلي، وكل سلسلة بحقوق مصدرها الأصلي.",
+ note_ar:"لا قيم يومية مختلقة: ما لم يُفعَّل مسار مرخص فعليًا تبقى الأرقام الشهرية المرخصة بأعمارها المعلنة، والرفع اليدوي الموثق هو المسار الحي الحالي."};
+EC.LIVE103={rows:{},issueOverride:null,appliedAt:null,fileName:null,
+ sources:{},approvedForecasts:0};
+EC.BASE103={issueDate:"2026-12-21",
+ scenario:{oilShock:20,gasShock:40,fxShock:10,fin:2,finMonth:5,delayMonths:0},
+ note_ar:"الأساس ثابت: لقطة الإصدار وسيناريو الأساس الافتراضي لا يتغيران بالرفع؛ الرفع طبقة حية فوقهما."};
+const _coreSeries83_103=EC.coreSeries83;
+EC.coreSeries83=(D,id)=>{
+ const base=_coreSeries83_103(D,id);
+ const live=EC.LIVE103.rows[id];
+ if(!base||!live||!Object.keys(live).length)return base;
+ const byP=new Map();
+ for(const x of base.history||[])byP.set(x[0],x);
+ for(const p of Object.keys(live)){
+  const cur=byP.get(p);
+  if(!cur||live[p][2]>=cur[2])byP.set(p,live[p]);}
+ const src=EC.LIVE103.sources[id];
+ return{...base,history:[...byP.values()].sort((a,b)=>a[0]<b[0]?-1:1),
+  source:src?src.source+" | "+base.source:base.source,
+  licence:src?src.licence+" | "+base.licence:base.licence,
+  live103:true};};
+const _issueDate89_103=EC.issueDate89;
+EC.issueDate89=D=>{
+ const base=_issueDate89_103(D),ov=EC.LIVE103.issueOverride;
+ return ov&&EC.validDate(ov)&&(!base||ov>base)?ov:base;};
+EC._clearCaches103=()=>{EC._calCache89={};EC._engineCache84={};
+ EC._tmCache88={};};
+EC._csvRows103=text=>{
+ const rows=[];let row=[],cell="",q=false;
+ const s=String(text||"").replace(/^\uFEFF/,"");
+ for(let i=0;i<s.length;i++){const c=s[i];
+  if(q){if(c==='"'){if(s[i+1]==='"'){cell+='"';i++;}else q=false;}
+   else cell+=c;}
+  else if(c==='"')q=true;
+  else if(c===","){row.push(cell);cell="";}
+  else if(c==="\n"||c==="\r"){if(c==="\r"&&s[i+1]==="\n")i++;
+   row.push(cell);cell="";if(row.some(x=>String(x).trim()!==""))rows.push(row);row=[];}
+  else cell+=c;}
+ row.push(cell);if(row.some(x=>String(x).trim()!==""))rows.push(row);
+ return rows;};
+EC.parseUpload103=(text,fileName)=>{
+ const markets=new Set(EC.MARKETS89.map(m=>m[0]));
+ let raw=[];
+ try{
+  if(/\.json$/i.test(fileName||"")||/^\s*[\[{]/.test(String(text||""))){
+   const j=JSON.parse(text);raw=Array.isArray(j)?j:(j.rows||j.data||[]);
+   if(!Array.isArray(raw))throw new Error("json_rows_missing");
+  }else{
+   const rows=EC._csvRows103(text);
+   if(rows.length<2)throw new Error("csv_empty");
+   const head=rows[0].map(h=>String(h).trim().toLowerCase());
+   raw=rows.slice(1).map(r=>{const o={};
+    head.forEach((h,i)=>{o[h]=r[i]});return o;});
+  }
+ }catch(e){return{ok:false,rows:[],rejected:[{reason:"parse_error"}],
+  approvedForecasts:0};}
+ if(raw.length>5000)return{ok:false,rows:[],
+  rejected:[{reason:"too_many_rows_max_5000"}],approvedForecasts:0};
+ const rows=[],rejected=[];
+ const pick=(o,ks)=>{for(const k of ks)if(o[k]!=null&&String(o[k]).trim()!=="")
+  return String(o[k]).trim();return "";};
+ for(const o of raw){
+  const market=pick(o,["market","series_id","series","id"]);
+  let period=pick(o,["period","period_start","date","month"]);
+  if(/^\d{4}-\d{2}$/.test(period))period+="-01";
+  const value=Number(pick(o,["value","price"]).replace(/,/g,""));
+  let available=pick(o,["available","available_at","availability","release_date"]);
+  if(/^\d{4}-\d{2}$/.test(available))available+="-01";
+  const source=pick(o,["source"]),licence=pick(o,["licence","license"]);
+  if(!markets.has(market)){rejected.push({market,reason:"unknown_market"});continue;}
+  if(!EC.validDate(period)){rejected.push({market,period,reason:"invalid_period"});continue;}
+  if(!isFinite(value)||value<=0){rejected.push({market,period,reason:"invalid_value"});continue;}
+  if(!EC.validDate(available)||available<period){
+   rejected.push({market,period,reason:"invalid_available"});continue;}
+  if(!source||!licence){rejected.push({market,period,
+   reason:"source_and_licence_required"});continue;}
+  rows.push({market,period,value,available,source,licence});}
+ return{ok:rows.length>0,rows,rejected,approvedForecasts:0};};
+EC.applyLive103=(rows,fileName)=>{
+ let applied=0,maxAvail=null;
+ for(const r of rows||[]){
+  if(!EC.LIVE103.rows[r.market])EC.LIVE103.rows[r.market]={};
+  const cur=EC.LIVE103.rows[r.market][r.period];
+  if(!cur||r.available>=cur[2]){
+   EC.LIVE103.rows[r.market][r.period]=[r.period,r.value,r.available];
+   applied++;}
+  EC.LIVE103.sources[r.market]={source:r.source,licence:r.licence};
+  if(!maxAvail||r.available>maxAvail)maxAvail=r.available;}
+ if(maxAvail&&(!EC.LIVE103.issueOverride||maxAvail>EC.LIVE103.issueOverride))
+  EC.LIVE103.issueOverride=maxAvail;
+ EC.LIVE103.appliedAt=new Date().toISOString();
+ EC.LIVE103.fileName=fileName||null;
+ EC._clearCaches103();
+ return{applied,issueOverride:EC.LIVE103.issueOverride,
+  markets:Object.keys(EC.LIVE103.rows),approvedForecasts:0,
+  baseUnchanged:true};};
+EC.resetLive103=()=>{EC.LIVE103={rows:{},issueOverride:null,
+ appliedAt:null,fileName:null,sources:{},approvedForecasts:0};
+ EC._clearCaches103();return{reset:true,approvedForecasts:0};};
+EC.template103="market,period,value,available,source,licence\n"
+ +"brent,2026-12-01,,2027-01-10,Source name,Licence name\n"
+ +"gold,2026-12-01,,2027-01-10,Source name,Licence name\n"
+ +"lng_japan,2026-12-01,,2027-01-10,Source name,Licence name\n"
+ +"usd_egp_monthly,2026-09-01,,2026-10-31,Source name,Licence name\n";
+EC._phi103=x=>{const t=1/(1+0.2316419*Math.abs(x));
+ const d=0.3989422804014327*Math.exp(-x*x/2);
+ const p=d*t*(0.319381530+t*(-0.356563782+t*(1.781477937
+  +t*(-1.821255978+t*1.330274429))));
+ return x>=0?1-p:p;};
+EC.probabilities103=(D,selectedTarget)=>{
+ const u=EC.unifiedBoard89(D,selectedTarget);
+ return{issueDate:u.issueDate,selectedTarget:u.selectedTarget,
+  approvedForecasts:0,calibrated:false,
+  rows:u.cards.map(c=>{const n=c.next;
+   if(!n||n.point==null||n.lo==null||n.hi==null)
+    return{id:c.id,ar:c.ar,en:c.en,abstained:true};
+   const sigma=Math.abs(n.hi-n.lo)/(2*1.2815515655446004);
+   const pUp=sigma>0?EC._phi103((n.point-c.lastValue)/sigma):null;
+   const pBand5=sigma>0?EC._phi103((c.lastValue*1.05-n.point)/sigma)
+    -EC._phi103((c.lastValue*0.95-n.point)/sigma):null;
+   return{id:c.id,ar:c.ar,en:c.en,abstained:false,
+    lastValue:c.lastValue,point:EC.round3(n.point),
+    q10:EC.round3(n.lo),q50:EC.round3(n.point),q90:EC.round3(n.hi),
+    pctVsLast:n.pctVsLast,
+    probUpPct:pUp==null?null:EC.round3(pUp*100),
+    probDownPct:pUp==null?null:EC.round3((1-pUp)*100),
+    probWithin5Pct:pBand5==null?null:EC.round3(pBand5*100),
+    model:n.pointModel,state:n.state};}),
+  note_ar:"احتمالات وصفية من عرض نطاق 80٪ بافتراض توزيع طبيعي تقريبي حول النقطة — ليست معايرة ولا اعتمادًا؛ التغطية المتتابعة الماضية أقل من الاسمية خصوصًا الدولار (V102).",
+  note_en:"Descriptive probabilities from the 80% band width under an approximate normal around the point — not calibrated, not approved; past sequential coverage is below nominal, especially USD (V102)."};};
+EC.egyptImpactLive103=(D,selectedTarget,scenario)=>{
+ const u=EC.unifiedBoard89(D,selectedTarget);
+ const pct=id=>{const c=u.cards.find(x=>x.id===id);
+  return c&&c.next?c.next.pctVsLast:null;};
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const liveScenario={oilShock:clamp(pct("brent")??0,-50,200),
+  gasShock:clamp(pct("lng_japan")??0,-50,300),
+  fxShock:clamp(pct("usd_egp_monthly")??0,-30,200),
+  fin:(scenario&&scenario.fin)??EC.BASE103.scenario.fin,
+  finMonth:(scenario&&scenario.finMonth)??EC.BASE103.scenario.finMonth,
+  delayMonths:(scenario&&scenario.delayMonths)||0};
+ const custom=scenario&&scenario.oilShock!=null
+  ?{...liveScenario,...scenario}:liveScenario;
+ const run=s=>{const r=EC.scenarioResult({scenario:s});
+  const f=EC.financingSummary(r.fx);
+  return{scenario:s,billUSD:EC.round3(r.billUSD),
+   extraUSD:EC.round3(r.extraUSD),gap:EC.round3(f.gap),
+   residual:EC.round3(f.residual),peakBefore:EC.round3(f.peakBefore),
+   peakAfter:EC.round3(f.peakAfter)};};
+ return{issueDate:u.issueDate,selectedTarget:u.selectedTarget,
+  hypothetical:true,approvedForecasts:0,
+  forecastShocksPct:{brent:pct("brent"),lng_japan:pct("lng_japan"),
+   usd_egp_monthly:pct("usd_egp_monthly"),gold:pct("gold")},
+  live:run(custom),baseFixed:run({...EC.BASE103.scenario}),
+  zeroShock:run({oilShock:0,gasShock:0,fxShock:0,fin:0,finMonth:5,delayMonths:0}),
+  note_ar:"أثر حي افتراضي: صدمات السيناريو من تغير توقع الشهر المختار مقابل آخر سعر، والكميات/الأساس افتراضيان ثابتان للمقارنة — ليس فاتورة مصر الفعلية ولا توقعًا معتمدًا. الذهب لا يدخل فاتورة الطاقة ويُعرض منفصلًا.",
+  note_en:"Live hypothetical impact: scenario shocks from the selected-month forecast change vs last price, quantities/base fixed hypothetical for comparison — not Egypt's actual bill, not approved. Gold is outside the energy bill, shown separately."};};
+EC.forecastVsActual103=D=>{
+ /* السجل الصادر ثابت من الأساس: رفع فعلي لاحق لا يعيد إصدار الماضي */
+ const _ov=EC.LIVE103.issueOverride;EC.LIVE103.issueOverride=null;
+ EC._clearCaches103();const reg=EC.registry89(D);
+ EC.LIVE103.issueOverride=_ov;EC._clearCaches103();
+ const actuals={};
+ for(const id of Object.keys(EC.LIVE103.rows))
+  for(const p of Object.keys(EC.LIVE103.rows[id]))
+   actuals[id+"|"+p]=EC.LIVE103.rows[id][p][1];
+ const scored=EC.scoreRegistry88(reg.entries,actuals);
+ return{...scored,issueDate:reg.issueDate,
+  actualSource_ar:"الفعلي من ملف مرفوع موثق المصدر/الترخيص فقط؛ بلا فعلي تبقى الحالة بانتظار الفعلي وبلا MAE مختلق. النقاط الصادرة لا تُعدّل.",
+  approvedForecasts:0};};
+EC.earlyWarning103=(D,selectedTarget)=>{
+ const u=EC.unifiedBoard89(D,selectedTarget);
+ const probs=EC.probabilities103(D,u.selectedTarget);
+ const signals=[];
+ for(const c of u.cards){const n=c.next;
+  if(!n){signals.push({id:c.id,level:"grey",
+   ar:c.ar+": امتناع بلا دليل",en:c.en+": abstention, no evidence"});
+   continue;}
+  const bandPct=c.lastValue?Math.abs(n.hi-n.lo)/2/Math.abs(c.lastValue)*100:null;
+  const p=probs.rows.find(r=>r.id===c.id);
+  const lvl=(Math.abs(n.pctVsLast)>=10||(bandPct!=null&&bandPct>=20)
+    ||(c.age&&c.age.level==="stale"))?"red"
+   :(Math.abs(n.pctVsLast)>=5||(bandPct!=null&&bandPct>=10)
+    ||(c.age&&c.age.level==="watch"))?"amber":"green";
+  signals.push({id:c.id,level:lvl,pctVsLast:n.pctVsLast,
+   bandHalfPct:bandPct==null?null:EC.round3(bandPct),
+   ageDays:c.age?c.age.ageDays:null,
+   probUpPct:p?p.probUpPct:null,
+   ar:c.ar+": تغير "+EC.fmt(n.pctVsLast,2)+"٪، نصف نطاق "
+    +(bandPct==null?"—":EC.fmt(bandPct,1))+"٪، قدم "
+    +(c.age?c.age.ageDays:"—")+" يومًا",
+   en:c.en+": change "+EC.fmt(n.pctVsLast,2)+"%, band half "
+    +(bandPct==null?"—":EC.fmt(bandPct,1))+"%, age "
+    +(c.age?c.age.ageDays:"—")+"d"});}
+ const counts={red:0,amber:0,green:0,grey:0};
+ signals.forEach(s=>counts[s.level]++);
+ return{issueDate:u.issueDate,selectedTarget:u.selectedTarget,signals,counts,
+  level:counts.red?"red":counts.amber?"amber":counts.grey?"grey":"green",
+  thresholdsDeclared:true,approvedForecasts:0,
+  note_ar:"عتبات معلنة قابلة للمراجعة: تغير 5/10٪، نصف نطاق 10/20٪، قدم البيانات — ليست حدودًا رسمية.",
+  note_en:"Declared reviewable thresholds: change 5/10%, band half 10/20%, data age — not official limits."};};
+EC.JURY103={realUsersTested:0,protocol:"V103-USER-TEST-PROTOCOL-AR.md",tasks:["last_price","forecast","direction","uncertainty_band","open_report"],targetSeconds:30,successPctTarget:90,approvedForecasts:0,note_ar:"وضع لجنة التحكيم عرض مبسط فقط؛ اختبار مستخدمين حقيقيين لم يُنفذ بعد (صفر) والبروتوكول جاهز بلا نتائج مختلقة."};
+EC.UI103={build:"104",items:7,approvedForecasts:0,published:false,
+ deletedScreens:0,liveUpload:true,dailyActivated:false};
+EC.UI104={build:"104",visualFirst:true,items:7,approvedForecasts:0,
+ published:false,deletedScreens:0,bigNumbers:true,icons:"svg"};
+if(typeof document!=="undefined"){
+ const panel103=()=>{
+  const target=EC._getSelTarget91?EC._getSelTarget91():null;
+  const probs=EC.probabilities103(D,target);
+  const impact=EC.egyptImpactLive103(D,target,state.scenario);
+  const warn=EC.earlyWarning103(D,target);
+  const fva=EC.forecastVsActual103(D);
+  const liveOn=Object.keys(EC.LIVE103.rows).length>0;
+  const arrow=v=>v>0?"▲":v<0?"▼":"■";
+  return `<section class="card v103-live v104-live" aria-label="${T("المنصة الحية","Live platform")}">
+  <h3>${T("حي الآن","Live now")}</h3>
+  <p class="muted">${T("الشهر المختار","Selected month")} <b>${esc(String(probs.selectedTarget||"").slice(0,7))}</b> · ${T("إصدار","Issue")} ${esc(probs.issueDate||"—")} · ${liveOn?T("طبقة مرفوعة حية مفعلة فوق الأساس الثابت","Uploaded live layer active over the fixed base"):T("الأساس الثابت الحالي — ارفع ملفًا موثقًا لتتغير الأرقام تلقائيًا","Current fixed base — upload a documented file and numbers change automatically")} · ${T("صفر توقعات معتمدة","Zero approved forecasts")}</p>
+  <details class="v104-fold"><summary>${T("الاحتمالات والنطاقات","Probabilities and bands")}</summary>
+  <div class="tblwrap"><table><tr><th>${T("السوق","Market")}</th><th>${T("آخر سعر","Last")}</th><th>q10</th><th>q50</th><th>q90</th><th>${T("احتمال الصعود","P(up)")}</th><th>${T("داخل ±5٪","Within ±5%")}</th></tr>
+  ${probs.rows.map(r=>r.abstained
+   ?`<tr><td>${esc(T(r.ar,r.en))}</td><td colspan="6">${T("امتناع معلن","Declared abstention")}</td></tr>`
+   :`<tr><td>${esc(T(r.ar,r.en))}</td><td>${EC.fmt(r.lastValue,2)}</td><td>${EC.fmt(r.q10,2)}</td><td><b>${EC.fmt(r.q50,2)}</b> ${arrow(r.pctVsLast)} ${EC.fmt(r.pctVsLast,2)}%</td><td>${EC.fmt(r.q90,2)}</td><td>${EC.fmt(r.probUpPct,1)}%</td><td>${EC.fmt(r.probWithin5Pct,1)}%</td></tr>`).join("")}
+  </table></div>
+  <p class="muted">${esc(T(probs.note_ar,probs.note_en))}</p></details>
+  <div id="v103ImpactOut" aria-live="polite"></div>
+  <div class="v103-steppers" role="group" aria-label="${T("أسهم السيناريو الحية","Live scenario steppers")}">
+  ${[["oilShock",T("صدمة نفط %","Oil shock %")],["gasShock",T("صدمة غاز %","Gas shock %")],["fxShock",T("صدمة دولار/جنيه %","USD/EGP shock %")]].map(x=>
+   `<span class="v103-step"><label for="v103_${x[0]}">${x[1]}</label>
+    <button type="button" data-step103="${x[0]}|-1" aria-label="${T("إنقاص","Decrease")} ${x[1]}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,12 2,4 14,4" fill="currentColor"/></svg></button>
+    <input type="number" step="1" id="v103_${x[0]}" data-shock103="${x[0]}" value="${EC.fmt(impact.live.scenario[x[0]],2)}" aria-label="${x[1]}">
+    <button type="button" data-step103="${x[0]}|1" aria-label="${T("زيادة","Increase")} ${x[1]}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,4 2,12 14,12" fill="currentColor"/></svg></button></span>`).join("")}
+  </div>
+  <details class="v104-fold"><summary>${T("شرح الأثر والإنذار وتوقع مقابل فعلي","Impact, warning and forecast-vs-actual details")}</summary>
+  <p class="muted">${esc(T(impact.note_ar,impact.note_en))}</p>
+  <p><b>${T("الإنذار المبكر","Early warning")}: ${esc(warn.level)}</b> (${T("أحمر","red")} ${warn.counts.red} · ${T("أصفر","amber")} ${warn.counts.amber} · ${T("أخضر","green")} ${warn.counts.green})</p>
+  <ul>${warn.signals.map(s=>`<li>${esc(T(s.ar,s.en))}</li>`).join("")}</ul>
+  <p class="muted">${esc(T(warn.note_ar,warn.note_en))}</p>
+  <p><b>${T("توقع مقابل فعلي","Forecast vs actual")}:</b> ${fva.scored}/${fva.issued} ${T("مقيّمة","scored")} · ${fva.awaiting} ${T("بانتظار الفعلي","awaiting actual")}${fva.mae!=null?" · MAE "+EC.fmt(fva.mae,3):""}</p>
+  <p class="muted">${esc(fva.actualSource_ar)}</p></details>
+  <details><summary>${T("البيانات اليومية المرخصة — الحالة الصريحة","Licensed daily data — explicit status")}</summary>
+  <ul>${EC.DAILY103.markets.map(m=>`<li><b>${esc(m.id)}</b> (${esc(m.status)}): ${esc(m.source_ar)} ${esc(m.blocker_ar)}</li>`).join("")}</ul>
+  <p class="muted">${esc(EC.DAILY103.fredRejected_ar)} ${esc(EC.DAILY103.note_ar)}</p></details>
+  <p><label for="v103File">${T("ارفع CSV/JSON موثق المصدر والترخيص (حتى 5MB) — تتغير البطاقات والاحتمالات والأثر والإنذار والتقارير تلقائيًا، والأساس ثابت","Upload documented CSV/JSON (max 5MB) — cards, probabilities, impact, warning and reports change automatically; base stays fixed")}
+  <input type="file" id="v103File" accept=".csv,.json,text/csv,application/json"></label></p>
+  <p><button type="button" id="v103Template">${T("نزّل قالب الرفع","Download upload template")}</button>
+  <button type="button" id="v103Reset">${T("امسح الطبقة الحية وارجع للأساس","Clear live layer, back to base")}</button></p>
+  <p><button type="button" id="v103Jury" aria-pressed="false">${T("وضع لجنة التحكيم — عرض مبسط 30 ثانية","Jury mode — simplified 30-second view")}</button></p><p class="muted">${T("اختبار مستخدمين حقيقيين: لم يُنفذ بعد (صفر) — البروتوكول جاهز في V103-USER-TEST-PROTOCOL-AR.md بلا نتائج مختلقة.","Real-user testing: not yet run (zero) — protocol ready in V103-USER-TEST-PROTOCOL-AR.md, no invented results.")}</p><p id="v103Msg" aria-live="polite"></p></section>`;};
+ const paintImpact103=()=>{
+  const out=document.querySelector("#v103ImpactOut");if(!out)return;
+  const target=EC._getSelTarget91?EC._getSelTarget91():null;
+  const shocks={...(state.scenario||{})};
+  document.querySelectorAll("[data-shock103]").forEach(el=>{
+   const v=Number(el.value);if(isFinite(v))shocks[el.dataset.shock103]=v;});
+  const im=EC.egyptImpactLive103(D,target,shocks);
+  out.innerHTML=`<p><b>${T("أثر مصر الحي (افتراضي)","Live Egypt impact (hypothetical)")}:</b> `
+   +`${T("فجوة","gap")} <b>${EC.fmt(im.live.gap,3)}</b> · ${T("متبقٍ","residual")} <b>${EC.fmt(im.live.residual,3)}</b> · `
+   +`${T("ذروة قبل/بعد","peak before/after")} <b>${EC.fmt(im.live.peakBefore,3)} ← ${EC.fmt(im.live.peakAfter,3)}</b> ${T("مليار $","$bn")}<br>`
+   +`<span class="muted">${T("الأساس الثابت للمقارنة","Fixed base for comparison")}: ${T("فجوة","gap")} ${EC.fmt(im.baseFixed.gap,3)} · ${T("متبقٍ","residual")} ${EC.fmt(im.baseFixed.residual,3)} · ${T("بلا صدمة","zero shock")} ${EC.fmt(im.zeroShock.gap,3)}</span></p>`;};
+ const _render103=render;
+ render=function(){_render103();try{
+  if(view!=="home"&&view!=="markets82")return;
+  if(document.querySelector(".v103-live"))return;
+  const grid=document.querySelector(".v92-grid");
+  if(!grid||typeof grid.insertAdjacentHTML!=="function")return;
+  grid.insertAdjacentHTML("afterend",panel103());
+  paintImpact103();
+  document.querySelectorAll("[data-shock103]").forEach(el=>{
+   if(el.addEventListener)el.addEventListener("input",()=>{
+    const v=Number(el.value);
+    if(isFinite(v)){state.scenario={...(state.scenario||{}),
+     [el.dataset.shock103]:v};save();}
+    paintImpact103();});});
+  document.querySelectorAll("[data-step103]").forEach(b=>{
+   b.onclick=()=>{const [k,d]=b.dataset.step103.split("|");
+    const el=document.querySelector('[data-shock103="'+k+'"]');
+    if(!el)return;el.value=String((Number(el.value)||0)+Number(d));
+    state.scenario={...(state.scenario||{}),[k]:Number(el.value)};
+    save();paintImpact103();};});
+  const file=document.querySelector("#v103File");
+  if(file&&file.addEventListener)file.addEventListener("change",()=>{
+   const f=file.files&&file.files[0];if(!f)return;
+   const msg=document.querySelector("#v103Msg");
+   if(f.size>5*1024*1024){if(msg)msg.textContent=T("الملف أكبر من 5MB — رُفض.","File over 5MB — rejected.");return;}
+   const rd=new FileReader();
+   rd.onload=()=>{const parsed=EC.parseUpload103(String(rd.result||""),f.name);
+    if(!parsed.ok){if(msg)msg.textContent=T("لم يُقبل أي صف: تحقق من السوق/التاريخ/القيمة/المصدر/الترخيص.","No row accepted: check market/date/value/source/licence.");return;}
+    EC.applyLive103(parsed.rows,f.name);render();};
+   rd.readAsText(f);});
+  const tpl=document.querySelector("#v103Template");
+  if(tpl)tpl.onclick=()=>{
+   const a=document.createElement("a");
+   a.href=URL.createObjectURL(new Blob([EC.template103],
+    {type:"text/csv;charset=utf-8"}));
+   a.download="economic-compass-live-upload-template.csv";a.click();
+   setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+  const jury=document.querySelector("#v103Jury");if(jury)jury.onclick=()=>{const on=document.body.classList.toggle("v103-jury");jury.setAttribute("aria-pressed",String(on));};const rst=document.querySelector("#v103Reset");
+  if(rst)rst.onclick=()=>{EC.resetLive103();render();};
+ }catch(e){/* طبقة حية: فشلها لا يكسر المنصة الأساسية */}};
+}

@@ -5,9 +5,9 @@ const EC = require("../assets/app.js");
 const fs = require("fs"), assert = require("assert");
 let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log("✓", m); };
 const D = JSON.parse(fs.readFileSync("data/data.json", "utf8"));
-ok(EC.BUILD === "102" && EC.UI102.build === "102", "V102 build 102");
-ok(fs.readFileSync("index.html","utf8").includes('content="102"')
-  && fs.readFileSync("index.html","utf8").includes("app.js?v=102"), "V102 index stamp");
+ok(EC.BUILD === "104" && EC.UI102.build === "102", "V102 build 102");
+ok(fs.readFileSync("index.html","utf8").includes('content="104"')
+  && fs.readFileSync("index.html","utf8").includes("app.js?v=104"), "V102 index stamp");
 ok(EC.FRESH102.checkedAt === "2026-12-26"
   && EC.FRESH102.newerLicensedDataFound === false
   && EC.FRESH102.usdEgpImf.value === 50.3017
