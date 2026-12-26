@@ -2576,7 +2576,7 @@ function shell(){EC.lang=lang;document.documentElement.lang=lang;document.docume
  <a class=skiplink href="#main" id=skipLink>${T("تخطَّ إلى المحتوى","Skip to content")}</a>
  <div id=storeWarn class="notice err" role=alert hidden></div>
  <header class=top><button class=ghost id=menuBtn aria-label="${T("القائمة","Menu")}" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
- <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=99" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <img class=brand-logo width=48 height=48 src="assets/logo.jpg?v=101" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=brand><h1>${T("بوصلة الاقتصاد","Economic Compass")}</h1>
  <p>${T("افهم الحاضر، اختبر المستقبل، وقارن قراراتك قبل تنفيذها","Reading indicators, anticipating the future")}</p>
  <div class=team>${T("فريق بوصلة القرار","Decision Compass Team")}</div></div>
@@ -2757,7 +2757,7 @@ VIEWS.home=()=>{const fx=EC.fxRef(2,5);
  <p class=hero-actions><button class="gold btn-lg" data-go=whatif>${T("جرّب أزمة طاقة","Try an energy crisis")}</button>
  <button class=btn-lg data-go=ops>${T("افتح المنصة","Open platform")}</button>
  <button class="ghost-light btn-lg" data-go=method>${T("المنهجية والحدود","Methodology & limits")}</button></p></div>
- <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=99" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+ <div class=hero-visual><img class=hero-logo width=118 height=118 src="assets/logo.jpg?v=101" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
  <div class=hero-meta><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span><span>${T("تاريخ المعرفة","As of")} <b>${esc(D.as_of)}</b></span>
  <span>${T("فجوة افتراضية","Hypothetical gap")} <b>${EC.fmt(fx.gap)} ${T("مليار دولار","bn USD")}</b></span>
  <span>${T("متبقٍ افتراضي بعد تمويل 2 مليار","Hypothetical residual after 2bn")} <b>${EC.fmt(fx.residual)} ${T("مليار","bn")}</b></span></div></div></div>
@@ -3190,6 +3190,7 @@ function applyCardHide(){
   const key=view+":"+(c.dataset.hk||("card"+i+"-"+sig));
   if(hiddenCards.includes(key)){c.style.display="none";hiddenHere++;return}
   c.style.display="";
+  if(state.mode!=="pro")return; /* V101: زر الإخفاء ✕ للباحث فقط، لا يزحم بطاقات المواطن/صانع القرار */
   if(c.querySelector(":scope > .cardhide"))return;
   const b=document.createElement("button");b.className="cardhide noprint";b.textContent="✕";
   const _t=(c.querySelector("h2,h3")?.textContent||"").trim().slice(0,60);b.title=T("إخفاء لوحة: ","Hide panel: ")+_t;b.setAttribute("aria-label",b.title);
@@ -3704,7 +3705,7 @@ async function init(){try{const r=await fetch("data/data.json",{cache:"no-cache"
  catch(e){document.body.innerHTML="<p style='padding:2rem'>تعذر تحميل data/data.json أو أنه غير صالح — شغّل عبر خادم محلي أو GitHub Pages (لا file://). / Could not load a valid data/data.json — serve over HTTP. <button id='retryLoad'>إعادة المحاولة / Retry</button></p>";const rb=document.querySelector("#retryLoad");if(rb)rb.addEventListener("click",()=>location.reload());return}
  if(!NAV.some(n=>n[0]===view)||(view!=="home"&&hiddenNav().includes(view)))view="home";
  shell();render();
- addEventListener("hashchange",()=>{const v=location.hash.replace("#","");
+ addEventListener("hashchange",()=>{const v=location.hash.replace("#","")||"home"; /* V101: الرجوع لرابط بلا # = الرئيسية، والشهر المختار يبقى كما هو */
   if(v&&v!==view&&NAV.some(n=>n[0]===v)&&!hiddenNav().includes(v)){view=v;shell();render();const m=$("#main");if(m)m.focus();return}
   if(v&&v.startsWith("sec-")){const el=document.getElementById(v);
    if(el){el.scrollIntoView({block:"start"});return}}
@@ -4785,7 +4786,7 @@ VIEWS.home=()=>{const r=curR();const all=Object.values(ALL());
  </div><p class="persona-benefit"><b>${T("ماذا تستفيد؟","What do you gain?")}</b> ${T(persona[4],persona[5])}</p>
  <p class="muted">${T("تجربتك مضبوطة كـ","Your experience is set as")} <b>${T(persona[1],persona[2])}</b> —
  <button data-go="${persona[3]}">${T("ابدأ من الشاشة الأنسب","Start at the best screen")}</button></p></details></div>
- <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=99" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
+ <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=101" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}">
  <div class="hero-meta"><span>${T("لقطة","Snapshot")} <b>${esc(D.snapshot_id)}</b></span>
  <span>${T("فجوة سيناريوك","Your scenario gap")} <b>${EC.fmt(r.fx.gap)} ${T("مليار $","$bn")}</b></span>
  <span>${T("متبقٍ بسيناريوك","Your residual")} <b>${EC.fmt(r.fx.residual)}</b></span>
@@ -5446,7 +5447,7 @@ VIEWS.home=()=>{const r=curR();
   <p class="herowarn" role="note">${T("نسخة بحثية تجريبية: الأرقام الافتراضية موسومة، ولا توقعات معتمدة ولا اعتماد حكومي.",
   "Experimental research: hypothetical figures are labelled; no approved forecasts, no government approval.")}</p>
   </div>
-  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=99" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
+  <div class="hero-visual"><img class="hero-logo" width="118" height="118" src="assets/logo.jpg?v=101" alt="${T("شعار بوصلة الاقتصاد","Economic Compass logo")}"></div>
   </div><svg class="motif-wave" aria-hidden="true" focusable="false" viewBox="0 0 600 24" preserveAspectRatio="none"><path d="M0 10 Q37.5 1 75 10 T150 10 T225 10 T300 10 T375 10 T450 10 T525 10 T600 10" fill="none" stroke="currentColor" stroke-width="2"/></svg></section>
   ${(()=>{const card=c=>`<button class="card v19-choice" data-go="${c[0]}">${v19Icon(c[0])}
    <b>${T(c[1],c[2])}</b><span>${T(c[3],c[4])}</span></button>`;
@@ -7081,14 +7082,14 @@ if(typeof window!=="undefined"&&window.addEventListener)
 /* V71.7: build stamp must match index.html ec-build. A mixed stale
    shell (fresh index + old app.js or vice versa, the live diagonal
    chart failure) purges platform caches + SW once and reloads. */
-EC.BUILD="99";
+EC.BUILD="101";
 if(typeof document!=="undefined"&&typeof location!=="undefined"){
  const meta=document.querySelector('meta[name="ec-build"]');
  const pageBuild=meta&&meta.getAttribute("content");
  let purged=false;
- try{purged=sessionStorage.getItem("ec-purged-99")==="1"}catch(e){}
+ try{purged=sessionStorage.getItem("ec-purged-101")==="1"}catch(e){}
  if(pageBuild&&pageBuild!==EC.BUILD&&!purged){
-  try{sessionStorage.setItem("ec-purged-99","1")}catch(e){}
+  try{sessionStorage.setItem("ec-purged-101","1")}catch(e){}
   const done=()=>location.reload();
   const jobs=[];
   if(typeof caches!=="undefined")jobs.push(caches.keys().then(ks=>Promise.all(
@@ -8650,7 +8651,7 @@ EC.archiveCompare=(a,b)=>{
 EC.openApiStatic=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
  const doc={openapi:"3.1.0",
   info:{title:"Economic Compass — static data & local engines",
-   version:"V99",
+   version:"V101",
    description:"Static GitHub Pages demo. The only HTTP resource is "
     +"data/data.json. All V20-V71 engines run locally in the browser or "
     +"the downloadable Python package; there is NO live API server, "
@@ -9131,7 +9132,7 @@ EC.onPremPack=(ctx={})=>{ctx=ctx&&typeof ctx==="object"?ctx:{};
   "# Economic Compass static image only: no secrets, no database.",
   "FROM nginx:1.27-alpine",
   "COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf",
-  "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE TRACKB-MODEL-COMPETITION-AR.md V88-CHANGELOG-AR.md V88-TRACKA-CHANGELOG-AR.md V88-TRACKB-CHANGELOG-AR.md V88-TRACKC-CHANGELOG-AR.md V88-TRACKD-CHANGELOG-AR.md V89-CHANGELOG-AR.md V90-CHANGELOG-AR.md V90.1-CHANGELOG-AR.md V91-CHANGELOG-AR.md V92-CHANGELOG-AR.md V91-MULTIVARIATE-AR.md V91-TRACKB-AUDIT-AR.md V90-DATA-SOURCES-AR.md V90-USER-TEST-PROTOCOL-AR.md V90-PERMISSION-REQUESTS-AR.md SECURITY.md NO-FORGETTING-LEDGER-AR.md P0-DEFINITIONS-UNAPPROVED-AR.md UPDATE-ACTIVATION-OWNER-AR.md /usr/share/nginx/html/",
+  "COPY index.html 404.html manifest.webmanifest sw.js README.md LICENSE NOTICE TRACKB-MODEL-COMPETITION-AR.md V88-CHANGELOG-AR.md V88-TRACKA-CHANGELOG-AR.md V88-TRACKB-CHANGELOG-AR.md V88-TRACKC-CHANGELOG-AR.md V88-TRACKD-CHANGELOG-AR.md V89-CHANGELOG-AR.md V90-CHANGELOG-AR.md V90.1-CHANGELOG-AR.md V91-CHANGELOG-AR.md V92-CHANGELOG-AR.md V93-CHANGELOG-AR.md V94-CHANGELOG-AR.md V95-CHANGELOG-AR.md V96-CHANGELOG-AR.md V97-CHANGELOG-AR.md V98-CHANGELOG-AR.md V99-CHANGELOG-AR.md V100-DESIGN-SYSTEM-AR.md V101-CHANGELOG-AR.md V91-MULTIVARIATE-AR.md V91-TRACKB-AUDIT-AR.md V90-DATA-SOURCES-AR.md V90-USER-TEST-PROTOCOL-AR.md V90-PERMISSION-REQUESTS-AR.md SECURITY.md NO-FORGETTING-LEDGER-AR.md P0-DEFINITIONS-UNAPPROVED-AR.md UPDATE-ACTIVATION-OWNER-AR.md /usr/share/nginx/html/",
   "COPY assets/app.js assets/style.css assets/logo.jpg assets/icon-192.png assets/icon-512.png assets/icon-maskable-512.png assets/apple-touch-icon.png /usr/share/nginx/html/assets/",
   "COPY data/data.json data/licensed-history-embedded.csv data/forecast-core.json data/forecast-core.csv data/trackb-model-competition.json data/multivariate-v91.json /usr/share/nginx/html/data/",
   "COPY data/public-updates/ /usr/share/nginx/html/data/public-updates/",
@@ -12251,17 +12252,18 @@ if(typeof document!=="undefined"){
   const _card=u.cards.find(c=>c.id===selMarket89);
   const _hist=EC._hist88?EC._hist88(D,selMarket89):null;
   const chart=(_hist&&_card)?{unit:_card.unit,legend_ar:"متصل: تاريخ مرخص · متقطع: أهداف مستقبلية موحدة يناير–مارس · مظلل: نطاق 80٪ وصفي",legend_en:"Solid: licensed history · Dashed: unified Jan-Mar future targets · Shaded: descriptive 80% band",spec:{kind:"forecast88",unit:_card.unit,history:_hist.rows.slice(-36).map(x=>[x[0],x[1]]),forecast:_card.future.map(f=>({period:f.targetPeriod,point:f.point,lo:f.lo,hi:f.hi,state:f.state})),title_ar:_card.ar,title_en:_card.en}}:null;
-  return `<section data-suppress="v88-home" class="card markets82 v89-home v92-home" aria-label="${T("الأسواق الأربعة","Four markets")}">
-  <div class="hero-visual"><img class="hero-logo" width="72" height="72" src="assets/logo.jpg?v=99" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}"></div>
-  <h2>${T("بوصلة الاقتصاد","Economic Compass")} — ${esc(T(u.slogan_ar,u.slogan_en))}</h2>
+  return `<section data-suppress="v88-home" class="card markets82 v89-home v92-home v101-home" aria-label="${T("الأسواق الأربعة","Four markets")}">
+  <div class="v101-home-head"><img class="hero-logo" width="44" height="44" src="assets/logo.jpg?v=101" alt="${T("شعار بوصلة الاقتصاد — لوتس وبوصلة","Economic Compass logo — lotus and compass")}">
+  <h2>${T("الأسواق الأربعة","Four markets")} — ${esc(T(u.slogan_ar,u.slogan_en))}</h2>
+  <span class="v101-home-meta">${T("إصدار","Issue")} ${esc(u.issueDate)} · ${T("صفر توقعات معتمدة","Zero approved forecasts")}</span></div>
   <svg class="motif-wave" aria-hidden="true" focusable="false" viewBox="0 0 600 24" preserveAspectRatio="none"><path d="M0 10 Q37.5 1 75 10 T150 10 T225 10 T300 10 T375 10 T450 10 T525 10 T600 10" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-  <p class="muted">${T("تاريخ إصدار التوقع","Forecast issue date")}: ${esc(u.issueDate)} ·
-  ${u.currentMonth?T("الشهر الجاري","Current month")+" "+esc(monthName89(u.currentMonth.targetPeriod))+" "+T("تقدير آني فقط","nowcast only")+" ·":""}
-  ${T("صفر توقعات معتمدة","Zero approved forecasts")}</p>
-  ${(()=>{const today=EC.cairoToday901();return u.issueDate&&today>u.issueDate?`<p class="notice" role="status">${T("لقطة صادرة","Snapshot issued")} ${esc(u.issueDate)} — ${T("ليست محدثة اليوم؛ الأعمار والأهداف محسوبة عند الإصدار والتحديث المجدول غير مفعّل.","not updated today; ages/targets computed at issue and scheduled update is not active.")}</p>`:""})()}
   <p class="v92-months" role="group" aria-label="${T("اختر شهر التوقع المستقبلي","Choose future target month")}">
   ${u.futureTargets.map(t=>`<button data-target89="${t.targetPeriod}" class="${t.targetPeriod===u.selectedTarget?"gold":""}" aria-pressed="${t.targetPeriod===u.selectedTarget}">${esc(monthName89(t.targetPeriod))}</button>`).join(" ")}</p>
   <div class="grid v92-grid">${u.cards.map(card89).join("")}</div>
+  <p class="muted v101-issue-meta">${T("تاريخ إصدار التوقع","Forecast issue date")}: ${esc(u.issueDate)} ·
+  ${u.currentMonth?T("الشهر الجاري","Current month")+" "+esc(monthName89(u.currentMonth.targetPeriod))+" "+T("تقدير آني فقط","nowcast only")+" ·":""}
+  ${T("صفر توقعات معتمدة","Zero approved forecasts")}</p>
+  ${(()=>{const today=EC.cairoToday901();return u.issueDate&&today>u.issueDate?`<p class="notice" role="status">${T("لقطة صادرة","Snapshot issued")} ${esc(u.issueDate)} — ${T("ليست محدثة اليوم؛ الأعمار والأهداف محسوبة عند الإصدار والتحديث المجدول غير مفعّل.","not updated today; ages/targets computed at issue and scheduled update is not active.")}</p>`:""})()}
   <div class="card v89-chart v92-chart"><h3>${T("الرسم الرئيسي — تاريخ وتوقع","Main chart — history and forecast")}</h3>
   <p class="v92-markets" role="group" aria-label="${T("اختر سوق الرسم","Choose chart market")}">${u.cards.map(c=>`<button data-market89="${c.id}" aria-pressed="${c.id===selMarket89}" class="${c.id===selMarket89?"gold":""}">${esc(T(c.ar,c.en))}</button>`).join(" ")}</p>
   ${chart?`<figure class="chartfig v89-chart" tabindex="0">${EC.chartCanvas(chart.spec,lang)}</figure>
@@ -12837,7 +12839,7 @@ if(typeof document!=="undefined"){
     +`stroke-linejoin="round" stroke-linecap="round"/></svg>`
     +`<p class="v94-smart">${arrow} ${EC.fmt(s.changePct,2)}% `
     +`<span class="muted">${T("آخر 24 شهرًا","last 24 months")} · `
-    +`${T("نصف عرض النطاق","band half-width")} ${m.bandHalfPct==null?"—":EC.fmt(m.bandHalfPct,2)+"%"}</span></p></div>`);
+    +`<span class="v101-tech">${T("نصف عرض النطاق","band half-width")} ${m.bandHalfPct==null?"—":EC.fmt(m.bandHalfPct,2)+"%"}</span></span></p></div>`);
   });
  }catch(e){}};
 }
@@ -13276,7 +13278,9 @@ if(typeof document!=="undefined"){
   const html=`<section class="v99-hero" aria-label="${T("بوصلة الاقتصاد — الأسواق الأربعة","Economic Compass — four markets")}">`
    +`<div class="v99-hero-glow" aria-hidden="true"></div>`
    +`<div class="v99-hero-text"><p class="v99-kicker">${T("منصة عربية لذكاء الأسواق ودعم القرار","Arabic market-intelligence & decision platform")}</p>`
-   +`<h2 class="v99-title">${T("نتوقّع التغيّر، نقيس الأثر، وندعم القرار","Forecast change, measure impact, support decisions")}</h2>`
+   +`<h2 class="v99-title v101-slogan">${lang==="en"
+     ?`Forecast <span class="v101-accent">change</span>, measure <span class="v101-accent">impact</span>, support <span class="v101-accent">decisions</span>`
+     :`نتوقّع <span class="v101-accent">التغيّر</span>، نقيس <span class="v101-accent">الأثر</span>، وندعم <span class="v101-accent">القرار</span>`}</h2>`
    +`<p class="v99-sub">${T("أربعة أسواق، شهر مستقبلي تختاره، نطاق عدم يقين معلن — بحثي ومرجعي، صفر توقعات معتمدة.","Four markets, your chosen future month, a declared uncertainty band — research/reference, zero approved forecasts.")}</p>`
    +`<p class="v99-meta">${T("إصدار التوقع","Issue")} ${esc(h.issueDate||"—")} · ${T("الهدف","Target")} <b>${esc(String(h.selectedTarget||"").slice(0,7))}</b>`
    +(h.risk?` · ${T("مخاطر مصر (افتراضي موسوم)","Egypt risk (labelled hypothetical)")} <b>${EC.fmt(h.risk.index,1)}/100</b>`:"")
@@ -13305,4 +13309,69 @@ if(typeof document!=="undefined"){
    document.querySelectorAll(".v92-card .v92-point,.v92-card .kpi").forEach(el=>{
     el.classList.add("v99-count");});}
  }catch(e){/* طبقة عرض: فشل الحقن لا يكسر الشاشة */}};
+}
+
+/* ===== V101 إصلاحات تجربة الاستخدام (مراجعة V100) — غير منشورة =====
+   1 عنوان أبيض على كحلي بكلمات ذهبية وتباين محسوب، بطل أقصر.
+   2 رجوع المتصفح لرابط بلا # يرسم الرئيسية ويحفظ الشهر المختار.
+   3 الأسعار الأربعة ومحدد الشهر في أول شاشة: ترويسة/بطل مدمجان
+     والمحدد والبطاقات قبل أي شرح، وشريط الأسعار أسفل البطاقات.
+   4 تنقل موحد: قائمة جانبية مخفية افتراضيًا للمواطن/صانع القرار
+     وظاهرة للباحث، وشريط علوي واحد بستة أقسام؛ لا حذف شاشة/أداة.
+   5 ختم بناء 101 موحد في كل الطبقات.
+   6 تبسيط: بلا أزرار إخفاء ✕ متكررة خارج وضع الباحث، أزرار موحدة،
+     ومصطلحات تقنية مخفية في الوضع المبسط دون حذفها من البيانات.
+   الأرقام والشهر والتقارير كما هي؛ صفر توقعات معتمدة. */
+EC.BUILD="101";
+EC.UI101={build:"101",deletedScreens:0,approvedForecasts:0,published:false,
+ slogan:{fg:"#FFFFFF",accent:"#E7CE9A",bg:"#0B1930",bgLightest:"#12264A",
+  contrastWhite:17.56,contrastAccent:11.45,
+  contrastWhiteLightest:14.98,contrastAccentLightest:9.77},
+ sidebarDefault:{simple:"hidden",executive:"hidden",pro:"shown"},
+ topNavSections:6,firstViewport:"1363x936",
+ note_ar:"إصلاحات عرض وتنقل فقط فوق V100؛ الأرقام والشاشات والتقارير بلا تغيير وبلا حذف.",
+ note_en:"Display/navigation fixes only over V100; numbers, screens and reports unchanged, nothing deleted."};
+/* تباين WCAG محسوب من الألوان نفسها لا منقول يدويًا */
+EC.contrast101=(fg,bg)=>{
+ const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255)
+   .map(x=>x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4));
+  return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2];};
+ const a=lum(fg),b=lum(bg);
+ return Math.round(((Math.max(a,b)+0.05)/(Math.min(a,b)+0.05))*100)/100;};
+if(typeof document!=="undefined"){
+ const _shell101=shell;
+ shell=function(){_shell101();try{
+  document.body.classList.add("v101");
+  /* القائمة الجانبية: مخفية افتراضيًا للمواطن/صانع القرار (CSS)،
+     وظاهرة للباحث؛ زر القائمة يفتحها عند الطلب في كل الأوضاع
+     فلا تُحذف شاشة ولا أداة مساحة عمل. */
+  const side=document.querySelector("#side");
+  const btn=document.querySelector("#sideToggle");
+  const sync=()=>{if(!btn)return;
+   const open=state.mode==="pro"?!state.sideHidden
+    :document.body.classList.contains("v101-side-open");
+   btn.textContent=open?T("إخفاء القائمة","Hide menu"):T("إظهار القائمة","Show menu");
+   btn.setAttribute("aria-expanded",String(open));};
+  if(btn)btn.onclick=()=>{
+   if(typeof innerWidth!=="undefined"&&innerWidth<=820){
+    if(side&&side.classList)side.classList.toggle("open");}
+   else if(state.mode==="pro"){
+    state.sideHidden=!state.sideHidden;save();
+    if(side&&side.classList)side.classList.toggle("sidehidden",!!state.sideHidden);}
+   else document.body.classList.toggle("v101-side-open");
+   sync();};
+  sync();
+ }catch(e){/* طبقة عرض: فشلها لا يكسر القشرة الأصلية */}};
+ const _render101=render;
+ render=function(){_render101();try{
+  document.body.classList.add("v101");
+  if(view!=="home"&&view!=="markets82")return;
+  /* شريط الأسعار المكرر أسفل البطاقات لا قبلها: الأسعار والشهر أولًا */
+  const ticker=document.querySelector(".v99-ticker");
+  const grid=document.querySelector(".v92-grid");
+  if(ticker&&grid&&grid.parentNode&&ticker.parentNode
+   &&typeof grid.parentNode.insertBefore==="function"
+   &&grid.nextSibling!==ticker)
+   grid.parentNode.insertBefore(ticker,grid.nextSibling);
+ }catch(e){/* طبقة عرض: فشل النقل لا يكسر الشاشة */}};
 }

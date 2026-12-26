@@ -1418,3 +1418,88 @@ body.v99 .v92-card:nth-child(4){animation-delay:.18s}
  body.v99 .v92-card{transition:none!important}}
 @media print{.v99-ticker,.v99-hero-glow{display:none!important}
  .v99-hero{box-shadow:none;color:#172033;background:#fff;border:1px solid #C6A15B}}
+
+/* ===== V101 UX fixes (EOF wins over accumulated layers) ===== */
+/* 1) Slogan contrast: white on solid navy, gold accent words.
+   Root cause was `main h2{color:var(--text)}` beating inheritance
+   from the navy hero in light mode (navy on navy). Measured:
+   #FFFFFF/#0B1930 = 17.56, #E7CE9A/#0B1930 = 11.45,
+   lightest gradient stop #12264A: 14.98 / 9.77 — all WCAG AA+. */
+body.v101 .v99-hero{margin:0;padding:.95rem 1.25rem;border-radius:20px;
+ background:linear-gradient(135deg,#0B1930 0%,#12264A 100%)}
+body.v101 .v99-hero-glow{opacity:.35}
+body.v101 .v99-title.v101-slogan{color:#FFFFFF;
+ font-size:clamp(1.45rem,2.6vw,2rem);line-height:1.35}
+body.v101 .v101-slogan .v101-accent{color:#E7CE9A;font-weight:800}
+body.v101.dark .v99-title.v101-slogan{color:#FFFFFF}
+body.v101 .v99-kicker{margin:0 0 .15rem}
+body.v101 .v99-sub{margin:.35rem 0 0;line-height:1.6}
+body.v101 .v99-meta{margin:.4rem 0 0}
+body.v101 .v99-compass-svg{width:min(118px,34vw)}
+body.v101 .v99-compass-cap{margin:.15rem 0 0;font-size:.85rem}
+@media(min-width:860px){
+ body.v101 .v99-hero{grid-template-columns:1.7fr .55fr;padding:1rem 1.4rem}}
+/* 3) Compact header + first viewport: prices and month selector first */
+body.v101 header.top{padding:.35rem .8rem;gap:.45rem}
+body.v101 header.top img.brand-logo{width:42px;height:42px}
+body.v101 .brand{display:flex;align-items:baseline;gap:.55rem;flex-wrap:wrap}
+body.v101 .brand h1{font-size:1.05rem}
+body.v101 .brand p{font-size:.82rem}
+body.v101 .team{font-size:.78rem}
+body.v101 header.top button{min-height:44px;padding:.35rem .65rem;font-size:.9rem}
+body.v101 .search input{min-height:44px}
+body.v101.mode-simple header.top .meta,
+body.v101.mode-executive header.top .meta{display:none}
+body.v101 main{padding-top:.7rem}
+body.v101 .crumb{margin-bottom:.45rem;font-size:.84rem}
+body.v101 .v93-nav{padding:.35rem;margin-bottom:.55rem}
+body.v101 .v93-nav button{flex:1 1 6.2rem;min-height:44px;font-size:.92rem}
+body.v101 .v101-home{margin-top:.55rem}
+body.v101 .v101-home-head{display:flex;align-items:center;gap:.7rem;
+ flex-wrap:wrap;margin:0;padding:.5rem .9rem;color:#FFFFFF;
+ background:linear-gradient(135deg,#0B1930 0%,#12264A 100%)}
+body.v101 .v101-home-head .hero-logo{width:40px;height:40px;border-radius:10px}
+body.v101 .v101-home-head h2{margin:0;padding:0;color:#FFFFFF;font-size:1.12rem}
+body.v101 .v101-home-head h2::after{display:none}
+body.v101 .v101-home-meta{margin-inline-start:auto;color:#D7DEEC;font-size:.85rem}
+body.v101 .v101-home>.motif-wave{margin:0;width:100%;height:8px;display:block;
+ color:#C6A15B;background:#12264A}
+body.v101 .v92-months{margin-block:.55rem}
+body.v101 .v92-months button{min-height:48px}
+body.v101 .v92-grid{margin-block:.55rem;gap:.8rem}
+body.v101 .v92-card{padding:.85rem .95rem}
+body.v101 .v92-chart,body.v101 .v92-cta{margin-block:.7rem}
+body.v101 .v99-ticker{margin:.6rem 0 .8rem}
+/* 4) Unified navigation: sidebar hidden by default for citizen and
+   decision-maker, shown for researcher; one top nav, six sections.
+   The menu button still opens the sidebar on demand (no deletion). */
+@media(min-width:821px){
+ body.v101.mode-simple nav.side,
+ body.v101.mode-executive nav.side{display:none}
+ body.v101.v101-side-open nav.side{display:block}
+ body.v101.mode-pro nav.side{display:block}
+ body.v101.mode-pro nav.side.sidehidden{display:none}
+ body.v101 main{padding-inline:1.2rem}
+}
+/* 6) Simplify: no repeated hide buttons outside researcher mode,
+   unified buttons, technical terms folded away in simple mode */
+body.v101.mode-simple .cardhide,
+body.v101.mode-executive .cardhide{display:none}
+body.v101.mode-simple .v101-tech,
+body.v101.mode-simple .crumbmeta{display:none}
+body.v101 button,body.v101 .btn{border-radius:12px}
+body.v101 .v93-nav button,body.v101 .v92-months button,
+body.v101 .v92-markets button{border-radius:999px}
+body.v101 .v92-card-actions button{min-height:48px}
+@media(max-width:640px){
+ body.v101 .v99-hero{padding:.85rem .9rem}
+ body.v101 .v101-home-meta{margin-inline-start:0}
+ body.v101 .v92-months button{flex:1 1 30%}
+}
+@media print{
+ body.v101 .v99-title.v101-slogan{color:#0B1930}
+ body.v101 .v101-slogan .v101-accent{color:#7A5C1E}
+ body.v101 .v101-home-head{background:#FFFFFF;color:#0B1930}
+ body.v101 .v101-home-head h2{color:#0B1930}
+ body.v101 .v101-home-meta{color:#4C5A70}
+}

@@ -17,8 +17,8 @@ for(const t of Object.keys(expect)){
   &&u.approvedForecasts===0,"V98 final numbers parity "+t);}
 const app=fs.readFileSync("assets/app.js","utf8");
 const idx=fs.readFileSync("index.html","utf8");
-ok(app.includes('EC.BUILD="99"')&&idx.includes('name="ec-build" content="99"')
- &&idx.includes("assets/app.js?v=99"),"V98 build stamp 99");
+ok(app.includes('EC.BUILD="101"')&&idx.includes('name="ec-build" content="101"')
+ &&idx.includes("assets/app.js?v=101"),"V98 build stamp 101");
 for(const v of [93,94,95,96,97,98])
  ok(fs.existsSync("V"+v+"-CHANGELOG-AR.md")
   &&fs.existsSync("tests/v"+v+"-regression.js"),"V98 checkpoint files V"+v);

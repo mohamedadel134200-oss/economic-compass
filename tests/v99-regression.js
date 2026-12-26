@@ -8,7 +8,7 @@ ok(Math.abs(h.ticker[0].point-96.76)<0.01&&Math.abs(h.ticker[1].point-3736.27)<0
 ok(h.needleDeg>=-45&&h.needleDeg<=45,"V99 needle bounded");
 const app=fs.readFileSync("assets/app.js","utf8"),css=fs.readFileSync("assets/style.css","utf8");
 const idx=fs.readFileSync("index.html","utf8");
-ok(app.includes('EC.BUILD="99"')&&idx.includes('name="ec-build" content="99"')&&idx.includes("assets/app.js?v=99"),"V99 build stamp 99");
+ok(app.includes('EC.BUILD="101"')&&idx.includes('name="ec-build" content="101"')&&idx.includes("assets/app.js?v=101"),"V101 build stamp 101");
 ok(css.includes("prefers-reduced-motion")&&css.includes(".v99-ticker"),"V99 reduced motion + ticker CSS");
 ok(EC.DESIGN99.deletedScreens===0&&EC.DESIGN99.published===false,"V99 no deletion, unpublished");
 console.log("V99 regression:",n,"passed");
